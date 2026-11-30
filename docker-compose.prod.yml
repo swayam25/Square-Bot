@@ -72,7 +72,7 @@ services:
     logging: *logging
 
   db:
-    image: postgres:16-alpine@sha256:f377d590e5474681d4d7838635031a2b50647923b7abfa803ce9b5ff35d5c663
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     container_name: square-db
     restart: unless-stopped
     environment:
@@ -89,7 +89,7 @@ services:
     logging: *logging
 
   redis:
-    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
     container_name: square-redis
     restart: unless-stopped
     # Sessions live here, so writes go to an append-only file and survive a restart
@@ -104,7 +104,7 @@ services:
     logging: *logging
 
   storage:
-    image: rustfs/rustfs:1.0.6@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
     container_name: square-storage
     restart: unless-stopped
     environment:
