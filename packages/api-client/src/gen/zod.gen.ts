@@ -1312,6 +1312,7 @@ export const zTranscriptComponent = z.object({
  */
 export const zTranscriptEmbed = z.object({
     color: z.string().optional().default(""),
+    provider: z.string().optional().default(""),
     author: z.string().optional().default(""),
     authorIcon: z.string().optional().default(""),
     title: z.string().optional().default(""),
@@ -1326,6 +1327,7 @@ export const zTranscriptEmbed = z.object({
     components: z.array(zTranscriptComponent).optional(),
     media: z.enum(["", "image", "video"]).optional().default(""),
     mediaUrl: z.string().optional().default(""),
+    video: z.string().optional().default(""),
 });
 
 /**

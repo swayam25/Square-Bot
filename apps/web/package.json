@@ -56,6 +56,7 @@
         "@redis/client": "^6.3.1",
         "@square/api-client": "workspace:*",
         "@tanstack/svelte-table": "9.3.2",
+        "@videojs/html": "^10.7.0",
         "discord-api-types": "^0.38.60",
         "emojibase-data": "18.0.0",
         "highlight.js": "^11.12.0",

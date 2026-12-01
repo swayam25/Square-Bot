@@ -67,7 +67,7 @@
         </div>
     {:else if file.kind === "video" && !tile}
         <DiscordSpoilerCover spoiler={file.spoiler} class="w-fit max-w-full rounded-lg">
-            <DiscordVideo {src} name={file.name} width={file.width} height={file.height} class="max-h-87.5 w-fit max-w-full" />
+            <DiscordVideo {src} name={file.name} width={file.width} height={file.height} />
         </DiscordSpoilerCover>
     {:else}
         <div class={["group/media relative", tile ? span(index) : "w-fit max-w-full"]}>
@@ -99,8 +99,7 @@
                         {/if}
                     </button>
                 {:else if file.kind === "video"}
-                    <!-- svelte-ignore a11y_media_has_caption -->
-                    <video {src} controls preload="metadata" class={[shape, "bg-black"]}></video>
+                    <DiscordVideo {src} name={file.name} fill />
                 {:else}
                     <img
                         {src}
@@ -112,7 +111,7 @@
                         {@attach imageLoad(undefined, () => (broken[index] = true))}
                     />
                 {/if}
-                <DiscordDownload {src} name={file.name} />
+                {#if discord.view || file.kind !== "video"}<DiscordDownload {src} name={file.name} />{/if}
             </DiscordSpoilerCover>
         </div>
     {/if}

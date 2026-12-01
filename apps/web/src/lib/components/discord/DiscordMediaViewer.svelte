@@ -31,10 +31,10 @@
         zoomed = false;
     }
 
-    const KEEP_OPEN = "button, a, img, video, [role=slider], [role=group]";
+    const KEEP_OPEN = "button, a, img, video, video-player";
 
     function keys(event: KeyboardEvent) {
-        if (!viewing || !many) return;
+        if (!viewing || !many || (event.target as Element).closest("video-player")) return;
         if (event.key === "ArrowLeft") show(viewing.index - 1);
         else if (event.key === "ArrowRight") show(viewing.index + 1);
     }
@@ -91,7 +91,12 @@
                         />
                     {:else if current?.kind === "video"}
                         {#key current.src}
-                            <DiscordVideo src={current.src} width={current.width} height={current.height} class="max-h-full max-w-full" />
+                            <DiscordVideo
+                                src={current.src}
+                                width={current.width}
+                                height={current.height}
+                                maxHeight={many ? "calc(100dvh - 10rem)" : "calc(100dvh - 6.5rem)"}
+                            />
                         {/key}
                     {:else if current?.kind === "gif"}
                         <video src={current.src} autoplay loop muted playsinline class="max-h-full max-w-full rounded-lg"></video>

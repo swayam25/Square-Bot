@@ -1502,6 +1502,7 @@ export type TranscriptComponent = {
  */
 export type TranscriptEmbed = {
     color?: string;
+    provider?: string;
     author?: string;
     authorIcon?: string;
     title?: string;
@@ -1516,6 +1517,7 @@ export type TranscriptEmbed = {
     components?: Array<TranscriptComponent>;
     media?: "" | "image" | "video";
     mediaUrl?: string;
+    video?: string;
 };
 
 /**

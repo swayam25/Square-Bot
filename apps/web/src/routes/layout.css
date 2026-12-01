@@ -177,7 +177,6 @@
 
     --animate-fade-in: fade-in 200ms ease-out;
     --animate-dc-flash: dc-flash 2s ease-out;
-    --animate-dc-video-flash: dc-video-flash 350ms ease-out both;
     --animate-fade-out: fade-out 150ms ease-in;
     --animate-pop-in: pop-in 400ms var(--ease-spring);
     --animate-pop-out: pop-out 150ms ease-in;
@@ -192,20 +191,6 @@
     @keyframes fade-in {
         from {
             opacity: 0;
-        }
-    }
-    @keyframes dc-video-flash {
-        from {
-            opacity: 0;
-            scale: 0.5;
-        }
-        45% {
-            opacity: 1;
-            scale: 1;
-        }
-        to {
-            opacity: 0;
-            scale: 1.15;
         }
     }
     @keyframes dc-flash {

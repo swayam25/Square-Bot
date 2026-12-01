@@ -3,12 +3,13 @@
     import type { ClassValue } from "svelte/elements";
     import MaterialSymbolsDownloadRounded from "~icons/material-symbols/download-rounded";
 
-    let { src, name, class: className }: { src: string; name?: string; class?: ClassValue } = $props();
+    let { src, name, left = false, class: className }: { src: string; name?: string; left?: boolean; class?: ClassValue } = $props();
 </script>
 
 <div
     class={[
-        "absolute top-1 right-1 z-10 flex items-center rounded-md bg-dc-media-panel transition-opacity duration-200",
+        "absolute top-1 z-10 flex items-center rounded-md bg-dc-media-panel transition-opacity duration-200",
+        left ? "left-1" : "right-1",
         className ??
             "pointer-events-none opacity-0 group-hover/media:pointer-events-auto group-hover/media:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100",
     ]}

@@ -81,6 +81,7 @@ class TranscriptField(Stored):
 
 class TranscriptEmbed(Stored):
     color: str = ""
+    provider: str = ""
     author: str = ""
     author_icon: str = ""
     title: str = ""
@@ -95,6 +96,7 @@ class TranscriptEmbed(Stored):
     components: list[TranscriptComponent] = []
     media: Literal["", "image", "video"] = ""  # a bare picture or GIF link, drawn without the embed box
     media_url: str = ""
+    video: str = ""  # a link preview's player, like a YouTube video
 
 
 class TranscriptComponent(Stored):
@@ -332,6 +334,7 @@ class _Builder:
             media, media_url = "image", url
         return TranscriptEmbed(
             color=_hex(embed.colour if isinstance(embed.colour, discord.Colour) else None),
+            provider=(embed.provider.name if embed.provider else None) or "",
             author=(embed.author.name if embed.author else None) or "",
             author_icon=(embed.author.icon_url if embed.author else None) or "",
             title=embed.title or "",
@@ -349,6 +352,7 @@ class _Builder:
             components=self.components(components, drawn),
             media=media,
             media_url=media_url,
+            video=(embed.video.url if embed.type == "video" and embed.video else None) or "",
         )
 
     def message(self, message: discord.Message) -> TranscriptMessage:
