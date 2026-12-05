@@ -240,6 +240,7 @@ class QueueState(Schema):
 class PlaylistInfo(Schema):
     name: str
     track_count: int
+    artwork_url: str | None
 
 
 class SearchResults(Schema):
@@ -1370,7 +1371,11 @@ def history_out(player: SquarePlayer | None) -> list[Track]:
 def search_out(data: object, limit: int) -> SearchResults:
     if isinstance(data, Playlist):
         return SearchResults(
-            playlist=PlaylistInfo(name=data.name, track_count=len(data)),
+            playlist=PlaylistInfo(
+                name=data.name,
+                track_count=len(data),
+                artwork_url=data.artwork or (data.tracks[0].artwork if data.tracks else None),
+            ),
             tracks=[_track(None, track) for track in data.tracks[:PLAYLIST_LIMIT]],
         )
     found = data if isinstance(data, list) else [data] if data else []

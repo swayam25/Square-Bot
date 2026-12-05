@@ -191,7 +191,11 @@ importers:
         specifier: ^2.11.13
         version: 2.11.13
 
-  apps/bot: {}
+  apps/bot:
+    dependencies:
+      '@emoji-components/twemoji-font':
+        specifier: 1.0.0-alpha.4
+        version: 1.0.0-alpha.4
 
   apps/web:
     dependencies:
@@ -210,6 +214,9 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
+      '@emoji-components/twemoji-font':
+        specifier: 1.0.0-alpha.4
+        version: 1.0.0-alpha.4
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.0
         version: 5.3.0
@@ -421,6 +428,9 @@ packages:
 
   '@dagrejs/graphlib@3.0.4':
     resolution: {integrity: sha512-HxZ7fCvAwTLCWCO0WjDkzAFQze8LdC6iOpKbetDKHIuDfIgMlIzYzqZ4nxwLlclQX+3ZVeZ1K2OuaOE2WWcyOg==}
+
+  '@emoji-components/twemoji-font@1.0.0-alpha.4':
+    resolution: {integrity: sha512-+rVK8BAiTuQRcIbQcnaFvHKarmD9cmHR67aaWRioInYFXVo9xeGgQrOaK/KC5GGFIi9Wj6EPoDvaqvbT70+o4g==}
 
   '@eslint-community/eslint-utils@4.10.1':
     resolution: {integrity: sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==}
@@ -2899,6 +2909,8 @@ snapshots:
       '@dagrejs/graphlib': 3.0.4
 
   '@dagrejs/graphlib@3.0.4': {}
+
+  '@emoji-components/twemoji-font@1.0.0-alpha.4': {}
 
   '@eslint-community/eslint-utils@4.10.1(eslint@10.15.0(jiti@2.7.0))':
     dependencies:

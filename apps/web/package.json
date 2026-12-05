@@ -46,6 +46,7 @@
         "@codemirror/commands": "^6.11.1",
         "@codemirror/state": "^6.7.6",
         "@codemirror/view": "^6.43.15",
+        "@emoji-components/twemoji-font": "1.0.0-alpha.4",
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
         "@fontsource-variable/noto-sans": "^5.3.0",
         "@fontsource-variable/saira": "^5.3.0",

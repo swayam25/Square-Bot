@@ -12,6 +12,7 @@
 
 <script lang="ts">
     import { ripple } from "#lib/attachments/ripple.ts";
+    import Cover from "#lib/components/ui/Cover.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import FilterChip from "#lib/components/ui/FilterChip.svelte";
     import Input from "#lib/components/ui/Input.svelte";
@@ -24,7 +25,6 @@
     import * as music from "#lib/music/music.remote.ts";
     import type { SearchResults } from "@square/api-client";
     import { SvelteSet } from "svelte/reactivity";
-    import MaterialSymbolsPlaylistAddRounded from "~icons/material-symbols/playlist-add-rounded";
     import MaterialSymbolsSearchRounded from "~icons/material-symbols/search-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
     import { control } from "./player.ts";
@@ -135,8 +135,8 @@
                 <EmptyState tone="danger" compact title="Couldn't search" text={problem} retry={search} />
             {:else if results}
                 {#if results.playlist}
-                    <div class="flex items-center gap-4 rounded-2xl bg-gray-800 p-4">
-                        <MaterialSymbolsPlaylistAddRounded class="size-6 shrink-0 text-accent" />
+                    <div class="flex items-center gap-4 rounded-2xl bg-gray-800 p-2 pr-4">
+                        <Cover src={results.playlist.artworkUrl} class="size-12 rounded-xl" />
                         <div class="flex min-w-0 flex-1 flex-col">
                             <span class="truncate text-sm font-semibold">{results.playlist.name}</span>
                             <span class="text-xs text-gray-400">

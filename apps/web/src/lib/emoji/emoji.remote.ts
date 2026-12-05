@@ -7,7 +7,7 @@ import github from "emojibase-data/en/shortcodes/github.json";
 import iamcal from "emojibase-data/en/shortcodes/iamcal.json";
 import { z } from "zod";
 
-// Twemoji.woff2 is built from Twemoji 17, so newer emoji would draw as empty boxes
+// Raise only with the Twemoji font, or newer emoji draw as empty boxes
 const FONT_EMOJI_VERSION = 17;
 
 const SOURCE_GROUPS: Record<GroupKey, number> = {

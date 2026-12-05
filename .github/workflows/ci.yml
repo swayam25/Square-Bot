@@ -62,7 +62,7 @@ jobs:
       matrix:
         include:
           - name: bot
-            context: apps/bot
+            context: .
             file: apps/bot/Dockerfile
             target: ""
           - name: web

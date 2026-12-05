@@ -2,6 +2,7 @@ import asyncio
 import discord
 import sonolink
 import time
+from curl_cffi.requests import AsyncSession
 from sonolink.gateway.player.handlers._autoplay import AutoPlayHandler
 from sonolink.models import Filters, HistorySettings, InactivitySettings, Playable
 from square.core import Client
@@ -9,6 +10,8 @@ from square.utils import config
 from square.utils.emoji import Icon, emoji
 
 INACTIVITY_TIMEOUT = 60
+# Must stay under the web's 90s `PLAYLIST` deadline, or the dashboard gives up before the bot can answer
+NODE_TIMEOUT = (5, 75)
 _MOVE_CLOSE_CODES = (4014, 4022)
 
 
@@ -268,6 +271,7 @@ def register_nodes(client: Client) -> None:
             regions=node.regions,
             auto_reconnect=True,
             retries=None,
+            session=AsyncSession(timeout=NODE_TIMEOUT),
             inactivity_settings=InactivitySettings(timeout=INACTIVITY_TIMEOUT, mode=sonolink.InactivityMode.ALL_BOTS),
         )
 

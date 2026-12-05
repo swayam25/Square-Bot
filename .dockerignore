@@ -15,3 +15,6 @@
 apps/bot/.venv
 apps/bot/.cache
 apps/bot/config.toml
+**/__pycache__
+**/*.py[cod]
+**/.ruff_cache

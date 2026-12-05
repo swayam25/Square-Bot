@@ -920,6 +920,7 @@ export const zPlayQuery = z.object({
 export const zPlaylistInfo = z.object({
     name: z.string(),
     trackCount: z.int(),
+    artworkUrl: z.string().nullable(),
 });
 
 /**
