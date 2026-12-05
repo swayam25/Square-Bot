@@ -101,20 +101,7 @@ def render(entry: Entry, swatch: str | None = None) -> list[ui.Item]:
     items: list[ui.Item] = [ui.Section(*header, accessory=ui.Thumbnail(thumbnail))] if thumbnail else header
     if entry.file:
         items.append(ui.File(f"attachment://{entry.file.filename}"))
-    if gallery := [upload for upload in entry.uploads if upload.media]:
-        items.append(
-            ui.MediaGallery(
-                *(
-                    discord.MediaGalleryItem(f"attachment://{upload.file.filename}", spoiler=upload.spoiler)
-                    for upload in gallery
-                )
-            )
-        )
-    items += [
-        ui.File(f"attachment://{upload.file.filename}", spoiler=upload.spoiler)
-        for upload in entry.uploads
-        if not upload.media
-    ]
+    items += media(entry.uploads)
     card: list[ui.Item] = [
         ui.Container(*items, color=None if entry.tone == "theme" else getattr(config.color, entry.tone))
     ]
@@ -130,6 +117,23 @@ def render(entry: Entry, swatch: str | None = None) -> list[ui.Item]:
             )
         )
     return card
+
+
+def media(uploads: list[Upload], extra: tuple[discord.MediaGalleryItem, ...] = ()) -> list[ui.Item]:
+    gallery = [
+        *extra,
+        *(
+            discord.MediaGalleryItem(f"attachment://{upload.file.filename}", spoiler=upload.spoiler)
+            for upload in uploads
+            if upload.media
+        ),
+    ]
+    items: list[ui.Item] = [ui.MediaGallery(*gallery)] if gallery else []
+    return items + [
+        ui.File(f"attachment://{upload.file.filename}", spoiler=upload.spoiler)
+        for upload in uploads
+        if not upload.media
+    ]
 
 
 def file_count(entry: Entry) -> int:

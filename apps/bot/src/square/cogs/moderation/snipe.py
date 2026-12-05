@@ -1,9 +1,11 @@
 import discord
+import io
 from discord import ui
 from discord.commands import option, slash_command
 from square import logs
 from square.core.view import DesignerView, button, dashboard_row, error_view, show_loading
-from square.logs import memory
+from square.logs import memory, snipe_files
+from square.logs.card import Upload, media
 from square.utils.emoji import emoji
 from square.utils.helpers import fmt_count
 
@@ -25,12 +27,29 @@ class SnipeView(DesignerView):
         channel: discord.abc.GuildChannel | discord.Thread,
         found: list[memory.Snipe],
     ):
-        super().__init__(ctx=ctx, check_author_interaction=True, timeout=300)
+        super().__init__(ctx=ctx, check_author_interaction=True)
         self.channel, self.found, self.index = channel, found, 0
 
-    def build(self) -> DesignerView:
+    async def _uploads(self, snipe: memory.Snipe) -> dict[int, Upload]:
+        guild_id, files = self.channel.guild.id, snipe.message.files
+        uploads: dict[int, Upload] = {}
+        taken: set[str] = set()
+        for index in snipe.kept:
+            if (raw := await snipe_files.load(guild_id, self.channel.id, snipe.message.id, index)) is None:
+                continue
+            name = files[index].name.removeprefix("SPOILER_")
+            # `attachment://` can't tell two files of the same name apart
+            name = f"{index}_{name}" if name in taken else name
+            taken.add(name)
+            file = discord.File(io.BytesIO(raw), filename=name)
+            uploads[index] = Upload(file, len(raw), files[index].spoiler, files[index].media)
+        return uploads
+
+    async def build(self) -> tuple[DesignerView, list[discord.File]]:
         snipe = self.found[self.index]
         saved = snipe.message
+        uploads = await self._uploads(snipe)
+        lost = [file.name for index, file in enumerate(saved.files) if index not in uploads]
         rows = [
             f"{emoji.owner} **Author**: <@{saved.author_id}> (`{saved.author_name}`)",
             f"{emoji.channel} **Channel**: {self.channel.mention}",
@@ -41,9 +60,11 @@ class SnipeView(DesignerView):
             rows.append(f"{emoji.user} **Deleted By**: {snipe.deleted_by}")
         if saved.forwarded:
             rows.append(f"{emoji.forwarded} **Forwarded From**: {saved.forwarded}")
-        if saved.files:
-            rows.append(f"{emoji.img} **Files**: {', '.join(f'`{file.name}`' for file in saved.files)}")
-        if saved.sticker:
+        if lost:
+            rows.append(
+                f"{emoji.img} **{'Not Saved' if uploads else 'Files'}**: {', '.join(f'`{name}`' for name in lost)}"
+            )
+        if saved.sticker and not saved.sticker.url:
             rows.append(f"{emoji.star} **Sticker**: `{saved.sticker.name}`")
         if saved.content:
             rows.append(f"{emoji.note} **Message**:\n{logs.clip(saved.content)}")
@@ -55,6 +76,10 @@ class SnipeView(DesignerView):
                     ui.TextDisplay("## Deleted Message"),
                     ui.TextDisplay("\n".join(rows)),
                     accessory=ui.Thumbnail(saved.author_avatar),
+                ),
+                *media(
+                    list(uploads.values()),
+                    (discord.MediaGalleryItem(saved.sticker.url),) if saved.sticker and saved.sticker.url else (),
                 ),
                 ui.Separator(),
                 ui.TextDisplay(f"-# Viewing {fmt_count(self.index + 1)} of {fmt_count(len(self.found))}"),
@@ -70,12 +95,13 @@ class SnipeView(DesignerView):
                     button(lambda i: self._go(i, 0 if self.index == last else self.index + 1), emoji=emoji.next_white),
                 )
             )
-        return self
+        return self, [upload.file for upload in uploads.values()]
 
     async def _go(self, interaction: discord.Interaction, index: int) -> None:
         if await show_loading(self, interaction):
             self.index = index
-            await interaction.edit_original_response(view=self.build())
+            view, files = await self.build()
+            await interaction.edit_original_response(view=view, files=files, attachments=[])
 
 
 class Snipe:
@@ -94,7 +120,7 @@ class Snipe:
         user: discord.User | None = None,
         channel: discord.abc.GuildChannel | discord.Thread | None = None,
     ):
-        """Shows recently deleted messages. Only you see the answer."""
+        """Shows recently deleted messages."""
         guild = ctx.guild
         channel = channel or ctx.channel
         if not memory.active(guild.id):
@@ -117,4 +143,7 @@ class Snipe:
                 view=error_view(f"No deleted messages{who} to snipe in {channel.mention}."), ephemeral=True
             )
             return
-        await ctx.respond(view=SnipeView(ctx, channel, found).build(), ephemeral=True)
+        if found[0].kept:
+            await ctx.defer()
+        view, files = await SnipeView(ctx, channel, found).build()
+        await ctx.respond(view=view, files=files)

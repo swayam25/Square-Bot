@@ -3,12 +3,13 @@ import asyncio
 import datetime
 import discord
 import io
+from collections.abc import Coroutine
 from discord.ext import commands
 from square.cogs.logs import audit
 from square.core import Client
 from square.core.cog import Cog
 from square.db import cache
-from square.logs import Entry, Log, clip, emit, memory, person, person_id, wanted, when
+from square.logs import Entry, Log, clip, emit, ignored, memory, person, person_id, snipe_files, when
 from square.logs import sender as log_sender
 from square.logs.card import Upload
 from square.modules import Module
@@ -27,7 +28,7 @@ def _files(names: list[str]) -> str | None:
     return shown + (f" and {fmt_count(len(names) - _SHOWN_FILES)} more" if len(names) > _SHOWN_FILES else "")
 
 
-async def _recover(guild: discord.Guild, files: tuple[memory.SavedFile, ...]) -> tuple[list[Upload], list[str]]:
+async def _recover(guild: discord.Guild, files: tuple[memory.SavedFile, ...]) -> dict[int, bytes]:
     """Discord drops a deleted file at once unless its proxy still caches it, so only files fetched before come back."""
     budget = guild.filesize_limit
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
@@ -38,15 +39,21 @@ async def _recover(guild: discord.Guild, files: tuple[memory.SavedFile, ...]) ->
             return await fetch.read(session, file.proxy_url, budget) or await fetch.read(session, file.url, budget)
 
         found = await asyncio.gather(*(one(file) for file in files))
-    uploads, lost = [], []
-    for file, raw in zip(files, found, strict=True):
+    recovered: dict[int, bytes] = {}
+    for index, raw in enumerate(found):
         if raw is None or len(raw) > budget:
-            lost.append(file.name)
             continue
         budget -= len(raw)
-        upload = discord.File(io.BytesIO(raw), filename=file.name.removeprefix("SPOILER_"))
-        uploads.append(Upload(upload, len(raw), file.spoiler, file.media))
-    return uploads, lost
+        recovered[index] = raw
+    return recovered
+
+
+async def _cache(guild: discord.Guild, files: tuple[memory.SavedFile, ...]) -> None:
+    """Discord deletes a file at once unless its media proxy cached it, and a HEAD request makes the proxy cache it."""
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:
+        await asyncio.gather(
+            *(fetch.head(session, file.proxy_url) for file in files if file.size <= guild.filesize_limit)
+        )
 
 
 def _author(guild: discord.Guild, saved: memory.Saved) -> tuple[str, discord.Member | None]:
@@ -71,6 +78,7 @@ class Logs(Cog):
         self.client = client
         self._automod: dict[tuple, list[str]] = {}
         self._rule_names: dict[int, str] = {}
+        self._tasks: set[asyncio.Task] = set()
         log_sender.bind(client)
 
     async def _waited_actor(self, guild: discord.Guild, key: tuple) -> str | None:
@@ -133,10 +141,33 @@ class Logs(Cog):
             entry.rows += rows
             emit(guild, entry)
 
+    def _spawn(self, work: Coroutine) -> None:
+        task = asyncio.create_task(work)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _keep(self, guild_id: int, channel_id: int, snipe: memory.Snipe, recovered: dict[int, bytes]) -> None:
+        files = {index: (snipe.message.files[index].name, raw) for index, raw in recovered.items()}
+        if not await snipe_files.keep(guild_id, channel_id, snipe.message.id, files):
+            return
+        if memory.holds(guild_id, channel_id, snipe):
+            snipe.kept = tuple(recovered)
+        else:
+            # Pushed out of the ring or forgotten while it was storing
+            await snipe_files.drop(guild_id, channel_id, snipe.message.id)
+
+    def _forget_channel(self, guild_id: int, channel_id: int) -> None:
+        if memory.forget_channel(guild_id, channel_id):
+            self._spawn(snipe_files.drop(guild_id, channel_id))
+
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.guild and not message.is_system():
-            memory.remember(message)
+        guild = message.guild
+        if not guild or message.is_system() or not (saved := memory.remember(message)) or not saved.files:
+            return
+        member = message.author if isinstance(message.author, discord.Member) else None
+        if not ignored(guild, message.channel.id, member, saved.bot):
+            self._spawn(_cache(guild, saved.files))
 
     @commands.Cog.listener()
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
@@ -169,22 +200,37 @@ class Logs(Cog):
         guild = self.client.get_guild(payload.guild_id) if payload.guild_id else None
         if guild is None:
             return
-        snipe = memory.deleted(guild.id, payload.channel_id, payload.message_id)
-        if snipe is None:
+        found = memory.deleted(guild.id, payload.channel_id, payload.message_id)
+        if found is None:
             if memory.unknown(guild, payload.channel_id, payload.message_id):
                 entry = Entry("deletes", "Message Deleted", "red", channel_id=payload.channel_id)
                 entry.add("channel", "Channel", f"<#{payload.channel_id}>")
                 entry.add("date", "Sent", when(discord.utils.snowflake_time(payload.message_id)))
                 emit(guild, entry.add("note", "Message", "Not remembered, it's older than what Square keeps"))
             return
+        snipe, dropped = found
+        if dropped and dropped.message.files:
+            self._spawn(snipe_files.drop(guild.id, payload.channel_id, dropped.message.id))
         saved = snipe.message
         shown, member = _author(guild, saved)
         recovering = None
-        if saved.files and wanted(guild, "deletes", payload.channel_id, member, saved.bot):
+        if saved.files and not ignored(guild, payload.channel_id, member, saved.bot):
             # Before the audit wait, the cached copy may not last
             recovering = asyncio.create_task(_recover(guild, saved.files))
         snipe.deleted_by = await self._waited_actor(guild, ("delete", guild.id, payload.channel_id, saved.author_id))
-        uploads, lost = await recovering if recovering else ([], [file.name for file in saved.files])
+        recovered = await recovering if recovering else {}
+        if recovered:
+            self._spawn(self._keep(guild.id, payload.channel_id, snipe, recovered))
+        uploads = [
+            Upload(
+                discord.File(io.BytesIO(raw), filename=saved.files[index].name.removeprefix("SPOILER_")),
+                len(raw),
+                saved.files[index].spoiler,
+                saved.files[index].media,
+            )
+            for index, raw in recovered.items()
+        ]
+        lost = [file.name for index, file in enumerate(saved.files) if index not in recovered]
         entry = Entry("deletes", "Message Deleted", "red", channel_id=payload.channel_id, member=member, bot=saved.bot)
         entry.add("owner", "Author", shown).add("channel", "Channel", f"<#{payload.channel_id}>")
         entry.add("date", "Sent", when(saved.sent_at)).add("user", "Deleted By", snipe.deleted_by)
@@ -294,15 +340,19 @@ class Logs(Cog):
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel):
         webhook.invalidate(channel.id)
+        for place in [channel.id, *(thread.id for thread in getattr(channel, "threads", []))]:
+            self._forget_channel(channel.guild.id, place)
 
     @commands.Cog.listener()
-    async def on_thread_delete(self, thread: discord.Thread):
-        webhook.invalidate(thread.id)
+    async def on_raw_thread_delete(self, payload: discord.RawThreadDeleteEvent):
+        webhook.invalidate(payload.thread_id)
+        self._forget_channel(payload.guild_id, payload.thread_id)
 
     @commands.Cog.listener()
     async def on_log_channels_update(self, guild_id: int):
         if guild := self.client.get_guild(guild_id):
-            memory.prune(guild)
+            for channel_id in memory.prune(guild):
+                self._spawn(snipe_files.drop(guild_id, channel_id))
 
 
 def setup(client: Client):

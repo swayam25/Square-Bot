@@ -1,6 +1,14 @@
 import aiohttp
 
 
+async def head(session: aiohttp.ClientSession, url: str) -> None:
+    try:
+        async with session.head(url):
+            pass
+    except aiohttp.ClientError, TimeoutError:
+        pass
+
+
 async def read(session: aiohttp.ClientSession, url: str, limit: int) -> bytes | None:
     try:
         async with session.get(url) as response:

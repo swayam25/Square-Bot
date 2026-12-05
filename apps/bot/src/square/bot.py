@@ -11,6 +11,7 @@ from square.core import Client
 from square.db import DB
 from square.db.funcs.guild import fetch_guild_ids
 from square.imaging import assets
+from square.logs import snipe_files
 from square.utils import config, invites, storage
 
 log = logging.getLogger("square")
@@ -94,6 +95,7 @@ async def main() -> None:
         await storage.sweep_guilds(set(await fetch_guild_ids()))
         await ticket_files.sweep()
         await giveaway_files.sweep()
+        await snipe_files.sweep()
         load_cogs()
         api.start(client)
         async with client:

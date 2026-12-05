@@ -49,9 +49,10 @@ class Snipe:
     message: Saved
     at: datetime.datetime
     deleted_by: str | None = None
+    kept: tuple[int, ...] = ()  # Indexes into `message.files` that are in storage
 
 
-# Only what the Messages log and /snipe show, in RAM only: nothing here is ever written to the database
+# Only what the Messages log and /snipe show, in RAM only. Snipe files are the one thing stored, see `snipe_files`
 _messages: dict[int, dict[int, OrderedDict[int, Saved]]] = {}
 _snipes: dict[int, dict[int, deque[Snipe]]] = {}
 _evicted: dict[int, int] = {}
@@ -62,13 +63,13 @@ def active(guild_id: int) -> bool:
     return cache.log_channel(guild_id, Log.MESSAGES) is not None
 
 
-def remember(message: discord.Message) -> None:
+def remember(message: discord.Message) -> Saved | None:
     guild = message.guild
     if guild is None or not active(guild.id):
-        return
+        return None
     # Bots and ignored roles are kept and filtered when shown, so a missing message means one Square never saw
     if ignored(guild, message.channel.id):
-        return
+        return None
     channel = _messages.setdefault(guild.id, {}).setdefault(message.channel.id, OrderedDict())
     # A forward keeps its text, files and sticker in a snapshot, the message itself is empty
     snapshot = message.snapshots[0].message if message.snapshots and message.snapshots[0].message else None
@@ -78,7 +79,7 @@ def remember(message: discord.Message) -> None:
         place = reference.guild_id or "@me"
         forwarded = f"https://discord.com/channels/{place}/{reference.channel_id}/{reference.message_id}"
     sticker = shown.stickers[0] if shown.stickers else None
-    channel[message.id] = Saved(
+    saved = channel[message.id] = Saved(
         id=message.id,
         channel_id=message.channel.id,
         author_id=message.author.id,
@@ -104,6 +105,7 @@ def remember(message: discord.Message) -> None:
     )
     if len(channel) > MAX_PER_CHANNEL:
         _evicted[message.channel.id] = channel.popitem(last=False)[0]
+    return saved
 
 
 def unknown(guild: discord.Guild, channel_id: int, message_id: int) -> bool:
@@ -113,9 +115,12 @@ def unknown(guild: discord.Guild, channel_id: int, message_id: int) -> bool:
     return message_id < _started or message_id <= _evicted.get(channel_id, 0)
 
 
-def _push(guild_id: int, channel_id: int, snipe: Snipe) -> None:
-    rings = _snipes.setdefault(guild_id, {})
-    rings.setdefault(channel_id, deque(maxlen=SNIPES_PER_CHANNEL)).appendleft(snipe)
+def _push(guild_id: int, channel_id: int, snipe: Snipe) -> Snipe | None:
+    """Returns the snipe the ring dropped to make room, if any."""
+    ring = _snipes.setdefault(guild_id, {}).setdefault(channel_id, deque(maxlen=SNIPES_PER_CHANNEL))
+    dropped = ring[-1] if len(ring) == ring.maxlen else None
+    ring.appendleft(snipe)
+    return dropped
 
 
 def edited(guild_id: int, channel_id: int, message_id: int, content: str) -> Saved | None:
@@ -128,13 +133,13 @@ def edited(guild_id: int, channel_id: int, message_id: int, content: str) -> Sav
     return before
 
 
-def deleted(guild_id: int, channel_id: int, message_id: int) -> Snipe | None:
+def deleted(guild_id: int, channel_id: int, message_id: int) -> tuple[Snipe, Snipe | None] | None:
+    """The new snipe and the one it pushed out of the ring, or None when the message isn't remembered."""
     saved = _messages.get(guild_id, {}).get(channel_id, {}).pop(message_id, None)
     if saved is None:
         return None
     snipe = Snipe(saved, discord.utils.utcnow())
-    _push(guild_id, channel_id, snipe)
-    return snipe
+    return snipe, _push(guild_id, channel_id, snipe)
 
 
 def deleted_many(guild_id: int, channel_id: int, message_ids: set[int]) -> list[Saved]:
@@ -148,17 +153,28 @@ def snipes(guild_id: int, channel_id: int) -> list[Snipe]:
     return list(_snipes.get(guild_id, {}).get(channel_id, ()))
 
 
+def holds(guild_id: int, channel_id: int, snipe: Snipe) -> bool:
+    return any(found is snipe for found in _snipes.get(guild_id, {}).get(channel_id, ()))
+
+
+def forget_channel(guild_id: int, channel_id: int) -> bool:
+    """Returns whether the channel had snipes."""
+    _messages.get(guild_id, {}).pop(channel_id, None)
+    _evicted.pop(channel_id, None)
+    return _snipes.get(guild_id, {}).pop(channel_id, None) is not None
+
+
 def forget(guild_id: int) -> None:
     for channel_id in _messages.pop(guild_id, {}):
         _evicted.pop(channel_id, None)
     _snipes.pop(guild_id, None)
 
 
-def prune(guild: discord.Guild) -> None:
-    """Drops what the server's log settings no longer allow keeping, after they change."""
+def prune(guild: discord.Guild) -> list[int]:
+    """Drops what the server's log settings no longer allow keeping, after they change. Returns the channels whose snipes went."""
     if not active(guild.id):
+        dropped = list(_snipes.get(guild.id, {}))
         forget(guild.id)
-        return
-    for channels in (_messages.get(guild.id, {}), _snipes.get(guild.id, {})):
-        for channel_id in [channel_id for channel_id in channels if ignored(guild, channel_id)]:
-            del channels[channel_id]
+        return dropped
+    known = {*_messages.get(guild.id, {}), *_snipes.get(guild.id, {})}
+    return [channel_id for channel_id in known if ignored(guild, channel_id) and forget_channel(guild.id, channel_id)]
