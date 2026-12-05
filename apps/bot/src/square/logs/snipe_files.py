@@ -1,5 +1,3 @@
-"""Storage holds a snipe's files only while the snipe is in its channel's ring. Snipes live in RAM, so startup wipes them all."""
-
 import logging
 from collections.abc import AsyncIterator
 from square.utils import storage
