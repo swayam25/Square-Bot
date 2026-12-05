@@ -8,16 +8,19 @@ export const bot = createClient({ baseUrl: BOT_API_URL, auth: BOT_API_SECRET });
 
 const QUICK = 5_000;
 const PATIENT = 30_000;
+const PLAYLIST = 90_000;
 
-const SLOW_READS = ["/music/search", "/transcript"];
+const SLOW_READS = ["/transcript"];
+const PLAYLIST_LOADS = ["/music/search", "/music/play"];
 // Long file streams outlast any fixed timeout, so `streamFile` times only the wait for headers
 const STREAMED = /\/(files\/[^/]+|giveaways\/\d+\/image)$/;
 
 bot.interceptors.request.use((request) => {
     const { pathname } = new URL(request.url);
     if (STREAMED.test(pathname)) return request;
-    const quick = request.method === "GET" && !SLOW_READS.some((path) => pathname.endsWith(path));
-    return new Request(request, { signal: AbortSignal.any([request.signal, AbortSignal.timeout(quick ? QUICK : PATIENT)]) });
+    const ends = (path: string) => pathname.endsWith(path);
+    const deadline = PLAYLIST_LOADS.some(ends) ? PLAYLIST : request.method === "GET" && !SLOW_READS.some(ends) ? QUICK : PATIENT;
+    return new Request(request, { signal: AbortSignal.any([request.signal, AbortSignal.timeout(deadline)]) });
 });
 
 export function actor() {

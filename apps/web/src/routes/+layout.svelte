@@ -6,6 +6,7 @@
     import SiteHeader from "#lib/components/site/SiteHeader.svelte";
     import { refreshAll } from "$app/navigation";
     import { page } from "$app/state";
+    import "@emoji-components/twemoji-font/twemoji.css";
     import { onMount } from "svelte";
     import type { LayoutProps } from "./$types";
     import "./layout.css";

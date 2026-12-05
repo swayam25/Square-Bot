@@ -2,13 +2,15 @@ import unicodedata
 from fontTools.ttLib import TTFont
 from functools import cache
 from importlib.resources import files
+from pathlib import Path
 from PIL import ImageFont
 from square.imaging.tokens import Family
 
 _DIR = files(__package__) / "fonts"
 
-# Built as COLRv0 on purpose: FreeType draws COLRv1 layers plain black.
 EMOJI = "Twemoji.ttf"
+# Must stay COLRv0: FreeType draws COLRv1 plain black
+_EMOJI_FILE = Path(__file__).parents[3] / "node_modules/@emoji-components/twemoji-font/dist/Twemoji.ttf"
 
 # Mirrors the website's font stacks, so keep both in sync.
 # NOTE: No CJK font yet (~16 MB), so CJK renders as boxes until one is added here.
@@ -25,15 +27,19 @@ _EMOJI_STYLE = "️"
 _TEXT_FIRST = frozenset({0x203C, 0x2049, 0x2122, 0x2139, *range(0x2194, 0x219A), 0x21A9, 0x21AA})
 
 
+def _path(name: str) -> str:
+    return str(_EMOJI_FILE if name == EMOJI else _DIR / name)
+
+
 @cache
 def _coverage(name: str) -> frozenset[int]:
-    with TTFont(str(_DIR / name), lazy=True) as font:
+    with TTFont(_path(name), lazy=True) as font:
         return frozenset(font.getBestCmap())
 
 
 @cache
 def font(name: str, px: int, weight: int = 400) -> ImageFont.FreeTypeFont:
-    loaded = ImageFont.truetype(str(_DIR / name), px)
+    loaded = ImageFont.truetype(_path(name), px)
     try:
         axes = loaded.get_variation_axes()
     except OSError:

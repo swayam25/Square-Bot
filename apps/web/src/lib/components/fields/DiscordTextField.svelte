@@ -91,7 +91,6 @@
     function insert(text: string) {
         if (!view) return;
         view.dispatch(view.state.replaceSelection(text), { scrollIntoView: true, userEvent: "input" });
-        view.focus();
     }
 </script>
 

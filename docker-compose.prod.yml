@@ -54,7 +54,8 @@ services:
 
   bot:
     build:
-      context: apps/bot
+      context: .
+      dockerfile: apps/bot/Dockerfile
     image: square/bot:latest
     container_name: square-bot
     restart: unless-stopped

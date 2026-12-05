@@ -1105,6 +1105,7 @@ export type PlayerState = {
 export type PlaylistInfo = {
     name: string;
     trackCount: number;
+    artworkUrl: string | null;
 };
 
 /**
