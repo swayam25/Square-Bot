@@ -8,3 +8,5 @@ allowBuilds:
 overrides:
   # The API generator's parser pins js-yaml 4.2.0, which has open CPU-exhaustion advisories
   "@hey-api/json-schema-ref-parser>js-yaml": ^4.3.2
+  # The generator's shared package pins cross-spawn 7.0.6, which has open Windows command-injection advisories
+  "@hey-api/shared>cross-spawn": ^7.1.1
