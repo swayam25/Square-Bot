@@ -457,16 +457,22 @@ class MusicContainer(ui.Container):
 
     @staticmethod
     def progress_bar(player: SquarePlayer, bar_length: int = 10) -> str:
-        active = str(emoji.still_bar if player.paused else emoji.filled_bar)
-        if player.current.is_stream:
-            return f"{emoji.live} **LIVE** {active * bar_length}"
-        length = player.current.length
-        filled = min(bar_length, int(bar_length * player.position // length)) if length else 0
-        return (
-            f"`{fmt_time(player.position)}` "
-            f"{active * filled}{str(emoji.empty_bar) * (bar_length - filled)} "
-            f"`{fmt_time(player.current.length)}`"
-        )
+        track = player.current
+        length = track.length
+        last = bar_length - 1
+        head = last if track.is_stream else round(last * min(player.position / length, 1)) if length else 0
+        if head == 0:
+            bar = f"{emoji.bar_head_start}{str(emoji.bar_rest) * (last - 1)}{emoji.bar_end}"
+        elif head == last:
+            bar = f"{emoji.bar_start}{str(emoji.bar_played) * (last - 1)}{emoji.bar_head_end}"
+        else:
+            bar = (
+                f"{emoji.bar_start}{str(emoji.bar_played) * (head - 1)}{emoji.bar_head}"
+                f"{str(emoji.bar_rest) * (last - 1 - head)}{emoji.bar_end}"
+            )
+        if track.is_stream:
+            return f"{emoji.live} **LIVE** {bar}"
+        return f"`{fmt_time(player.position)}` {bar} `{fmt_time(length)}`"
 
 
 class UpNextContainer(ui.Container):
