@@ -138,7 +138,6 @@ class Emoji:
     owner_orange = Icon("👑")
     verification = Icon("🛡️")
     add = Icon("➕")
-    add_white = Icon("➕")
     remove = Icon("➖")
     reset = Icon("↩️")
     topic = Icon("📝")
