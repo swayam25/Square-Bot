@@ -1,3 +1,4 @@
+import base64
 import logging
 import msgspec
 from importlib.metadata import version
@@ -9,6 +10,7 @@ from litestar.openapi import OpenAPIConfig
 from litestar.openapi.plugins import ScalarRenderPlugin
 from litestar.openapi.spec import Components, SecurityScheme
 from litestar.types import Scope
+from pathlib import Path
 from square.api import live
 from square.api.auth import module_guard, provide_actor, provide_client, secret_guard
 from square.api.resolve import SettingError
@@ -18,6 +20,8 @@ from square.music.errors import MusicError
 from typing import Any
 
 log = logging.getLogger(__name__)
+
+LOGO = Path("assets/square.svg")
 
 
 def create_app(client: Client | None, *, secret: str, docs: bool) -> Litestar:
@@ -60,11 +64,8 @@ def _openapi() -> OpenAPIConfig:
         path="/docs",
         render_plugins=[
             _Scalar(
-                version="1.76.0",
                 options={
-                    "theme": "kepler",
-                    "darkMode": True,
-                    "hideDarkModeToggle": True,
+                    "operationTitleSource": "path",
                     "showOperationId": True,
                     "showDeveloperTools": "never",
                     "authentication": {"preferredSecurityScheme": "secret"},
@@ -86,15 +87,17 @@ def _openapi() -> OpenAPIConfig:
 
 
 class _Scalar(ScalarRenderPlugin):
-    # Litestar's page links its own branding stylesheet, which overrides Scalar's themes
+    # Litestar's page links its own branding stylesheet, which overrides Scalar's default theme
     def render(self, request: Request, openapi_schema: dict[str, Any]) -> bytes:
         config = msgspec.json.encode({"url": self.get_openapi_json_route(request), **(self.options or {})}).decode()
+        logo = base64.b64encode(LOGO.read_bytes()).decode()
         return f"""<!doctype html>
 <html>
 <head>
 <title>{openapi_schema["info"]["title"]}</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{logo}">
 </head>
 <body>
 <div id="app"></div>
