@@ -1,9 +1,9 @@
-import { untrack } from "svelte";
+import { untrack, type Snippet } from "svelte";
 
 export type Tone = "success" | "info" | "warning" | "error" | "loading";
 export type ToastPerson = { name: string; avatarUrl: string | null };
-export type Toast = { id: string; tone: Tone; message: string; description?: string; person?: ToastPerson; createdAt: number };
-type Options = { id?: string; description?: string; person?: ToastPerson; duration?: number };
+export type Toast = { id: string; tone: Tone; message: string; description?: string | Snippet; person?: ToastPerson; createdAt: number };
+type Options = { id?: string; description?: string | Snippet; person?: ToastPerson; duration?: number };
 
 const DURATION: Record<Tone, number | undefined> = { success: 3200, info: 3200, warning: 6000, error: 6000, loading: undefined };
 

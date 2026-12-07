@@ -8,6 +8,7 @@
     import QueryGate from "#lib/components/dashboard/QueryGate.svelte";
     import SettingGroup from "#lib/components/dashboard/SettingGroup.svelte";
     import SettingRow from "#lib/components/dashboard/SettingRow.svelte";
+    import Mention from "#lib/components/discord/Mention.svelte";
     import UserPicker from "#lib/components/fields/UserPicker.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Button from "#lib/components/ui/Button.svelte";
@@ -209,6 +210,7 @@
     }
 
     let sending = $state(false);
+    let sentTo = $state("");
     async function send() {
         if (problem || !draft.channelId) return;
         sending = true;
@@ -224,7 +226,8 @@
                     files,
                 },
             });
-            toast.success("Message sent", { description: `It's in #${channelName} now.` });
+            sentTo = channelName;
+            toast.success("Message sent", { description: sent });
         } catch (err) {
             toast.error("Square couldn't send that", { description: errorMessage(err, "Try again in a moment.") });
         } finally {
@@ -246,6 +249,8 @@
     let tab = $state<"editor" | "preview">("editor");
     const description = "Send a message with Components V2 through Square's webhook, under any name and avatar.";
 </script>
+
+{#snippet sent()}It's in <Mention name={sentTo} /> now.{/snippet}
 
 <QueryGate queries={[channelsQuery, rolesQuery, senderQuery, permsQuery]} title="Composer" {description} actions>
     {#snippet skeleton()}<PageSkeleton groups={[{ rows: 3 }, { rows: 2 }]} />{/snippet}

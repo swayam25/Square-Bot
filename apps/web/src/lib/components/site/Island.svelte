@@ -110,7 +110,11 @@
                             {/if}
                             <span class="flex min-w-0 flex-col">
                                 <span class="line-clamp-4 text-sm font-semibold wrap-break-word">{item.message}</span>
-                                {#if item.description}<span class="line-clamp-4 text-xs wrap-break-word text-gray-400">{item.description}</span>{/if}
+                                {#if item.description}
+                                    <span class="line-clamp-4 text-xs wrap-break-word text-gray-400">
+                                        {#if typeof item.description === "string"}{item.description}{:else}{@render item.description()}{/if}
+                                    </span>
+                                {/if}
                             </span>
                         </button>
                     {/key}

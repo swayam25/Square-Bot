@@ -3,6 +3,7 @@
     import { getDetails } from "#lib/components/dashboard/details.svelte.ts";
     import ResetButton from "#lib/components/dashboard/ResetButton.svelte";
     import TableSkeleton from "#lib/components/dashboard/TableSkeleton.svelte";
+    import Mention from "#lib/components/discord/Mention.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Button from "#lib/components/ui/Button.svelte";
     import Chip from "#lib/components/ui/Chip.svelte";
@@ -272,7 +273,7 @@
         <div class="flex flex-col gap-6">
             <div class="flex flex-wrap items-center gap-2">
                 <Chip tone={statusTone[detail.status]} size="sm">{statusName[detail.status]}</Chip>
-                {#if detail.channelName}<span class="truncate font-mono text-xs text-gray-400">#{detail.channelName}</span>{/if}
+                {#if detail.channelName}<span class="truncate text-xs"><Mention name={detail.channelName} /></span>{/if}
             </div>
 
             <div class="flex flex-col gap-2">

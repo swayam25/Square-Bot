@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Mention from "#lib/components/discord/Mention.svelte";
     import GuildIcon from "#lib/components/ui/GuildIcon.svelte";
     import Popup from "#lib/components/ui/Popup.svelte";
     import * as music from "#lib/music/music.remote.ts";
@@ -45,7 +46,7 @@
         !online
             ? { ring: "animate-pulse outline-amber-400", text: "Reconnecting to Square" }
             : inVoice
-              ? { ring: "outline-emerald-400", text: `In ${player.voiceChannelName ?? "voice"}` }
+              ? { ring: "outline-emerald-400", text: "In a voice channel" }
               : { ring: "outline-gray-500", text: "Not in a voice channel" },
     );
 
@@ -98,7 +99,12 @@
                 <GuildIcon src={iconUrl} {name} class={["size-10 shrink-0 rounded-xl text-sm outline-2 outline-offset-2", status.ring]} />
                 <span class="flex min-w-0 flex-col">
                     <span class="truncate font-semibold">{name}</span>
-                    <span class="truncate text-xs text-gray-400">{status.text}</span>
+                    <span class="truncate text-xs text-gray-400">
+                        {#if online && inVoice && player.voiceChannelName}In <Mention
+                                kind="voice"
+                                name={player.voiceChannelName}
+                            />{:else}{status.text}{/if}
+                    </span>
                 </span>
             </div>
             {#if signal}

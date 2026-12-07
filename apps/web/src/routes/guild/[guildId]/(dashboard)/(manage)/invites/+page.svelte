@@ -9,6 +9,7 @@
     import SettingGroup from "#lib/components/dashboard/SettingGroup.svelte";
     import SettingRow from "#lib/components/dashboard/SettingRow.svelte";
     import TableSkeleton from "#lib/components/dashboard/TableSkeleton.svelte";
+    import Mention from "#lib/components/discord/Mention.svelte";
     import UserPicker from "#lib/components/fields/UserPicker.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import Button from "#lib/components/ui/Button.svelte";
@@ -139,6 +140,7 @@
     let panelMode = $state<Mode>("add");
     let panelAmount = $state<number | null>(null);
     let panelBusy = $state(false);
+    let bonusFor = $state("");
 
     $effect(() => {
         void details.key;
@@ -152,7 +154,8 @@
         try {
             await giveBonus([profile.user.id], panelAmount!, panelMode);
             panelAmount = null;
-            toast.success(`Bonus invites updated for ${profile.user.name}`);
+            bonusFor = profile.user.name;
+            toast.success("Bonus invites updated", { description: bonusUpdated });
         } catch (err) {
             toast.error(errorMessage(err, "Square couldn't change the bonus. Try again."));
         } finally {
@@ -194,6 +197,8 @@
     const rankTone = (rank: number) =>
         rank === 1 ? "text-amber-300" : rank === 2 ? "text-gray-200" : rank === 3 ? "text-orange-300" : "text-gray-400";
 </script>
+
+{#snippet bonusUpdated()}For <Mention kind="user" name={bonusFor} />{/snippet}
 
 {#snippet amountField(mode: Mode, setMode: (mode: Mode) => void, amount: number | null, setAmount: (value: number | null) => void)}
     <div class="flex flex-col gap-2">
