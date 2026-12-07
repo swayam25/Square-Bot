@@ -33,6 +33,7 @@
     }: { rule: NativeRule; mode: Mode; channels: Channel[]; roles: Role[]; perms: SquarePermissions; problems: NativeProblems } = $props();
 
     const WORD_EXAMPLE = ["badword", "*badword*"].join("\n");
+    const ALLOW_EXAMPLE = ["goodword", "goodword*"].join("\n");
 
     const advanced = $derived(mode === "advanced");
     const trigger = $derived(TRIGGERS[rule.trigger]);
@@ -124,12 +125,13 @@
         {#if advanced && rule.trigger !== "spam" && rule.trigger !== "mention_spam"}
             <SettingRow
                 label="Allowed words"
-                description="One per line. Messages are never caught for these."
+                description="One per line, not case sensitive. Messages are never caught for these. Add * to the start, end or both to also cover longer words."
                 icon={MaterialSymbolsCheckCircleRounded}
                 layout="below"
             >
                 <WordList
                     label="Allowed words"
+                    placeholder={ALLOW_EXAMPLE}
                     max={rule.trigger === "preset" ? LIMITS.presetAllow : LIMITS.allow}
                     error={problems.allowList}
                     bind:values={rule.allowList}

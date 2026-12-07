@@ -23,15 +23,6 @@ export type ActivityDay = {
 };
 
 /**
- * AutomodHit
- */
-export type AutomodHit = {
-    source: "discord" | "square";
-    rule: string;
-    detail: string;
-};
-
-/**
  * AutomodPatch
  */
 export type AutomodPatch = {
@@ -45,25 +36,6 @@ export type AutomodPatch = {
 export type AutomodSettings = {
     rules: Array<SquareRule>;
     punishments: Array<Punishment>;
-};
-
-/**
- * AutomodTest
- */
-export type AutomodTest = {
-    content: string;
-    /**
-     * A Discord ID
-     */
-    channelId?: string | null;
-};
-
-/**
- * AutomodTestResult
- */
-export type AutomodTestResult = {
-    hits: Array<AutomodHit>;
-    skipped: Array<string>;
 };
 
 /**
@@ -5204,55 +5176,6 @@ export type UpdateNativeRuleResponses = {
 };
 
 export type UpdateNativeRuleResponse = UpdateNativeRuleResponses[keyof UpdateNativeRuleResponses];
-
-export type TestAutomodData = {
-    body: AutomodTest;
-    headers: {
-        /**
-         * The signed-in Discord user the dashboard is acting for
-         */
-        "x-actor-id": string;
-    };
-    path: {
-        /**
-         * A Discord ID
-         */
-        guild_id: string;
-    };
-    query?: never;
-    url: "/guilds/{guild_id}/automod/test";
-};
-
-export type TestAutomodErrors = {
-    /**
-     * Validation Exception
-     */
-    400: {
-        status_code: number;
-        detail: string;
-        extra?:
-            | null
-            | {
-                  [key: string]: unknown;
-              }
-            | Array<unknown>;
-    };
-    /**
-     * The bot refused the change
-     */
-    422: Problem;
-};
-
-export type TestAutomodError = TestAutomodErrors[keyof TestAutomodErrors];
-
-export type TestAutomodResponses = {
-    /**
-     * Request fulfilled, document follows
-     */
-    200: AutomodTestResult;
-};
-
-export type TestAutomodResponse = TestAutomodResponses[keyof TestAutomodResponses];
 
 export type WarningRankingData = {
     body?: never;

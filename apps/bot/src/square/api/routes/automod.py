@@ -10,23 +10,18 @@ from square.api.resolve import SettingError
 from square.api.schemas import (
     MAX_NATIVE_ALLOW,
     NATIVE_LIMITS,
-    AutomodHit,
     AutomodPatch,
     AutomodSettings,
-    AutomodTest,
-    AutomodTestResult,
     NativeRule,
     NativeRuleCreate,
     NativeRulePatch,
     Punishment,
     SquareRule,
 )
-from square.cogs.automod import rules
 from square.cogs.automod.rules import DEFAULTS, KINDS, LABELS
 from square.core import Client
 from square.db.funcs import automod as automod_db
 from square.db.schema import AutomodRuleTable
-from square.utils.helpers import fmt_count, plural
 from typing import Annotated, Any
 
 RuleId = Annotated[str, Parameter(pattern=r"^\d{17,20}$", description="A Discord AutoMod rule ID")]
@@ -383,62 +378,6 @@ async def delete_native_rule(client: Client, guild: discord.Guild, actor: int, r
     await _discord(client.http.delete_auto_moderation_rule(guild.id, int(rule_id), reason=_audit(actor)))
 
 
-@post("/test", summary="Check a message against every AutoMod rule", status_code=200, responses=REFUSED)
-async def test_automod(client: Client, guild: discord.Guild, data: AutomodTest) -> AutomodTestResult:
-    """Runs as a member without exempt roles. Discord rules are the bot's best guess at what Discord would do."""
-    channel = guild.get_channel(int(data.channel_id)) if data.channel_id else None
-    if data.channel_id and channel is None:
-        raise SettingError("That channel isn't in this server.")
-    places: set[int] = set()
-    if channel:
-        places = {channel.id, getattr(channel, "category_id", None) or 0}
-    content = data.content
-    hits: list[AutomodHit] = []
-    skipped: list[str] = []
-
-    if guild.me.guild_permissions.manage_guild:
-        raw = await _discord(client.http.get_auto_moderation_rules(guild.id))
-        for rule in filter(None, (_native(item, client.user.id) for item in raw)):
-            if not rule.enabled or places & {int(value) for value in rule.exempt_channel_ids}:
-                continue
-            if rule.trigger == "keyword":
-                if found := rules.keyword_hit(content, rule.keywords, rule.patterns, rule.allow_list):
-                    hits.append(AutomodHit(source="discord", rule=rule.name, detail=f'Matched "{found}"'))
-            elif rule.trigger == "mention_spam":
-                if (count := rules.mention_count(content)) > (rule.mention_limit or _MENTION_LIMIT):
-                    hits.append(
-                        AutomodHit(
-                            source="discord", rule=rule.name, detail=f"{fmt_count(count)} {plural(count, 'mention')}"
-                        )
-                    )
-            elif rule.trigger == "member_profile":
-                skipped.append(f"{rule.name} checks member profiles, not messages.")
-            else:
-                skipped.append(f"{rule.name} uses Discord's own detection, which can't be tested here.")
-    else:
-        skipped.append("Discord's rules: Square needs the Manage Server permission to read them.")
-
-    for kind, rule in automod_db.rules(guild.id).items():
-        if not rule.enabled or places & set(rule.exempt_channel_ids):
-            continue
-        label = LABELS[kind]
-        if kind in rules.WINDOW_KINDS:
-            skipped.append(f"{label} needs several messages in a row.")
-        elif kind == "ghost_pings":
-            skipped.append(f"{label} looks at deleted messages, which can't be tested here.")
-        elif kind == "new_members":
-            if rules.has_link(content):
-                minutes = rule.amount or 0
-                detail = f"Has a link, caught for anyone who joined under {minutes} {plural(minutes, 'minute')} ago"
-                hits.append(AutomodHit(source="square", rule=label, detail=detail))
-        elif kind == "media":
-            if channel and channel.id in rule.channel_ids and not rules.has_link(content):
-                hits.append(AutomodHit(source="square", rule=label, detail="No link, and files can't be tested here"))
-        elif detail := await rules.content_hit(client, guild, rule, content):
-            hits.append(AutomodHit(source="square", rule=label, detail=detail))
-    return AutomodTestResult(hits=hits, skipped=skipped)
-
-
 router = Router(
     "/guilds/{guild_id:str}/automod",
     tags=["AutoMod"],
@@ -452,6 +391,5 @@ router = Router(
         create_native_rule,
         update_native_rule,
         delete_native_rule,
-        test_automod,
     ],
 )

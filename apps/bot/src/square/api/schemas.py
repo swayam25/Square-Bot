@@ -1013,22 +1013,6 @@ class NativeRulePatch(Schema):
     exempt_channel_ids: Annotated[list[Snowflake], msgspec.Meta(max_length=MAX_NATIVE_CHANNELS)] | UnsetType = UNSET
 
 
-class AutomodTest(Schema):
-    content: Annotated[str, msgspec.Meta(min_length=1, max_length=4000)]
-    channel_id: Snowflake | None = None
-
-
-class AutomodHit(Schema):
-    source: Literal["discord", "square"]
-    rule: str
-    detail: str
-
-
-class AutomodTestResult(Schema):
-    hits: list[AutomodHit]
-    skipped: list[str]  # Rules a typed message can't show, like flood or Discord's own word lists
-
-
 class ModuleSettings(Schema):
     logs: bool
     tickets: bool

@@ -33,7 +33,3 @@ export const deleteDiscordRule = command(rule, async (args) => {
     await read(sdk.deleteNativeRule(path(args)));
     return read(sdk.listNativeRules(forGuild(args.guild)));
 });
-
-export const testAutomod = command(schema.zAutomodTest.extend({ guild: snowflake }), ({ guild, ...body }) =>
-    read(sdk.testAutomod({ ...forGuild(guild), body })),
-);

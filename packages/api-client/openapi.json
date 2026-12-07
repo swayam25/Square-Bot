@@ -7745,118 +7745,6 @@
         ]
       }
     },
-    "/guilds/{guild_id}/automod/test": {
-      "post": {
-        "tags": [
-          "AutoMod"
-        ],
-        "summary": "Check a message against every AutoMod rule",
-        "operationId": "test_automod",
-        "parameters": [
-          {
-            "name": "guild_id",
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d{17,20}$",
-              "description": "A Discord ID"
-            },
-            "description": "A Discord ID",
-            "required": true,
-            "deprecated": false
-          },
-          {
-            "name": "x-actor-id",
-            "in": "header",
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d{17,20}$",
-              "description": "The signed-in Discord user the dashboard is acting for"
-            },
-            "description": "The signed-in Discord user the dashboard is acting for",
-            "required": true,
-            "deprecated": false
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AutomodTest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Request fulfilled, document follows",
-            "headers": {},
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AutomodTestResult"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request syntax or unsupported method",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "status_code": {
-                      "type": "integer"
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "extra": {
-                      "additionalProperties": {},
-                      "type": [
-                        "null",
-                        "object",
-                        "array"
-                      ]
-                    }
-                  },
-                  "type": "object",
-                  "required": [
-                    "detail",
-                    "status_code"
-                  ],
-                  "description": "Validation Exception",
-                  "examples": [
-                    {
-                      "status_code": 400,
-                      "detail": "Bad Request",
-                      "extra": {}
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "The bot refused the change",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "deprecated": false,
-        "security": [
-          {
-            "secret": []
-          }
-        ]
-      }
-    },
     "/guilds/{guild_id}/warnings/ranking": {
       "get": {
         "tags": [
@@ -11742,30 +11630,6 @@
         ],
         "title": "ActivityDay"
       },
-      "AutomodHit": {
-        "properties": {
-          "source": {
-            "type": "string",
-            "enum": [
-              "discord",
-              "square"
-            ]
-          },
-          "rule": {
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          }
-        },
-        "type": "object",
-        "required": [
-          "detail",
-          "rule",
-          "source"
-        ],
-        "title": "AutomodHit"
-      },
       "AutomodPatch": {
         "properties": {
           "rules": {
@@ -11816,54 +11680,6 @@
           "rules"
         ],
         "title": "AutomodSettings"
-      },
-      "AutomodTest": {
-        "properties": {
-          "content": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 1
-          },
-          "channelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "pattern": "^\\d{17,20}$",
-            "description": "A Discord ID"
-          }
-        },
-        "type": "object",
-        "required": [
-          "content"
-        ],
-        "title": "AutomodTest"
-      },
-      "AutomodTestResult": {
-        "properties": {
-          "hits": {
-            "items": {
-              "$ref": "#/components/schemas/AutomodHit"
-            },
-            "type": "array"
-          },
-          "skipped": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object",
-        "required": [
-          "hits",
-          "skipped"
-        ],
-        "title": "AutomodTestResult"
       },
       "AutorolePatch": {
         "properties": {

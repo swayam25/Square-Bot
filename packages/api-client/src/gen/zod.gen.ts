@@ -21,31 +21,6 @@ export const zActivity = z.object({
 });
 
 /**
- * AutomodHit
- */
-export const zAutomodHit = z.object({
-    source: z.enum(["discord", "square"]),
-    rule: z.string(),
-    detail: z.string(),
-});
-
-/**
- * AutomodTest
- */
-export const zAutomodTest = z.object({
-    content: z.string().min(1).max(4000),
-    channelId: z.string().nullish(),
-});
-
-/**
- * AutomodTestResult
- */
-export const zAutomodTestResult = z.object({
-    hits: z.array(zAutomodHit),
-    skipped: z.array(z.string()),
-});
-
-/**
  * AutoroleUserPatch
  */
 export const zAutoroleUserPatch = z.object({
@@ -2567,21 +2542,6 @@ export const zUpdateNativeRulePath = z.object({
  * Request fulfilled, document follows
  */
 export const zUpdateNativeRuleResponse = zNativeRule;
-
-export const zTestAutomodBody = zAutomodTest;
-
-export const zTestAutomodHeaders = z.object({
-    "x-actor-id": z.string().regex(/^\d{17,20}$/),
-});
-
-export const zTestAutomodPath = z.object({
-    guild_id: z.string().regex(/^\d{17,20}$/),
-});
-
-/**
- * Request fulfilled, document follows
- */
-export const zTestAutomodResponse = zAutomodTestResult;
 
 export const zWarningRankingHeaders = z.object({
     "x-actor-id": z.string().regex(/^\d{17,20}$/),

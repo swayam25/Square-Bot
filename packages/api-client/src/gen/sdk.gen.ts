@@ -280,9 +280,6 @@ import type {
     StopPlayerData,
     StopPlayerErrors,
     StopPlayerResponses,
-    TestAutomodData,
-    TestAutomodErrors,
-    TestAutomodResponses,
     TicketFileData,
     TicketFileErrors,
     TicketFileResponses,
@@ -1301,22 +1298,6 @@ export const updateNativeRule = <ThrowOnError extends boolean = false>(
     (options.client ?? client).patch<UpdateNativeRuleResponses, UpdateNativeRuleErrors, ThrowOnError>({
         security: [{ scheme: "bearer", type: "http" }],
         url: "/guilds/{guild_id}/automod/discord/{rule_id}",
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...options.headers,
-        },
-    });
-
-/**
- * Check a message against every AutoMod rule
- */
-export const testAutomod = <ThrowOnError extends boolean = false>(
-    options: Options<TestAutomodData, ThrowOnError>,
-): RequestResult<TestAutomodResponses, TestAutomodErrors, ThrowOnError> =>
-    (options.client ?? client).post<TestAutomodResponses, TestAutomodErrors, ThrowOnError>({
-        security: [{ scheme: "bearer", type: "http" }],
-        url: "/guilds/{guild_id}/automod/test",
         ...options,
         headers: {
             "Content-Type": "application/json",

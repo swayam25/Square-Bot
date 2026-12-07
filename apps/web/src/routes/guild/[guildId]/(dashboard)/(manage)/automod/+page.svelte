@@ -26,7 +26,6 @@
     import MaterialSymbolsAddRounded from "~icons/material-symbols/add-rounded";
     import MaterialSymbolsDeleteRounded from "~icons/material-symbols/delete-rounded";
     import MaterialSymbolsLockPersonRounded from "~icons/material-symbols/lock-person-rounded";
-    import MaterialSymbolsScienceRounded from "~icons/material-symbols/science-rounded";
     import MaterialSymbolsShieldRounded from "~icons/material-symbols/shield-rounded";
     import MaterialSymbolsWarningRounded from "~icons/material-symbols/warning-rounded";
     import ThesvgDiscord from "~icons/thesvg/discord";
@@ -48,7 +47,6 @@
     import DiscordRuleEditor from "./DiscordRuleEditor.svelte";
     import Punishments from "./Punishments.svelte";
     import SquareRuleGroup from "./SquareRuleGroup.svelte";
-    import TestBox from "./TestBox.svelte";
 
     let { data }: PageProps = $props();
 
@@ -72,7 +70,7 @@
     const roles = $derived(rolesQuery.current ?? []);
 
     let mode = $state<Mode>(load(MODE_KEY) === "advanced" ? "advanced" : "simple");
-    const TABS = ["discord", "square", "warnings", "test"] as const;
+    const TABS = ["discord", "square", "warnings"] as const;
     const linked = page.url.searchParams.get("tab");
     let tab = $state<(typeof TABS)[number]>(TABS.find((value) => value === linked) ?? "discord");
 
@@ -252,7 +250,6 @@
                 { value: "discord", label: "Discord rules", icon: ThesvgDiscord, count: nativeRules.length },
                 { value: "square", label: "Square rules", icon: MaterialSymbolsShieldRounded, count: rules.filter((rule) => rule.enabled).length },
                 { value: "warnings", label: "Warnings", icon: MaterialSymbolsWarningRounded },
-                { value: "test", label: "Test", icon: MaterialSymbolsScienceRounded },
             ]}
             bind:value={tab}
         >
@@ -321,10 +318,8 @@
                         <SquareRuleGroup bind:rule={rules[index]!} {mode} {channels} {roles} problems={squareProblems(rule)} {perms} />
                     {/each}
                 </div>
-            {:else if tab === "warnings"}
-                <Punishments bind:steps problems={stepProblems} {perms} />
             {:else}
-                <TestBox guild={data.guild} {channels} {dirty} />
+                <Punishments bind:steps problems={stepProblems} {perms} />
             {/if}
         </Tabs>
     </div>
