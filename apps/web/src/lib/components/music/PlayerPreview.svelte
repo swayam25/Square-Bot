@@ -1,9 +1,9 @@
 <script lang="ts">
     import { ripple } from "#lib/attachments/ripple.ts";
+    import BarProgress from "#lib/components/ui/BarProgress.svelte";
     import Chip from "#lib/components/ui/Chip.svelte";
     import ScrollRow from "#lib/components/ui/ScrollRow.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
-    import WavyProgress from "#lib/components/ui/WavyProgress.svelte";
     import { demo, time } from "#lib/music/demo.svelte.ts";
     import MaterialSymbolsPauseRounded from "~icons/material-symbols/pause-rounded";
     import MaterialSymbolsPlayArrowRounded from "~icons/material-symbols/play-arrow-rounded";
@@ -26,12 +26,14 @@
     </div>
 
     <div class="flex flex-col gap-2">
-        <WavyProgress
+        <BarProgress
             value={demo.elapsed / demo.track.duration}
+            seed={demo.track.title}
             playing={demo.playing}
             bind:seeking
             step={5 / demo.track.duration}
             valuetext="{time(demo.elapsed)} of {time(demo.track.duration)}"
+            hint={(value) => time(value * demo.track.duration)}
             onseek={(value) => demo.seek(value * demo.track.duration)}
         />
         <div class="flex justify-between font-mono text-xs text-gray-400">

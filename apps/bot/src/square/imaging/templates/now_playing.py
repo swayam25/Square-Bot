@@ -30,6 +30,7 @@ def source_label(source: str) -> str:
 
 class NowPlaying(msgspec.Struct, frozen=True):
     title: str
+    seed: str
     author: str
     source: str
     artwork: bytes | None
@@ -128,7 +129,8 @@ def build(ui: Kit, data: NowPlaying) -> Node:
         Spacer(),
         ui.muted("Live" if data.stream else data.duration, Type.MONO_XS),
     )
-    progress = Column(ui.progress(1 if data.stream else data.progress, wavy=not data.paused), times, gap=8)
+    bars = ui.bars(1 if data.stream else data.progress, data.seed, resting=data.paused and not data.stream)
+    progress = Column(bars, times, gap=8)
 
     looping = data.loop != "Disabled"
     filters = " · ".join(data.filters[:_FILTERS_SHOWN])

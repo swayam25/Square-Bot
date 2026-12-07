@@ -142,36 +142,6 @@ class Canvas:
         mask = _mask(size, tuple(r * _K for r in radii), exponents)
         self._image.paste((*fill, 255), (x0, y0, x0 + size[0], y0 + size[1]), mask)
 
-    def stroke(self, points: list[tuple[float, float]], width: float, color: RGB) -> None:
-        """
-        Draws a smooth line through closely spaced points, with round caps.
-
-        Pillow leaves gaps between the segments of a wide polyline, so the line is filled as one outline polygon. The
-        curve has to bend more gently than half the stroke width, or the inner edge folds over itself.
-        """
-        a = _K * _SHAPE_AA
-        half = width * a / 2
-        x0 = math.floor(min(px for px, _ in points) * _K - width * _K)
-        y0 = math.floor(min(py for _, py in points) * _K - width * _K)
-        x1 = math.ceil(max(px for px, _ in points) * _K + width * _K)
-        y1 = math.ceil(max(py for _, py in points) * _K + width * _K)
-        big = Image.new("L", ((x1 - x0) * _SHAPE_AA, (y1 - y0) * _SHAPE_AA), 0)
-        draw = ImageDraw.Draw(big)
-        local = [(px * a - x0 * _SHAPE_AA, py * a - y0 * _SHAPE_AA) for px, py in points]
-        top, bottom = [], []
-        for i, (px, py) in enumerate(local):
-            (ax, ay), (bx, by) = local[max(i - 1, 0)], local[min(i + 1, len(local) - 1)]
-            dx, dy = bx - ax, by - ay
-            length = math.hypot(dx, dy) or 1
-            nx, ny = -dy / length * half, dx / length * half
-            top.append((px + nx, py + ny))
-            bottom.append((px - nx, py - ny))
-        draw.polygon(top + bottom[::-1], fill=255)
-        for px, py in (local[0], local[-1]):
-            draw.ellipse((px - half, py - half, px + half, py + half), fill=255)
-        mask = big.resize((x1 - x0, y1 - y0), Image.Resampling.BOX)
-        self._image.paste((*color, 255), (x0, y0, x1, y1), mask)
-
     def picture(
         self,
         image: Image.Image,

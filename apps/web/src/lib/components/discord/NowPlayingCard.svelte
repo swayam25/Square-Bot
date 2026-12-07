@@ -39,8 +39,8 @@
 <script lang="ts">
     import CardFrame from "#lib/components/discord/CardFrame.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
+    import BarProgress from "#lib/components/ui/BarProgress.svelte";
     import Chip from "#lib/components/ui/Chip.svelte";
-    import WavyProgress from "#lib/components/ui/WavyProgress.svelte";
     import { brandOf, LOGOS } from "#lib/music/brands.ts";
     import MaterialSymbolsAutoplayRounded from "~icons/material-symbols/autoplay-rounded";
     import MaterialSymbolsEqualizerRounded from "~icons/material-symbols/equalizer-rounded";
@@ -104,7 +104,7 @@
     </div>
 
     <div class="flex flex-col gap-2">
-        <WavyProgress value={data.stream ? 1 : data.progress} playing={!data.paused} />
+        <BarProgress value={data.stream ? 1 : data.progress} seed={data.title} live={data.stream} playing={!data.paused} />
         <div class="flex justify-between font-mono text-xs text-gray-400">
             <span>{data.elapsed}</span>
             <span>{data.stream ? "Live" : data.duration}</span>

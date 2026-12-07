@@ -18,12 +18,16 @@ from square.api.schemas import (
     SearchResults,
     SearchSource,
     Snowflake,
+    SuggestedTracks,
     Track,
+    VoiceStats,
     history_out,
     live_player,
     player_out,
     queue_out,
     search_out,
+    suggestions_out,
+    voice_out,
 )
 from square.core import Client
 from square.music import controls
@@ -31,6 +35,7 @@ from square.music.controls import VOLUME_RANGE
 from square.music.errors import MusicError, QueueChanged
 from square.music.filters import EQ_PRESETS
 from square.music.play import clean_query, is_link, search_tracks
+from square.music.suggest import suggestions
 from square.music.utils import music_log, split_log_text
 from typing import Annotated, get_args
 
@@ -102,12 +107,17 @@ class QueuedTrack(Schema):
     identifier: str
 
 
+class Replay(QueuedTrack):
+    now: Annotated[bool, msgspec.Meta(description="Play it right away instead of queueing it")] = False
+
+
 class QueueMove(QueuedTrack):
     to: Index
 
 
 class PlayQuery(Schema):
     query: Annotated[str, msgspec.Meta(min_length=1, max_length=500)]
+    now: Annotated[bool, msgspec.Meta(description="Play it right away instead of queueing it")] = False
 
 
 class Requester(Schema):
@@ -154,22 +164,36 @@ async def search_music(
     return search_out(result.result, 1 if link else SEARCH_LIMIT)
 
 
+@get("/suggestions", summary="Songs like the one playing that aren't queued, picked by autoplay or played yet")
+async def music_suggestions(client: Client, guild: discord.Guild) -> SuggestedTracks:
+    player = live_player(client, guild.id)
+    try:
+        return suggestions_out(await suggestions(player) if player else None)
+    except ConnectionError:
+        raise ServiceUnavailableException("Suggestions aren't available right now") from None
+
+
+@get("/voice", summary="Voice connection stats: ping history, the channel's bitrate and region, and the Lavalink node")
+async def voice_stats(client: Client, guild: discord.Guild) -> VoiceStats:
+    return await voice_out(live_player(client, guild.id))
+
+
 @post(
     "/play",
-    summary="Search for a query and queue it, joining the member's voice channel",
+    summary="Search for a query and queue it, or play it now, joining the member's voice channel",
     status_code=200,
     responses=REFUSED,
 )
 async def play_query(client: Client, guild: discord.Guild, member: discord.Member, data: PlayQuery) -> Done:
-    result = await controls.play(client, guild, member, data.query, channel=None)
+    result = await controls.play(client, guild, member, data.query, channel=None, now=data.now)
     icon, text = split_log_text(result.content)
     await music_log(guild.id, f"{icon} {member.mention} {text}".strip(), color=result.color)
     return _reply(guild, result.content)
 
 
-@post("/history/replay", summary="Queue a played track again", status_code=200, responses=REFUSED)
-async def replay_track(guild: discord.Guild, member: discord.Member, data: QueuedTrack) -> Done:
-    return await _done(guild, controls.replay(guild, member, data.index, data.identifier))
+@post("/history/replay", summary="Queue a played track again, or play it now", status_code=200, responses=REFUSED)
+async def replay_track(guild: discord.Guild, member: discord.Member, data: Replay) -> Done:
+    return await _done(guild, controls.replay(guild, member, data.index, data.identifier, now=data.now))
 
 
 @get("/eq-presets", summary="The equalizer presets, in the order the dashboard should list them")
@@ -240,6 +264,26 @@ async def jump_to_track(guild: discord.Guild, member: discord.Member, data: Queu
     return await _done(guild, controls.jump(guild, member, data.index, data.identifier))
 
 
+@post("/queue/autoplay/play", summary="Play one of autoplay's picks now", status_code=200, responses=REFUSED)
+async def play_autoplay_pick(guild: discord.Guild, member: discord.Member, data: QueuedTrack) -> Done:
+    return await _done(guild, controls.play_pick(guild, member, data.index, data.identifier))
+
+
+@post("/queue/autoplay/add", summary="Move one of autoplay's picks into the queue", status_code=200, responses=REFUSED)
+async def queue_autoplay_pick(guild: discord.Guild, member: discord.Member, data: QueuedTrack) -> Done:
+    return await _done(guild, controls.queue_pick(guild, member, data.index, data.identifier))
+
+
+@post(
+    "/queue/autoplay/refresh",
+    summary="Swap every one of autoplay's picks for new ones",
+    status_code=200,
+    responses=REFUSED,
+)
+async def refresh_autoplay(guild: discord.Guild, member: discord.Member) -> Done:
+    return await _done(guild, controls.refresh_picks(guild, member))
+
+
 @post("/queue/remove", summary="Remove a queued track", status_code=200, responses=REFUSED)
 async def remove_track(guild: discord.Guild, member: discord.Member, data: QueuedTrack) -> Done:
     return await _done(guild, controls.remove(guild, member, data.index, data.identifier))
@@ -295,6 +339,8 @@ router = Router(
         music_queue,
         music_history,
         search_music,
+        voice_stats,
+        music_suggestions,
         play_query,
         replay_track,
         eq_presets,
@@ -310,6 +356,9 @@ router = Router(
         set_eq,
         reset_eq,
         jump_to_track,
+        play_autoplay_pick,
+        queue_autoplay_pick,
+        refresh_autoplay,
         remove_track,
         move_track,
         clear_queue,

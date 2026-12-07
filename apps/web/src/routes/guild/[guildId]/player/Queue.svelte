@@ -13,22 +13,30 @@
     import { Debounced } from "#lib/reactive/debounced.svelte.ts";
     import { toast } from "#lib/toast.svelte.ts";
     import type { Person, QueueState, Track } from "@square/api-client";
-    import { flushSync } from "svelte";
+    import { flushSync, type Component, type Snippet } from "svelte";
     import { cubicOut } from "svelte/easing";
     import { SvelteSet } from "svelte/reactivity";
     import { fade } from "svelte/transition";
-    import MaterialSymbolsAutoplayRounded from "~icons/material-symbols/autoplay-rounded";
     import MaterialSymbolsCloseRounded from "~icons/material-symbols/close-rounded";
     import MaterialSymbolsDragIndicator from "~icons/material-symbols/drag-indicator";
     import MaterialSymbolsPersonRemoveRounded from "~icons/material-symbols/person-remove-rounded";
-    import MaterialSymbolsPlayArrowRounded from "~icons/material-symbols/play-arrow-rounded";
+    import MaterialSymbolsQueueMusicRounded from "~icons/material-symbols/queue-music-rounded";
     import MaterialSymbolsSearchRounded from "~icons/material-symbols/search-rounded";
     import MaterialSymbolsSwapVertRounded from "~icons/material-symbols/swap-vert-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
+    import AutoplayPicks from "./AutoplayPicks.svelte";
     import { control, locked, type Access } from "./player.ts";
+    import Suggestions from "./Suggestions.svelte";
     import TrackRow from "./TrackRow.svelte";
 
-    let { guild, queue, autoplay, access }: { guild: string; queue: QueueState; autoplay: boolean; access: Access } = $props();
+    let {
+        guild,
+        queue,
+        track: current,
+        autoplay,
+        access,
+        cutLock,
+    }: { guild: string; queue: QueueState; track: Track | null | undefined; autoplay: boolean; access: Access; cutLock: string | null } = $props();
 
     const lock = $derived(locked(access));
 
@@ -54,7 +62,6 @@
         return list.map((track) => `${track.identifier}:${(seen[track.identifier] = (seen[track.identifier] ?? -1) + 1)}`);
     }
     const keys = $derived(keysOf(tracks));
-    const autoKeys = $derived(keysOf(queue.autoplay));
 
     let lastKeys: string[] = [];
     let generation = 0;
@@ -94,12 +101,12 @@
     );
 
     // No move animation on top: it pins leaving rows in place while the others slide over them
-    function row(node: HTMLElement, { from }: { from: number }) {
+    function row(node: HTMLElement) {
         const height = node.offsetHeight;
         return {
-            duration: 300,
+            duration: 200,
             easing: cubicOut,
-            css: (t: number, u: number) => `opacity: ${t}; transform: translateX(${u * from}px); height: ${t * height}px; overflow: hidden`,
+            css: (t: number) => `opacity: ${t}; height: ${t * height}px; overflow: hidden`,
         };
     }
 
@@ -156,187 +163,171 @@
         if (ok) wholeOpen = false;
     }
 
+    const queueMeta = $derived(
+        queue.total ? `${plural(queue.total, "song")}${queue.total === tracks.length && loadedLength ? ` · ${time(loadedLength)}` : ""}` : "Empty",
+    );
+
     const action = "flex size-8 items-center justify-center rounded-xl text-gray-300 transition-colors";
     const neutral = [action, "hover:bg-gray-700 hover:text-gray-50"];
 </script>
 
-<section aria-labelledby="up-next" class="flex flex-col gap-2">
-    <div class="flex items-center justify-between gap-4 px-2">
-        <h2 id="up-next" class="font-display text-lg font-semibold">
-            Up next <span class="font-mono text-sm font-normal text-gray-400">{formatCount(queue.total)}</span>
-        </h2>
-        {#if queue.total}
-            <div class="flex gap-1">
-                <Tooltip content={lock ?? (queue.total < 2 ? "Needs two songs or more" : "Reverse the queue")}>
-                    <Button variant="ghost" icon disabled={!!lock || queue.total < 2} onclick={() => askWhole("reverse")}>
-                        <MaterialSymbolsSwapVertRounded />
-                    </Button>
-                </Tooltip>
-                <Tooltip content={lock ?? "Clear the queue"}>
-                    <Button variant="ghost" icon disabled={!!lock} onclick={() => askWhole("clear")}>
-                        <MaterialSymbolsCloseRounded />
-                    </Button>
-                </Tooltip>
+{#snippet heading(id: string, Icon: Component, title: string, meta: string, actions?: Snippet)}
+    <div class="flex min-h-10 items-center gap-2 px-2">
+        <Icon aria-hidden="true" class="size-5 shrink-0 text-gray-400" />
+        <h3 {id} class="shrink-0 font-display text-base font-semibold">{title}</h3>
+        <span class="min-w-0 truncate font-mono text-xs text-gray-400">{meta}</span>
+        {#if actions}<div class="ml-auto flex shrink-0 gap-1">{@render actions()}</div>{/if}
+    </div>
+{/snippet}
+
+{#snippet queueActions()}
+    <Tooltip content={lock ?? (queue.total < 2 ? "Needs two songs or more" : "Reverse the queue")}>
+        <Button variant="ghost" icon disabled={!!lock || queue.total < 2} onclick={() => askWhole("reverse")}>
+            <MaterialSymbolsSwapVertRounded />
+        </Button>
+    </Tooltip>
+    <Tooltip content={lock ?? "Clear the queue"}>
+        <Button variant="ghost" icon disabled={!!lock} onclick={() => askWhole("clear")}>
+            <MaterialSymbolsCloseRounded />
+        </Button>
+    </Tooltip>
+{/snippet}
+
+<div class="flex flex-col gap-6">
+    <section aria-labelledby="queue-title" class="flex flex-col gap-1">
+        {@render heading("queue-title", MaterialSymbolsQueueMusicRounded, "Queue", queueMeta, queue.total ? queueActions : undefined)}
+        {#if tracks.length > 1}
+            <div class="flex flex-col gap-2 px-2 pb-2">
+                <Input
+                    type="search"
+                    icon={MaterialSymbolsSearchRounded}
+                    placeholder="Find in the queue"
+                    aria-label="Find in the queue"
+                    bind:value={text}
+                />
+                {#if people.length > 1}
+                    <ScrollRow role="radiogroup" aria-label="Added by">
+                        <FilterChip checked={person === null} onclick={() => (who = null)}>Everyone</FilterChip>
+                        {#each people as p (p.id)}
+                            <FilterChip checked={person === p.id} onclick={() => (who = person === p.id ? null : p.id)} class="pl-1">
+                                <Avatar src={p.avatarUrl} name={p.name} class="size-6 text-2xs" />{p.name}
+                                <span class="font-mono opacity-60">{formatCount(p.count)}</span>
+                            </FilterChip>
+                        {/each}
+                    </ScrollRow>
+                {/if}
             </div>
         {/if}
-    </div>
-    {#if tracks.length > 1}
-        <div class="flex flex-col gap-2 px-2 pb-2">
-            <Input
-                type="search"
-                icon={MaterialSymbolsSearchRounded}
-                placeholder="Find in the queue"
-                aria-label="Find in the queue"
-                bind:value={text}
-            />
-            {#if people.length > 1}
-                <ScrollRow role="radiogroup" aria-label="Added by">
-                    <FilterChip checked={person === null} onclick={() => (who = null)}>Everyone</FilterChip>
-                    {#each people as p (p.id)}
-                        <FilterChip checked={person === p.id} onclick={() => (who = person === p.id ? null : p.id)} class="pl-1">
-                            <Avatar src={p.avatarUrl} name={p.name} class="size-6 text-2xs" />{p.name}
-                            <span class="font-mono opacity-60">{formatCount(p.count)}</span>
-                        </FilterChip>
-                    {/each}
-                </ScrollRow>
-            {/if}
-        </div>
-    {/if}
-    {#if tracks.length}
-        {#key order}
-            <ol class="flex flex-col gap-1" in:fade={{ duration: 200 }} {@attach sortable({ onmove: reorder, disabled: () => filtering || !!lock })}>
-                {#each shown as { track, index, key } (key)}
-                    {@const at = { guild, index, identifier: track.identifier }}
-                    {@const removeLock = locked(access, { own: track.requester?.id === access.me })}
-                    <li
-                        in:row={{ from: 24 }}
-                        out:row={{ from: -24 }}
-                        data-sortable-index={index}
-                        class="group relative flex items-center gap-2 rounded-2xl py-2 pr-2 transition-colors hover:bg-gray-800 data-dragging:z-10 data-dragging:bg-gray-700 data-dragging:shadow-xl data-dragging:shadow-black/50"
-                    >
-                        <Tooltip content={lock ?? (filtering ? "Clear the search and filter to reorder" : "Drag to reorder")}>
-                            <button
-                                type="button"
-                                data-drag-handle
-                                data-no-drag
-                                aria-disabled={filtering || !!lock}
-                                disabled={!!lock}
-                                class={[
-                                    "flex h-12 w-8 shrink-0 touch-none items-center justify-center rounded-xl text-gray-400 transition-[color,opacity]",
-                                    filtering || lock ? "cursor-default opacity-40" : "cursor-grab hover:text-gray-50 active:cursor-grabbing",
-                                ]}
+        {#if tracks.length}
+            {#key order}
+                <ol
+                    class="flex flex-col gap-1"
+                    in:fade={{ duration: 200 }}
+                    {@attach sortable({ onmove: reorder, disabled: () => filtering || !!lock })}
+                >
+                    {#each shown as { track, index, key } (key)}
+                        {@const at = { guild, index, identifier: track.identifier }}
+                        {@const removeLock = locked(access, { own: track.requester?.id === access.me })}
+                        {@const pending = busy.has(`jump:${key}`) || busy.has(`remove:${key}`)}
+                        <li
+                            transition:row
+                            data-sortable-index={index}
+                            class={[
+                                "group relative flex items-center gap-2 rounded-2xl p-2 transition-colors hover:bg-gray-800 data-dragging:z-10 data-dragging:bg-gray-700 data-dragging:shadow-xl data-dragging:shadow-black/50",
+                                pending && "bg-gray-800",
+                            ]}
+                        >
+                            <TrackRow
+                                {track}
+                                play={{
+                                    onplay: () => run(`jump:${key}`, () => control(music.jumpToTrack(at))),
+                                    lock,
+                                    busy: busy.has(`jump:${key}`),
+                                }}
                             >
-                                <MaterialSymbolsDragIndicator class="size-5" />
-                            </button>
-                        </Tooltip>
-                        <TrackRow {track}>
-                            {#snippet trailing()}
-                                {@const pending = busy.has(`jump:${track.identifier}`) || busy.has(`remove:${track.identifier}`)}
-                                <span class="relative flex h-8 shrink-0 items-center justify-end">
-                                    <span
-                                        class={[
-                                            "pr-2 font-mono text-xs text-gray-400 transition-opacity duration-200 ease-out group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:hidden",
-                                            pending && "opacity-0",
-                                        ]}
-                                    >
-                                        {track.isStream ? "Live" : time(track.lengthMs)}
-                                    </span>
-                                    <span
-                                        class={[
-                                            "absolute -inset-y-2 right-0 flex items-center gap-1 bg-linear-to-r from-transparent via-gray-800 via-40% to-gray-800 pl-12 transition-opacity duration-200 ease-out group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-data-dragging:via-gray-700 group-data-dragging:to-gray-700 pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:bg-none pointer-coarse:pl-0 pointer-coarse:opacity-100",
-                                            pending ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
-                                        ]}
-                                    >
-                                        <Tooltip content={lock ?? "Play now"}>
-                                            <button
-                                                type="button"
-                                                aria-busy={busy.has(`jump:${track.identifier}`)}
-                                                disabled={pending || !!lock}
-                                                class={neutral}
-                                                onclick={() => run(`jump:${track.identifier}`, () => control(music.jumpToTrack(at)))}
-                                            >
-                                                {#if busy.has(`jump:${track.identifier}`)}<SvgSpinners90RingWithBg
-                                                        class="size-4"
-                                                    />{:else}<MaterialSymbolsPlayArrowRounded class="size-5" />{/if}
-                                            </button>
-                                        </Tooltip>
-                                        {#if track.requester}
-                                            {@const requester = track.requester}
-                                            <Tooltip content={lock ?? `Remove every song ${requester.name} added`}>
+                                {#snippet trailing()}
+                                    <span class="relative flex h-8 shrink-0 items-center justify-end">
+                                        <span
+                                            class={[
+                                                "pr-2 font-mono text-xs text-gray-400 transition-opacity duration-200 ease-out group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:hidden",
+                                                pending && "opacity-0",
+                                            ]}
+                                        >
+                                            {track.isStream ? "Live" : time(track.lengthMs)}
+                                        </span>
+                                        <span
+                                            class={[
+                                                "absolute -inset-y-2 right-0 flex items-center gap-1 bg-linear-to-r from-transparent via-gray-800 via-40% to-gray-800 pl-12 transition-opacity duration-200 ease-out group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-data-dragging:via-gray-700 group-data-dragging:to-gray-700 pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:bg-none pointer-coarse:pl-0 pointer-coarse:opacity-100",
+                                                pending ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
+                                            ]}
+                                        >
+                                            {#if track.requester}
+                                                {@const requester = track.requester}
+                                                <Tooltip content={lock ?? `Remove every song ${requester.name} added`}>
+                                                    <button
+                                                        type="button"
+                                                        class={neutral}
+                                                        disabled={pending || !!lock}
+                                                        onclick={() => askRemove(requester)}
+                                                    >
+                                                        <MaterialSymbolsPersonRemoveRounded class="size-4" />
+                                                    </button>
+                                                </Tooltip>
+                                            {/if}
+                                            <Tooltip content={removeLock ?? "Remove"}>
                                                 <button
                                                     type="button"
-                                                    class={neutral}
-                                                    disabled={pending || !!lock}
-                                                    onclick={() => askRemove(requester)}
+                                                    aria-busy={busy.has(`remove:${key}`)}
+                                                    disabled={pending || !!removeLock}
+                                                    class={[action, "hover:bg-red-400/10 hover:text-red-400"]}
+                                                    onclick={() => run(`remove:${key}`, () => control(music.removeTrack(at), { announce: true }))}
                                                 >
-                                                    <MaterialSymbolsPersonRemoveRounded class="size-4" />
+                                                    {#if busy.has(`remove:${key}`)}<SvgSpinners90RingWithBg
+                                                            class="size-4 text-red-400"
+                                                        />{:else}<MaterialSymbolsCloseRounded class="size-4" />{/if}
                                                 </button>
                                             </Tooltip>
-                                        {/if}
-                                        <Tooltip content={removeLock ?? "Remove"}>
-                                            <button
-                                                type="button"
-                                                aria-busy={busy.has(`remove:${track.identifier}`)}
-                                                disabled={pending || !!removeLock}
-                                                class={[action, "hover:bg-red-400/10 hover:text-red-400"]}
-                                                onclick={() =>
-                                                    run(`remove:${track.identifier}`, () => control(music.removeTrack(at), { announce: true }))}
-                                            >
-                                                {#if busy.has(`remove:${track.identifier}`)}<SvgSpinners90RingWithBg
-                                                        class="size-4 text-red-400"
-                                                    />{:else}<MaterialSymbolsCloseRounded class="size-4" />{/if}
-                                            </button>
-                                        </Tooltip>
+                                        </span>
                                     </span>
-                                </span>
-                            {/snippet}
-                        </TrackRow>
-                    </li>
-                {/each}
-            </ol>
-        {/key}
-        {#if filtering && !shown.length}
-            <p class="px-2 text-sm text-gray-400">No songs in the queue match.</p>
-        {/if}
-        {#if queue.total > tracks.length}
-            <p class="px-2 text-xs text-gray-400">
-                {filtering ? `Only the first ${tracks.length} songs are searched.` : `And ${formatCount(queue.total - tracks.length)} more.`}
-            </p>
-        {/if}
-    {:else}
-        <p class="px-2 text-sm text-gray-400">
-            The queue is empty. Anything you add from search shows up here{autoplay ? ", and autoplay keeps the music going until then" : ""}.
-        </p>
-    {/if}
-
-    {#if autoplay}
-        <div class="mt-4 flex items-center gap-2 px-2">
-            <MaterialSymbolsAutoplayRounded class="size-5 text-accent" />
-            <h3 class="font-display text-lg font-semibold">Autoplay</h3>
-            {#if queue.autoplay.length}<span class="font-mono text-sm text-gray-400">{formatCount(queue.autoplay.length)}</span>{/if}
-        </div>
-        {#if queue.autoplay.length}
-            <p class="px-2 text-xs text-gray-400">Similar songs that play once the queue runs out.</p>
-            <ol class="flex flex-col gap-1">
-                {#each queue.autoplay as track, index (autoKeys[index])}
-                    <li
-                        in:row={{ from: 24 }}
-                        out:row={{ from: -24 }}
-                        class="flex items-center gap-2 rounded-2xl p-2 transition-colors hover:bg-gray-800"
-                    >
-                        <TrackRow track={{ ...track, requester: null }}>
-                            {#snippet trailing()}
-                                <span class="shrink-0 pr-2 font-mono text-xs text-gray-400">{track.isStream ? "Live" : time(track.lengthMs)}</span>
-                            {/snippet}
-                        </TrackRow>
-                    </li>
-                {/each}
-            </ol>
+                                {/snippet}
+                            </TrackRow>
+                            <Tooltip content={lock ?? (filtering ? "Clear the search and filter to reorder" : null)}>
+                                <button
+                                    type="button"
+                                    aria-label="Drag to reorder"
+                                    data-drag-handle
+                                    data-no-drag
+                                    aria-disabled={filtering || !!lock}
+                                    disabled={!!lock}
+                                    class={[
+                                        "flex h-12 w-8 shrink-0 touch-none items-center justify-center rounded-xl text-gray-400 transition-[color,opacity]",
+                                        filtering || lock ? "cursor-default opacity-40" : "cursor-grab hover:text-gray-50 active:cursor-grabbing",
+                                    ]}
+                                >
+                                    <MaterialSymbolsDragIndicator class="size-5" />
+                                </button>
+                            </Tooltip>
+                        </li>
+                    {/each}
+                </ol>
+            {/key}
+            {#if filtering && !shown.length}
+                <p class="px-2 text-sm text-gray-400">No songs in the queue match.</p>
+            {/if}
+            {#if queue.total > tracks.length}
+                <p class="px-2 text-xs text-gray-400">
+                    {filtering ? `Only the first ${tracks.length} songs are searched.` : `And ${formatCount(queue.total - tracks.length)} more.`}
+                </p>
+            {/if}
         {:else}
-            <p class="px-2 text-xs text-gray-400">Related songs get picked automatically when the queue ends.</p>
+            <p class="px-2 pb-2 text-sm text-gray-400">Songs you add from search line up here.</p>
         {/if}
-    {/if}
-</section>
+    </section>
+
+    {#if autoplay}<AutoplayPicks {guild} picks={queue.autoplay} refreshAt={queue.autoplayRefreshAt} {access} {lock} {cutLock} />{/if}
+
+    {#if current && !current.isStream}<Suggestions {guild} track={current} {access} {cutLock} />{/if}
+</div>
 
 <Dialog
     bind:open={() => confirming, (next) => !removing && (confirming = next)}

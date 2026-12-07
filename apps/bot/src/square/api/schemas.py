@@ -1,4 +1,5 @@
 import discord
+import heapq
 import html
 import inspect
 import msgspec
@@ -15,8 +16,10 @@ from square.core.cog import Cog
 from square.logs.catalog import Event, Log
 from square.modules import Module
 from square.music import dj, store
+from square.music.artwork import cover
 from square.music.core import SquarePlayer, get_player, requester_id
 from square.music.history import history_tracks
+from square.music.suggest import Suggestions
 from square.utils import check
 from typing import Annotated, Literal, get_args
 
@@ -31,6 +34,7 @@ SearchSource = Literal["youtube_music", "youtube", "spotify", "apple_music"]
 _LOOP: dict[QueueMode, Loop] = {QueueMode.NORMAL: "off", QueueMode.LOOP: "track", QueueMode.LOOP_ALL: "queue"}
 
 QUEUE_LIMIT = 100
+LISTENER_LIMIT = 100
 PLAYLIST_LIMIT = 500
 MAX_FAKE_DAYS = 365
 MAX_SUPPORT_ROLES = 10
@@ -216,6 +220,8 @@ class Viewer(Schema):
 
 class PlayerState(Schema):
     voice_channel_id: Snowflake | None
+    voice_channel_name: str | None
+    ping_ms: int | None  # Lavalink's round trip to Discord's voice server, as of its last update
     track: Track | None
     paused: bool
     position_ms: int
@@ -225,7 +231,8 @@ class PlayerState(Schema):
     shuffle: bool
     autoplay: bool
     eq: list[str]
-    listeners: list[Person]
+    listeners: list[Person]  # Capped at `LISTENER_LIMIT`
+    listener_count: int
     failure: TrackFailure | None
     vote: SkipVote | None
     viewer: Viewer
@@ -235,6 +242,7 @@ class QueueState(Schema):
     tracks: list[Track]
     total: int
     autoplay: list[Track]
+    autoplay_refresh_at: int | None  # Unix ms when refreshing opens again, None while it's open
 
 
 class PlaylistInfo(Schema):
@@ -246,6 +254,24 @@ class PlaylistInfo(Schema):
 class SearchResults(Schema):
     playlist: PlaylistInfo | None
     tracks: list[Track]
+
+
+class PingSample(Schema):
+    at: int  # Unix ms
+    ms: int
+
+
+class VoiceStats(Schema):
+    pings: list[PingSample]  # Oldest first
+    bitrate: int | None  # Bits per second
+    region: str | None  # None when Discord picks it
+    endpoint: str | None
+
+
+class SuggestedTracks(Schema):
+    artist: str | None
+    by_artist: list[Track]
+    similar: list[Track]
 
 
 class Problem(Schema):
@@ -1225,9 +1251,10 @@ def _person(player: SquarePlayer, user_id: int) -> Person | None:
     return None if user is None else _person_out(user)
 
 
-def _listeners(player: SquarePlayer) -> list[Person]:
-    members = getattr(player.channel, "members", [])
-    return [_person_out(m) for m in sorted(members, key=lambda m: m.display_name.casefold()) if not m.bot]
+def _listeners(player: SquarePlayer) -> tuple[list[Person], int]:
+    members = [m for m in getattr(player.channel, "members", []) if not m.bot]
+    first = heapq.nsmallest(LISTENER_LIMIT, members, key=lambda m: m.display_name.casefold())
+    return [_person_out(m) for m in first], len(members)
 
 
 def _track(player: SquarePlayer | None, track: Playable) -> Track:
@@ -1237,7 +1264,7 @@ def _track(player: SquarePlayer | None, track: Playable) -> Track:
         title=html.unescape(track.title),
         author=track.author,
         uri=track.uri,
-        artwork_url=track.artwork,
+        artwork_url=cover(track),
         length_ms=track.length,
         is_stream=track.is_stream,
         source=track.source_name,
@@ -1295,6 +1322,8 @@ def player_shared(client: Client, guild: discord.Guild) -> PlayerState:
     if (player := live_player(client, guild.id)) is None:
         return PlayerState(
             voice_channel_id=None,
+            voice_channel_name=None,
+            ping_ms=None,
             track=None,
             paused=False,
             position_ms=0,
@@ -1305,12 +1334,16 @@ def player_shared(client: Client, guild: discord.Guild) -> PlayerState:
             autoplay=False,
             eq=[],
             listeners=[],
+            listener_count=0,
             failure=_failure(guild.id),
             vote=None,
             viewer=_NOBODY,
         )
+    listeners, listener_count = _listeners(player)
     return PlayerState(
         voice_channel_id=id_of(player.channel),
+        voice_channel_name=getattr(player.channel, "name", None),
+        ping_ms=player.voice_ping,
         track=_track(player, player.current) if player.current else None,
         paused=player.paused,
         position_ms=player.position if player.current else 0,
@@ -1320,7 +1353,8 @@ def player_shared(client: Client, guild: discord.Guild) -> PlayerState:
         shuffle=player.shuffled,
         autoplay=player.autoplay_on,
         eq=list(player.presets),
-        listeners=_listeners(player),
+        listeners=listeners,
+        listener_count=listener_count,
         failure=_failure(guild.id),
         vote=_vote(player),
         viewer=_NOBODY,
@@ -1337,19 +1371,51 @@ def player_out(client: Client, guild: discord.Guild, member: discord.Member) -> 
 
 def queue_out(client: Client, guild: discord.Guild) -> QueueState:
     if (player := live_player(client, guild.id)) is None:
-        return QueueState(tracks=[], total=0, autoplay=[])
+        return QueueState(tracks=[], total=0, autoplay=[], autoplay_refresh_at=None)
     queue = player.queue
     picks = list(queue.autoplay_tracks)[:QUEUE_LIMIT] if player.autoplay_on else []
+    wait = player.refresh_wait
     # Indexed rather than `queue.tracks`, which copies the whole queue
     return QueueState(
         tracks=[_track(player, queue[i]) for i in range(min(len(queue), QUEUE_LIMIT))],
         total=len(queue),
-        autoplay=[_track(player, track) for track in picks],
+        autoplay=[_track(None, track) for track in picks],
+        autoplay_refresh_at=round((time.time() + wait) * 1000) if wait else None,
     )
 
 
 def history_out(player: SquarePlayer | None) -> list[Track]:
     return [_track(player, track) for track in history_tracks(player)] if player else []
+
+
+async def _endpoint(player: SquarePlayer) -> str | None:
+    try:
+        endpoint = (await player.node.fetch_player(player.guild.id)).voice.endpoint
+    except Exception:
+        return None
+    return endpoint.rsplit(":", 1)[0] or None
+
+
+async def voice_out(player: SquarePlayer | None) -> VoiceStats:
+    if player is None:
+        return VoiceStats(pings=[], bitrate=None, region=None, endpoint=None)
+    channel = player.channel
+    return VoiceStats(
+        pings=[PingSample(at=at, ms=ms) for at, ms in player.pings],
+        bitrate=getattr(channel, "bitrate", None),
+        region=getattr(getattr(channel, "rtc_region", None), "value", None),
+        endpoint=await _endpoint(player),
+    )
+
+
+def suggestions_out(found: Suggestions | None) -> SuggestedTracks:
+    if found is None:
+        return SuggestedTracks(artist=None, by_artist=[], similar=[])
+    return SuggestedTracks(
+        artist=found.artist,
+        by_artist=[_track(None, track) for track in found.by_artist],
+        similar=[_track(None, track) for track in found.similar],
+    )
 
 
 def search_out(data: object, limit: int) -> SearchResults:
@@ -1358,7 +1424,7 @@ def search_out(data: object, limit: int) -> SearchResults:
             playlist=PlaylistInfo(
                 name=data.name,
                 track_count=len(data),
-                artwork_url=data.artwork or (data.tracks[0].artwork if data.tracks else None),
+                artwork_url=data.artwork or (cover(data.tracks[0]) if data.tracks else None),
             ),
             tracks=[_track(None, track) for track in data.tracks[:PLAYLIST_LIMIT]],
         )

@@ -17,6 +17,7 @@ from square.core.view import DesignerView, error_view
 from square.imaging import assets
 from square.imaging.templates import now_playing as track_card
 from square.music import controls, request
+from square.music.artwork import cover
 from square.music.core import (
     LOOP_LABELS,
     SquarePlayer,
@@ -193,12 +194,13 @@ class Music(
         requester = ctx.guild.get_member(requester_id(player, track) or 0)
         up_next = player.queue[0] if len(player.queue) else None
         artwork, next_artwork, avatar = await asyncio.gather(
-            assets.fetch_url(track.artwork),
-            assets.fetch_url(up_next.artwork if up_next else None),
+            assets.fetch_url(cover(track)),
+            assets.fetch_url(cover(up_next) if up_next else None),
             assets.fetch(requester.display_avatar if requester else None, 64),
         )
         data = track_card.NowPlaying(
             title=track.title,
+            seed=track.identifier,
             author=track.author,
             source=track.source_name or "",
             artwork=artwork,
@@ -272,7 +274,7 @@ class Music(
         await self._control(ctx, controls.set_paused(ctx.guild, ctx.author, False))
 
     @slash_command(name="volume")
-    @option("volume", description="The volume, from 1 to 100.", min_value=1, max_value=100)
+    @option("volume", description="The volume, from 1 to 200.", min_value=1, max_value=200)
     async def volume(self, ctx: discord.ApplicationContext, volume: int):
         """Changes the player's volume."""
         await self._control(ctx, controls.set_volume(ctx.guild, ctx.author, volume))

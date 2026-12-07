@@ -1,7 +1,9 @@
 import asyncio
 import discord
 import logging
+import math
 import sonolink
+import time
 from sonolink.models import Playable
 from square.core import Client
 from square.music import dj, request, store
@@ -11,6 +13,7 @@ from square.music.core import SquarePlayer, fmt_time, link_text, loop_action, lo
 from square.music.errors import MusicError, QueueChanged
 from square.music.filters import EQ_PRESETS
 from square.music.history import history_tracks
+from square.music.suggest import new_picks
 from square.music.utils import music_log, split_log_text
 from square.utils import config
 from square.utils.emoji import Icon, emoji
@@ -20,7 +23,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from square.music.play import Enqueued
 
-VOLUME_RANGE = (0, 100)  # 0 is the dashboard's mute; /volume still asks for 1 - 100
+VOLUME_RANGE = (0, 200)  # 0 is the dashboard's mute; /volume still asks for 1 - 200
 CARD_GRACE = 2.0
 
 log = logging.getLogger(__name__)
@@ -340,7 +343,13 @@ async def reset_eq(guild: discord.Guild, member: discord.Member) -> str:
 
 
 async def play(
-    client: Client, guild: discord.Guild, member: discord.Member, query: str, *, channel: discord.abc.Messageable | None
+    client: Client,
+    guild: discord.Guild,
+    member: discord.Member,
+    query: str,
+    *,
+    channel: discord.abc.Messageable | None,
+    now: bool = False,
 ) -> Enqueued:
     # Local: `music/play.py` imports `music/player.py`, which imports this module
     from square.music.play import ensure_connected, resolve_and_enqueue, resolve_query
@@ -353,12 +362,18 @@ async def play(
     if err or player is None:
         search.cancel()
         raise MusicError(_without_emoji(err or "I couldn't join your voice channel."))
+    if now and player.current:
+        try:
+            await require_dj(member, player, track=player.current)
+        except MusicError:
+            search.cancel()
+            raise
     # Not keyed on `connected_now`: a 24/7 bot is already connected when a session starts
     claimed = not bound and store.play_ch(guild.id) is None
     if claimed:
         store.play_ch(guild.id, channel or member.voice.channel, "set")
     try:
-        result = await resolve_and_enqueue(client, player, search, member.id)
+        result = await resolve_and_enqueue(client, player, search, member.id, now=now)
     except Exception:
         await _abandon_play(player, guild, connected_now, claimed)
         raise
@@ -382,7 +397,14 @@ async def _abandon_play(player: SquarePlayer, guild: discord.Guild, connected_no
         store.play_ch(guild.id, None, "set")
 
 
-async def replay(guild: discord.Guild, member: discord.Member, index: int, identifier: str | None = None) -> str:
+async def _cut_in(player: SquarePlayer, track: Playable) -> None:
+    player.queue.put_at(0, track)
+    await player.skip_to(0)
+
+
+async def replay(
+    guild: discord.Guild, member: discord.Member, index: int, identifier: str | None = None, *, now: bool = False
+) -> str:
     player = require_player(guild, member)
     played = history_tracks(player)
     if not 0 <= index < len(played):
@@ -390,8 +412,62 @@ async def replay(guild: discord.Guild, member: discord.Member, index: int, ident
     track = played[index]
     if identifier is not None and track.identifier != identifier:
         raise QueueChanged("The history changed. Have another look and try again.")
+    if now:
+        await require_dj(member, player, track=player.current)
+        await _cut_in(player, tag_requester(player.client, track, member.id))
+        return await _done(
+            player, member, emoji.play, f"played [**{link_text(track.title)}**]({track.uri}) again", render=False
+        )
     player.queue.put(tag_requester(player.client, track, member.id))
     queue_view.nudge_card(player, guild.id)
     return await _done(
         player, member, emoji.reload, f"queued [**{link_text(track.title)}**]({track.uri}) again", render=False
     )
+
+
+def _take_pick(player: SquarePlayer, index: int, identifier: str | None) -> Playable:
+    picks = player.queue.autoplay_tracks if player.autoplay_on else []
+    if not 0 <= index < len(picks) or (identifier is not None and picks[index].identifier != identifier):
+        raise QueueChanged("Autoplay picked other songs. Have another look and try again.")
+    return picks[index]
+
+
+def _drop_pick(player: SquarePlayer, index: int) -> None:
+    # NOTE: sonolink has no public call to remove one autoplay pick, and a pick left there would play again later
+    del player.queue._autoplay_items[index]
+
+
+async def play_pick(guild: discord.Guild, member: discord.Member, index: int, identifier: str | None = None) -> str:
+    player = require_player(guild, member)
+    track = _take_pick(player, index, identifier)
+    await require_dj(member, player, track=player.current)
+    _drop_pick(player, index)
+    await _cut_in(player, tag_requester(player.client, track, member.id))
+    return await _done(
+        player, member, emoji.play, f"played autoplay's pick [**{link_text(track.title)}**]({track.uri})", render=False
+    )
+
+
+async def queue_pick(guild: discord.Guild, member: discord.Member, index: int, identifier: str | None = None) -> str:
+    player = require_player(guild, member)
+    track = _take_pick(player, index, identifier)
+    _drop_pick(player, index)
+    player.queue.put(tag_requester(player.client, track, member.id))
+    queue_view.nudge_card(player, guild.id)
+    return await _done(player, member, emoji.add, f"queued [**{link_text(track.title)}**]({track.uri})", render=False)
+
+
+async def refresh_picks(guild: discord.Guild, member: discord.Member) -> str:
+    player = require_player(guild, member)
+    if not player.autoplay_on or not player.queue.autoplay_tracks:
+        raise MusicError("Autoplay has nothing picked to refresh.")
+    await require_dj(member, player)
+    if wait := math.ceil(player.refresh_wait):
+        raise MusicError(f"Autoplay's picks were just refreshed. Try again in {wait} {plural(wait, 'second')}.")
+    # Set before the lookups, so failed refreshes count and two quick presses can't both get through
+    player.picks_refreshed = time.monotonic()
+    picks = await new_picks(player, player._autoplay_handler._settings.discovery_count)
+    if not picks:
+        raise MusicError("Autoplay found nothing new right now. Try again after the next song.")
+    player._autoplay_handler.replace(picks)
+    return await _done(player, member, emoji.autoplay, "refreshed autoplay's picks")

@@ -12,7 +12,7 @@ from sonolink.models import Playlist
 from sonolink.models.responses import SearchResult
 from square.core import Client
 from square.core.view import DesignerView, show_loading
-from square.music import stay
+from square.music import artwork, stay
 from square.music.core import SquarePlayer, can_play_in, fmt_time, get_player, link_text, session_lock, tag_requester
 from square.music.player import discard_stale, schedule_render, stop_player
 from square.music.utils import get_source, reply, split_log_text
@@ -133,9 +133,13 @@ async def search_tracks(
     nodes = _search_nodes(client)
     for node in nodes if retry else nodes[:1]:
         try:
-            return await node.search_track(query, source=source)
+            result = await node.search_track(query, source=source)
         except Exception as err:
             log.warning("Search failed on node %s: %s", node.id, err)
+            continue
+        found = result.result
+        await artwork.upgrade(found.tracks if isinstance(found, Playlist) else found if isinstance(found, list) else [])
+        return result
     return None
 
 
@@ -164,7 +168,9 @@ def _queue_note(player: SquarePlayer) -> str | None:
     return f"{note}, plays in ~{format_timedelta(datetime.timedelta(milliseconds=wait), locale='en')}"
 
 
-async def enqueue(client: Client, player: SquarePlayer, data: object, requester_id: int) -> Enqueued:
+async def enqueue(
+    client: Client, player: SquarePlayer, data: object, requester_id: int, *, now: bool = False
+) -> Enqueued:
     if isinstance(data, Playlist):
         queued = [tag_requester(client, track, requester_id) for track in data.tracks]
         src_info = get_source(queued[0].source_name)
@@ -181,6 +187,11 @@ async def enqueue(client: Client, player: SquarePlayer, data: object, requester_
         content = f"{src_info['emoji']} Added [**{link_text(queued.title)}** by **{link_text(queued.author)}**]({queued.uri}) [{dur}]."
     async with session_lock(player.guild.id):
         started = not player.current
+        if now and not started:
+            player.queue.put_at(0, queued)
+            await player.skip_to(0)
+            content = content.replace(" Added ", " Playing ", 1)
+            return Enqueued(True, content, int(src_info["color"]), True)
         note = None if started else _queue_note(player)
         player.queue.put(queued)
         if started:
@@ -195,11 +206,13 @@ async def resolve_and_enqueue(
     player: SquarePlayer,
     search: Awaitable[tuple[object | None, str | None]],
     requester_id: int,
+    *,
+    now: bool = False,
 ) -> Enqueued:
     data, err = await search
     if err:
         return Enqueued(False, err, config.color.red)
-    return await enqueue(client, player, data, requester_id)
+    return await enqueue(client, player, data, requester_id, now=now)
 
 
 class TrackPickerView(DesignerView):

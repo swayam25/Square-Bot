@@ -64,6 +64,7 @@ def _sample_artwork() -> bytes:
 def sample_now_playing() -> now_playing.NowPlaying:
     return now_playing.NowPlaying(
         title="Midnight City (Extended Mix) 🌃 feat. Someone With A Very Long Name",
+        seed="Midnight City (Extended Mix) 🌃 feat. Someone With A Very Long Name",
         author="M83",
         source="youtube",
         artwork=_sample_artwork(),

@@ -1,4 +1,5 @@
 import asyncio
+import collections
 import discord
 import sonolink
 import time
@@ -6,13 +7,31 @@ from curl_cffi.requests import AsyncSession
 from sonolink.gateway.player.handlers._autoplay import AutoPlayHandler
 from sonolink.models import Filters, HistorySettings, InactivitySettings, Playable
 from square.core import Client
+from square.music import artwork
 from square.utils import config
 from square.utils.emoji import Icon, emoji
 
 INACTIVITY_TIMEOUT = 60
+# 10 minutes of Lavalink's 5s player updates
+PING_SAMPLES = 120
+# Each refresh loads up to three YouTube radios, and spamming it could get Lavalink's IP rate limited
+PICKS_REFRESH_S = 10
 # Must stay under the web's 90s `PLAYLIST` deadline, or the dashboard gives up before the bot can answer
 NODE_TIMEOUT = (5, 75)
 _MOVE_CLOSE_CODES = (4014, 4022)
+
+
+async def youtube_twin(node: sonolink.Node, track: Playable) -> str | None:
+    """The YouTube Music ID of a track from another service, found by searching its artist and title."""
+    try:
+        search = await node.search_track(
+            f"{track.author} - {track.title}", source=sonolink.TrackSourceType.YOUTUBE_MUSIC
+        )
+    except Exception:
+        return None
+    if search.is_error() or search.is_empty() or not isinstance(search.result, list):
+        return None
+    return search.result[0].identifier
 
 
 class SquareAutoPlay(AutoPlayHandler):
@@ -45,11 +64,21 @@ class SquareAutoPlay(AutoPlayHandler):
                 return track
         return await super().auto_play()
 
+    def offered(self, identifier: str) -> bool:
+        return identifier in self._seeds
+
+    def replace(self, tracks: list[Playable]) -> None:
+        """The old picks stay seeded, so autoplay never offers them again."""
+        # NOTE: sonolink has no public call to empty its autoplay lane
+        self._player.queue._autoplay_items.clear()
+        self._seeds.update(track.identifier for track in tracks)
+        self._player.queue.put_autoplay(tracks)
+
     async def _fill_auto_queue(self) -> Playable | None:
         history = self._player.queue.history
         seed = self._player.current or (history[-1] if history else None)
         source = getattr(seed, "source_name", None)
-        self._twin = await self._youtube_twin(seed) if source == "applemusic" else None
+        self._twin = await youtube_twin(self._player.node, seed) if source == "applemusic" else None
         if source == "spotify":
             self._settings.provider = sonolink.SearchProvider.SPOTIFY
         elif self._twin:
@@ -60,21 +89,11 @@ class SquareAutoPlay(AutoPlayHandler):
 
     async def _apply_discovery(self, tracks: list[Playable]) -> Playable | None:
         tracks = [track for track in tracks if track.identifier != self._twin]
+        await artwork.upgrade(tracks)
         if not self._staging:
             return await super()._apply_discovery(tracks)
         self._player.queue.put_autoplay(tracks[: self._settings.discovery_count])
         return None
-
-    async def _youtube_twin(self, track: Playable) -> str | None:
-        try:
-            search = await self._player.node.search_track(
-                f"{track.author} - {track.title}", source=sonolink.TrackSourceType.YOUTUBE_MUSIC
-            )
-        except Exception:
-            return None
-        if search.is_error() or search.is_empty() or not isinstance(search.result, list):
-            return None
-        return search.result[0].identifier
 
 
 class SquarePlayer(sonolink.Player):
@@ -84,6 +103,10 @@ class SquarePlayer(sonolink.Player):
         self._autoplay_handler: SquareAutoPlay = SquareAutoPlay(self, settings=self._autoplay_handler._settings)
         self.presets: dict[str, Filters] = {}
         self._empty_task: asyncio.Task | None = None
+        self.voice_ping: int | None = None
+        self.pings: collections.deque[tuple[int, int]] = collections.deque(maxlen=PING_SAMPLES)
+        self.suggesting: tuple[str, asyncio.Task] | None = None
+        self.picks_refreshed = float("-inf")  # `time.monotonic()`
 
     @property
     def connected(self) -> bool:
@@ -102,6 +125,10 @@ class SquarePlayer(sonolink.Player):
     def toggle_shuffle(self) -> bool:
         self.queue.shuffle_mode = sonolink.ShuffleMode.DEFAULT if self.shuffled else sonolink.ShuffleMode.PERSISTENT
         return self.shuffled
+
+    @property
+    def refresh_wait(self) -> float:
+        return max(0.0, self.picks_refreshed + PICKS_REFRESH_S - time.monotonic())
 
     @property
     def autoplay_on(self) -> bool:

@@ -164,6 +164,14 @@ class Listeners:
         log.warning("Node %s disconnected, reconnecting", node.id)
 
     @commands.Cog.listener()
+    async def on_sonolink_player_update(self, event: sonolink.PlayerUpdateEvent):
+        if player := get_player(self.client, event.guild_id):
+            # Lavalink reports 0 until it has measured the voice connection, so 0 counts as unknown too
+            player.voice_ping = event.state.ping if event.state.connected and event.state.ping > 0 else None
+            if player.voice_ping is not None:
+                player.pings.append((round(time.time() * 1000), player.voice_ping))
+
+    @commands.Cog.listener()
     async def on_sonolink_track_start(self, player: SquarePlayer, event: sonolink.TrackStartEvent):
         guild_id = player.guild.id
         if not await player.settle(event.track, time.monotonic()):

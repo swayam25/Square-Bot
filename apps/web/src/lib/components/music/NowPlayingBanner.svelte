@@ -1,9 +1,9 @@
 <script lang="ts">
     import { ripple } from "#lib/attachments/ripple.ts";
     import Avatar from "#lib/components/ui/Avatar.svelte";
+    import BarProgress from "#lib/components/ui/BarProgress.svelte";
     import Cover from "#lib/components/ui/Cover.svelte";
     import Shape from "#lib/components/ui/Shape.svelte";
-    import WavyProgress from "#lib/components/ui/WavyProgress.svelte";
     import { time } from "#lib/format.ts";
     import * as music from "#lib/music/music.remote.ts";
     import { FrameClock } from "#lib/reactive/frame-clock.svelte.ts";
@@ -89,12 +89,12 @@
     {#if track}
         <div class="flex items-center gap-4 font-mono text-xs text-gray-400">
             <span class="w-12 shrink-0">{time(position)}</span>
-            <WavyProgress
+            <BarProgress
                 value={track.isStream ? 1 : track.lengthMs ? position / track.lengthMs : 0}
+                seed={track.identifier}
                 live={track.isStream}
                 {playing}
-                label="{time(position)} of {track.isStream ? 'a live stream' : time(track.lengthMs)}"
-                class="min-w-0 flex-1"
+                class="h-6 min-w-0 flex-1"
             />
             <span class="w-12 shrink-0 text-right">{track.isStream ? "Live" : time(track.lengthMs)}</span>
         </div>

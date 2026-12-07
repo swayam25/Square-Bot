@@ -883,10 +883,19 @@ export const zInviteProfile = z.object({
 });
 
 /**
+ * PingSample
+ */
+export const zPingSample = z.object({
+    at: z.int(),
+    ms: z.int(),
+});
+
+/**
  * PlayQuery
  */
 export const zPlayQuery = z.object({
     query: z.string().min(1).max(500),
+    now: z.boolean().optional().default(false),
 });
 
 /**
@@ -936,6 +945,15 @@ export const zQueueMove = z.object({
 export const zQueuedTrack = z.object({
     index: z.int().gte(0),
     identifier: z.string(),
+});
+
+/**
+ * Replay
+ */
+export const zReplay = z.object({
+    index: z.int().gte(0),
+    identifier: z.string(),
+    now: z.boolean().optional().default(false),
 });
 
 /**
@@ -1204,6 +1222,7 @@ export const zQueueState = z.object({
     tracks: z.array(zTrack),
     total: z.int(),
     autoplay: z.array(zTrack),
+    autoplayRefreshAt: z.int().nullable(),
 });
 
 /**
@@ -1212,6 +1231,15 @@ export const zQueueState = z.object({
 export const zSearchResults = z.object({
     playlist: zPlaylistInfo.nullable(),
     tracks: z.array(zTrack),
+});
+
+/**
+ * SuggestedTracks
+ */
+export const zSuggestedTracks = z.object({
+    artist: z.string().nullable(),
+    byArtist: z.array(zTrack),
+    similar: z.array(zTrack),
 });
 
 /**
@@ -1419,6 +1447,8 @@ export const zViewer = z.object({
  */
 export const zPlayerState = z.object({
     voiceChannelId: z.string().nullable(),
+    voiceChannelName: z.string().nullable(),
+    pingMs: z.int().nullable(),
     track: zTrack.nullable(),
     paused: z.boolean(),
     positionMs: z.int(),
@@ -1429,16 +1459,27 @@ export const zPlayerState = z.object({
     autoplay: z.boolean(),
     eq: z.array(z.string()),
     listeners: z.array(zPerson),
+    listenerCount: z.int(),
     failure: zTrackFailure.nullable(),
     vote: zSkipVote.nullable(),
     viewer: zViewer,
 });
 
 /**
+ * VoiceStats
+ */
+export const zVoiceStats = z.object({
+    pings: z.array(zPingSample),
+    bitrate: z.int().nullable(),
+    region: z.string().nullable(),
+    endpoint: z.string().nullable(),
+});
+
+/**
  * Volume
  */
 export const zVolume = z.object({
-    volume: z.int().gte(0).lte(100),
+    volume: z.int().gte(0).lte(200),
 });
 
 /**
@@ -2720,6 +2761,32 @@ export const zSearchMusicQuery = z.object({
  */
 export const zSearchMusicResponse = zSearchResults;
 
+export const zVoiceStatsHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zVoiceStatsPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zVoiceStatsResponse = zVoiceStats;
+
+export const zMusicSuggestionsHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zMusicSuggestionsPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zMusicSuggestionsResponse = zSuggestedTracks;
+
 export const zPlayQueryBody = zPlayQuery;
 
 export const zPlayQueryHeaders = z.object({
@@ -2735,7 +2802,7 @@ export const zPlayQueryPath = z.object({
  */
 export const zPlayQueryResponse = zDone;
 
-export const zReplayTrackBody = zQueuedTrack;
+export const zReplayTrackBody = zReplay;
 
 export const zReplayTrackHeaders = z.object({
     "x-actor-id": z.string().regex(/^\d{17,20}$/),
@@ -2934,6 +3001,49 @@ export const zJumpToTrackPath = z.object({
  * Request fulfilled, document follows
  */
 export const zJumpToTrackResponse = zDone;
+
+export const zPlayAutoplayPickBody = zQueuedTrack;
+
+export const zPlayAutoplayPickHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zPlayAutoplayPickPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zPlayAutoplayPickResponse = zDone;
+
+export const zQueueAutoplayPickBody = zQueuedTrack;
+
+export const zQueueAutoplayPickHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zQueueAutoplayPickPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zQueueAutoplayPickResponse = zDone;
+
+export const zRefreshAutoplayHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zRefreshAutoplayPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zRefreshAutoplayResponse = zDone;
 
 export const zRemoveTrackBody = zQueuedTrack;
 

@@ -10,17 +10,18 @@
     import TrackRow from "./TrackRow.svelte";
     import TrackSkeleton from "./TrackSkeleton.svelte";
 
-    let { guild, access }: { guild: string; access: Access } = $props();
+    let { guild, access, cutLock }: { guild: string; access: Access; cutLock: string | null } = $props();
 
     const historyQuery = $derived(music.liveHistory(guild));
     const played = $derived(historyQuery.current);
     const lock = $derived(locked(access, { own: true }));
 
     let busy = new SvelteSet<string>();
-    async function replay(index: number, identifier: string) {
-        busy.add(identifier);
-        await control(music.replayTrack({ guild, index, identifier }), { announce: true });
-        busy.delete(identifier);
+    async function replay(index: number, identifier: string, now = false) {
+        const key = `${now ? "now" : "add"}:${index}:${identifier}`;
+        busy.add(key);
+        await control(music.replayTrack({ guild, index, identifier, now }), { announce: true });
+        busy.delete(key);
     }
 </script>
 
@@ -31,23 +32,33 @@
     {#if played?.length}
         <ol class="flex flex-col gap-1">
             {#each played as track, index (`${index}:${track.identifier}`)}
-                <li class="flex items-center gap-2 rounded-2xl p-2 transition-colors hover:bg-gray-800">
-                    <TrackRow {track}>
+                {@const adding = busy.has(`add:${index}:${track.identifier}`)}
+                <li class="group flex items-center gap-2 rounded-2xl p-2 transition-colors hover:bg-gray-800">
+                    <TrackRow
+                        {track}
+                        play={{
+                            onplay: () => replay(index, track.identifier, true),
+                            lock: cutLock,
+                            busy: busy.has(`now:${index}:${track.identifier}`),
+                        }}
+                    >
                         {#snippet trailing()}
-                            <span class="shrink-0 pr-1 font-mono text-xs text-gray-400">{track.isStream ? "Live" : time(track.lengthMs)}</span>
-                            <Tooltip content={lock ?? "Add to the queue again"}>
-                                <button
-                                    type="button"
-                                    aria-busy={busy.has(track.identifier)}
-                                    disabled={!!lock || busy.has(track.identifier)}
-                                    class="flex size-8 shrink-0 items-center justify-center rounded-xl text-gray-300 transition-colors hover:bg-gray-700 hover:text-gray-50 disabled:opacity-40"
-                                    onclick={() => replay(index, track.identifier)}
-                                >
-                                    {#if busy.has(track.identifier)}<SvgSpinners90RingWithBg class="size-4" />{:else}<MaterialSymbolsAddRounded
-                                            class="size-5"
-                                        />{/if}
-                                </button>
-                            </Tooltip>
+                            <span class="flex shrink-0 items-center gap-2">
+                                <span class="font-mono text-xs text-gray-400 pointer-coarse:hidden">
+                                    {track.isStream ? "Live" : time(track.lengthMs)}
+                                </span>
+                                <Tooltip content={lock ?? "Add to the queue again"}>
+                                    <button
+                                        type="button"
+                                        aria-busy={adding}
+                                        disabled={!!lock || adding}
+                                        class="flex size-8 items-center justify-center rounded-xl bg-white/10 text-gray-100 transition-colors hover:bg-white/20 disabled:opacity-40"
+                                        onclick={() => replay(index, track.identifier)}
+                                    >
+                                        {#if adding}<SvgSpinners90RingWithBg class="size-4" />{:else}<MaterialSymbolsAddRounded class="size-5" />{/if}
+                                    </button>
+                                </Tooltip>
+                            </span>
                         {/snippet}
                     </TrackRow>
                 </li>

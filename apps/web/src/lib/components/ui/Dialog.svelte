@@ -49,18 +49,18 @@
             />
             <Dialog.Positioner class="fixed inset-0 z-50 flex items-center justify-center p-6">
                 <Dialog.Content
-                    class="relative flex max-h-full w-full max-w-lg flex-col gap-6 rounded-card bg-gray-900 p-6 shadow-2xl shadow-black/50 outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in"
+                    class="relative flex max-h-full w-full max-w-lg flex-col gap-6 rounded-card bg-gray-900 py-6 shadow-2xl shadow-black/50 outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in"
                 >
-                    <div class="flex flex-col gap-1">
+                    <div class="flex flex-col gap-1 px-6">
                         <Dialog.Title class="font-display text-xl font-semibold">{title}</Dialog.Title>
                         {#if description}
                             <Dialog.Description class="text-sm text-gray-400">{description}</Dialog.Description>
                         {/if}
                     </div>
-                    <div bind:this={body} class="-m-1 min-h-0 overflow-y-auto p-1">{@render children()}</div>
+                    <div bind:this={body} class="-my-1 min-h-0 overflow-y-auto px-6 py-1">{@render children()}</div>
                     <OverlayScrollbar viewport={body} />
                     {#if footer}
-                        <div class="flex justify-end gap-2">{@render footer()}</div>
+                        <div class="flex justify-end gap-2 px-6">{@render footer()}</div>
                     {/if}
                 </Dialog.Content>
             </Dialog.Positioner>

@@ -1,6 +1,7 @@
 import math
 from abc import ABC, abstractmethod
 from PIL import Image
+from square.imaging.bars import bars_at
 from square.imaging.canvas import Canvas, Corners, baseline, fit_text, text_width
 from square.imaging.theme import RGB
 from square.imaging.tokens import Radius, TextStyle
@@ -346,54 +347,35 @@ class SplitBar(Node):
             pen += w + self.gap
 
 
-class Progress(Node):
-    def __init__(
-        self,
-        value: float,
-        active: RGB,
-        track: RGB,
-        *,
-        wavy: bool = False,
-        thickness: float = 5,
-        amplitude: float = 3,
-        wavelength: float = 32,
-        gap: float = 12,
-        height: float = 16,
-    ):
+class Bars(Node):
+    """The website's `BarProgress`: half height while paused, and the bar under the playhead split at the cut."""
+
+    BAR, GAP, MIN = 3, 2, 4
+
+    def __init__(self, value: float, seed: str, played: RGB, rest: RGB, *, resting: bool = False, height: float = 40):
         self.value = min(max(value, 0), 1)
-        self.active, self.track, self.wavy = active, track, wavy
-        self.thickness, self.amplitude, self.wavelength = thickness, amplitude, wavelength
-        self.gap, self.height = gap, height
+        self.seed, self.played, self.rest, self.resting, self.height = seed, played, rest, resting, height
 
     def measure(self, width: float) -> float:
         return self.height
 
-    def _wave(self, origin: float, start: float, end: float, mid: float) -> list[tuple[float, float]]:
-        points: list[tuple[float, float]] = []
-        at = start
-        while at < end + 2:
-            point = min(at, end)
-            points.append((point, mid - self.amplitude * math.sin((point - origin) / self.wavelength * 2 * math.pi)))
-            at += 2
-        return points
-
     def draw(self, canvas: Canvas, x: float, y: float, width: float, height: float) -> None:
-        mid, t = y + height / 2, self.thickness
-        start = x + 3
-        played = start + self.value * (width - 6)
-        if self.wavy and played > start:
-            canvas.stroke(self._wave(x, start, played, mid), t, self.active)
-        else:
-            canvas.rect(start - t / 2, mid - t / 2, played - start + t, t, fill=self.active, radius=Radius.FULL)
-        if self.value >= 1:
+        count = max(0, math.floor((width + self.GAP) / (self.BAR + self.GAP)))
+        if not count:
             return
-        track_end = x + width - self.gap
-        track_start = played + self.gap
-        if track_start < track_end:
-            canvas.rect(
-                track_start - t / 2, mid - t / 2, track_end - track_start + t, t, fill=self.track, radius=Radius.FULL
-            )
-        canvas.rect(x + width - 3 - t / 2, mid - t / 2, t, t, fill=self.active, radius=Radius.FULL)
+        pitch = (width - self.BAR) / (count - 1) if count > 1 else 0
+        scale = 0.5 if self.resting else 1
+        cut = x + self.value * width
+        radius = self.BAR / 2
+        for i, level in enumerate(bars_at(self.seed, count)):
+            h = (self.MIN + level * (height - self.MIN)) * scale
+            left, top = x + i * pitch, y + (height - h) / 2
+            if left + self.BAR <= cut:
+                canvas.rect(left, top, self.BAR, h, fill=self.played, radius=radius)
+                continue
+            canvas.rect(left, top, self.BAR, h, fill=self.rest, radius=radius)
+            if left < cut:
+                canvas.rect(left, top, cut - left, h, fill=self.played, radius=(radius, 0, 0, radius))
 
 
 class Fill(Node):

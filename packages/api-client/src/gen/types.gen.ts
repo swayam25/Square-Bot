@@ -1042,10 +1042,22 @@ export type Person = {
 };
 
 /**
+ * PingSample
+ */
+export type PingSample = {
+    at: number;
+    ms: number;
+};
+
+/**
  * PlayQuery
  */
 export type PlayQuery = {
     query: string;
+    /**
+     * Play it right away instead of queueing it
+     */
+    now?: boolean;
 };
 
 /**
@@ -1056,6 +1068,8 @@ export type PlayerState = {
      * A Discord ID
      */
     voiceChannelId: string | null;
+    voiceChannelName: string | null;
+    pingMs: number | null;
     track: Track | null;
     paused: boolean;
     positionMs: number;
@@ -1066,6 +1080,7 @@ export type PlayerState = {
     autoplay: boolean;
     eq: Array<string>;
     listeners: Array<Person>;
+    listenerCount: number;
     failure: TrackFailure | null;
     vote: SkipVote | null;
     viewer: Viewer;
@@ -1119,6 +1134,7 @@ export type QueueState = {
     tracks: Array<Track>;
     total: number;
     autoplay: Array<Track>;
+    autoplayRefreshAt: number | null;
 };
 
 /**
@@ -1127,6 +1143,18 @@ export type QueueState = {
 export type QueuedTrack = {
     index: number;
     identifier: string;
+};
+
+/**
+ * Replay
+ */
+export type Replay = {
+    index: number;
+    identifier: string;
+    /**
+     * Play it right away instead of queueing it
+     */
+    now?: boolean;
 };
 
 /**
@@ -1292,6 +1320,15 @@ export type StarboardPatch = {
     maxAgeDays?: number | null;
     followDeletes?: boolean;
     color?: string | null;
+};
+
+/**
+ * SuggestedTracks
+ */
+export type SuggestedTracks = {
+    artist: string | null;
+    byArtist: Array<Track>;
+    similar: Array<Track>;
 };
 
 /**
@@ -1613,6 +1650,16 @@ export type Viewer = {
     inChannel: boolean;
     deafened: boolean;
     queueLock?: string | null;
+};
+
+/**
+ * VoiceStats
+ */
+export type VoiceStats = {
+    pings: Array<PingSample>;
+    bitrate: number | null;
+    region: string | null;
+    endpoint: string | null;
 };
 
 /**
@@ -5759,6 +5806,96 @@ export type SearchMusicResponses = {
 
 export type SearchMusicResponse = SearchMusicResponses[keyof SearchMusicResponses];
 
+export type VoiceStatsData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/voice";
+};
+
+export type VoiceStatsErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type VoiceStatsError = VoiceStatsErrors[keyof VoiceStatsErrors];
+
+export type VoiceStatsResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: VoiceStats;
+};
+
+export type VoiceStatsResponse = VoiceStatsResponses[keyof VoiceStatsResponses];
+
+export type MusicSuggestionsData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/suggestions";
+};
+
+export type MusicSuggestionsErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type MusicSuggestionsError = MusicSuggestionsErrors[keyof MusicSuggestionsErrors];
+
+export type MusicSuggestionsResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: SuggestedTracks;
+};
+
+export type MusicSuggestionsResponse = MusicSuggestionsResponses[keyof MusicSuggestionsResponses];
+
 export type PlayQueryData = {
     body: PlayQuery;
     headers: {
@@ -5813,7 +5950,7 @@ export type PlayQueryResponses = {
 export type PlayQueryResponse = PlayQueryResponses[keyof PlayQueryResponses];
 
 export type ReplayTrackData = {
-    body: QueuedTrack;
+    body: Replay;
     headers: {
         /**
          * The signed-in Discord user the dashboard is acting for
@@ -6545,6 +6682,165 @@ export type JumpToTrackResponses = {
 };
 
 export type JumpToTrackResponse = JumpToTrackResponses[keyof JumpToTrackResponses];
+
+export type PlayAutoplayPickData = {
+    body: QueuedTrack;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/queue/autoplay/play";
+};
+
+export type PlayAutoplayPickErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+    /**
+     * The queue changed since it was read
+     */
+    409: Problem;
+    /**
+     * The bot refused the control
+     */
+    422: Problem;
+};
+
+export type PlayAutoplayPickError = PlayAutoplayPickErrors[keyof PlayAutoplayPickErrors];
+
+export type PlayAutoplayPickResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: Done;
+};
+
+export type PlayAutoplayPickResponse = PlayAutoplayPickResponses[keyof PlayAutoplayPickResponses];
+
+export type QueueAutoplayPickData = {
+    body: QueuedTrack;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/queue/autoplay/add";
+};
+
+export type QueueAutoplayPickErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+    /**
+     * The queue changed since it was read
+     */
+    409: Problem;
+    /**
+     * The bot refused the control
+     */
+    422: Problem;
+};
+
+export type QueueAutoplayPickError = QueueAutoplayPickErrors[keyof QueueAutoplayPickErrors];
+
+export type QueueAutoplayPickResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: Done;
+};
+
+export type QueueAutoplayPickResponse = QueueAutoplayPickResponses[keyof QueueAutoplayPickResponses];
+
+export type RefreshAutoplayData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/queue/autoplay/refresh";
+};
+
+export type RefreshAutoplayErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+    /**
+     * The queue changed since it was read
+     */
+    409: Problem;
+    /**
+     * The bot refused the control
+     */
+    422: Problem;
+};
+
+export type RefreshAutoplayError = RefreshAutoplayErrors[keyof RefreshAutoplayErrors];
+
+export type RefreshAutoplayResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: Done;
+};
+
+export type RefreshAutoplayResponse = RefreshAutoplayResponses[keyof RefreshAutoplayResponses];
 
 export type RemoveTrackData = {
     body: QueuedTrack;

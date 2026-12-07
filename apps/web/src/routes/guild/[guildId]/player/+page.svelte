@@ -11,17 +11,23 @@
     import * as music from "#lib/music/music.remote.ts";
     import { FrameClock } from "#lib/reactive/frame-clock.svelte.ts";
     import { toast } from "#lib/toast.svelte.ts";
-    import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
+    import MaterialSymbolsArrowBackRounded from "~icons/material-symbols/arrow-back-rounded";
     import MaterialSymbolsLyricsRounded from "~icons/material-symbols/lyrics-rounded";
     import MaterialSymbolsQueueMusicRounded from "~icons/material-symbols/queue-music-rounded";
     import MaterialSymbolsSearchRounded from "~icons/material-symbols/search-rounded";
     import type { PageProps } from "./$types";
     import ArtPanel from "./ArtPanel.svelte";
     import ControlsBar from "./ControlsBar.svelte";
+    import Equalizer from "./Equalizer.svelte";
     import { trackLyrics } from "./lyrics.remote.ts";
-    import { control, locked, type Access, type Tab } from "./player.ts";
+    import More from "./More.svelte";
+    import { control, cutInLock, locked, type Access, type Tab } from "./player.ts";
+    import SearchPanel from "./SearchPanel.svelte";
+    import ServerPill from "./ServerPill.svelte";
     import SidePanel from "./SidePanel.svelte";
     import SkipVote from "./SkipVote.svelte";
+    import Stop from "./Stop.svelte";
+    import UpNext from "./UpNext.svelte";
     import ZenView, { enterFullscreen } from "./ZenView.svelte";
 
     const LYRICS_WAIT_MS = 1_500;
@@ -106,12 +112,13 @@
         if (picked?.guild === guild || !player || !queue) return;
         if (player.track && lyricsQuery && !lyricsQuery.ready && !lyricsQuery.error && waitingForLyrics) return;
         const hasLyrics = lyricsQuery?.ready && !lyricsOff;
-        picked = { guild, tab: !player.track ? "search" : hasLyrics ? "lyrics" : "queue" };
+        picked = { guild, tab: player.track && hasLyrics ? "lyrics" : "queue" };
     });
-    const tab = $derived(picked?.guild === guild ? picked.tab : "search");
+    const tab = $derived(picked?.guild === guild ? picked.tab : "queue");
     const setTab = (next: Tab) => (picked = { guild, tab: next });
     let sheet = $state(false);
-    const TAB_TITLES: Record<Tab, string> = { search: "Search", queue: "Queue", history: "History", lyrics: "Lyrics" };
+    let searching = $state(false);
+    const TAB_TITLES: Record<Tab, string> = { queue: "Up next", history: "History", lyrics: "Lyrics" };
     function openSheet(next: Tab) {
         setTab(next);
         sheet = true;
@@ -125,6 +132,9 @@
     }
 
     let scroller = $state<HTMLElement | null>(null);
+    const lock = $derived(locked(access));
+    const idle = $derived(lock ?? (track ? null : "Nothing is playing"));
+    const playLock = $derived(access.queueLock ?? (player ? cutInLock(player, access) : null));
     const server = $derived({
         name: data.guild.name,
         iconUrl: data.guild.iconUrl,
@@ -134,24 +144,37 @@
 
 <Seo title="Player · {data.guild.name}" description="Control the music in {data.guild.name} live." />
 
-{#snippet sheetButton(value: Tab, label: string, Icon: typeof MaterialSymbolsSearchRounded, off: string | false = false, count?: number)}
-    <Tooltip content={off || label}>
+{#snippet home()}
+    <Tooltip content="Back to {server.name}">
+        <a
+            href={server.href}
+            aria-label="Back to {server.name}"
+            class="ripple flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-xl transition-colors hover:bg-white/15"
+            {@attach ripple}
+        >
+            <MaterialSymbolsArrowBackRounded class="size-5" />
+        </a>
+    </Tooltip>
+{/snippet}
+
+{#snippet dockButton(label: string, Icon: typeof MaterialSymbolsSearchRounded, onclick: () => void, off: string | false = false, count?: number)}
+    <Tooltip content={off || null} class="w-full">
         <!-- The badge sits beside the button, which clips anything outside it for the ripple -->
-        <span class="relative flex">
+        <span class="relative flex w-full">
             <button
                 type="button"
                 aria-haspopup="dialog"
                 disabled={!!off}
-                class="ripple flex size-12 items-center justify-center rounded-control-lg text-gray-400 transition-colors hover:bg-gray-800 hover:text-gray-100 disabled:opacity-40"
+                class="ripple flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-control-lg text-2xs font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-100 disabled:opacity-40 [&_svg]:size-6"
                 {@attach ripple}
-                onclick={() => openSheet(value)}
+                {onclick}
             >
-                <Icon class="size-6" />
+                <Icon />{label}
             </button>
             {#if count}
                 <span
                     aria-hidden="true"
-                    class="pointer-events-none absolute top-1 right-0 rounded-md bg-accent px-1.5 font-mono text-2xs leading-4 font-semibold text-cyan-950"
+                    class="pointer-events-none absolute top-1 right-2 rounded-md bg-accent px-1.5 font-mono text-2xs leading-4 font-semibold text-cyan-950"
                 >
                     {formatCount(count)}
                 </span>
@@ -160,36 +183,75 @@
     </Tooltip>
 {/snippet}
 
-{#snippet dock()}
-    {@render sheetButton("search", "Search", MaterialSymbolsSearchRounded)}
-    {@render sheetButton("queue", "Queue", MaterialSymbolsQueueMusicRounded, false, queue?.total)}
-    {@render sheetButton("history", "History", MaterialSymbolsHistoryRounded)}
-    {@render sheetButton("lyrics", "Lyrics", MaterialSymbolsLyricsRounded, lyricsOff)}
-{/snippet}
+<div class="flex h-dvh overflow-hidden bg-gray-950">
+    <div class="relative isolate flex min-h-0 min-w-0 flex-1 animate-shell-in flex-col overflow-clip bg-gray-950">
+        {#if track?.artworkUrl}
+            <img
+                src={track.artworkUrl}
+                alt=""
+                aria-hidden="true"
+                referrerpolicy="no-referrer"
+                class="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-30 blur-3xl"
+            />
+            <span aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-gray-950/10 to-gray-950/80"></span>
+        {/if}
 
-<div class="flex h-dvh overflow-hidden bg-gray-900 md:p-2">
-    <div class="relative min-h-0 min-w-0 flex-1 animate-shell-in overflow-hidden bg-gray-950 md:rounded-card">
-        <main
-            bind:this={scroller}
-            class="flex size-full flex-col gap-2 overflow-y-auto overscroll-contain p-2 max-md:overflow-hidden max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:overflow-hidden"
-        >
-            {#if player}
-                {#if mobile.current}
-                    <ArtPanel {player} position={playhead} {server} {online} onzen={openZen} />
+        {#if player && mobile.current}
+            <main class="flex size-full flex-col gap-4 overflow-hidden p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <header class="flex shrink-0 items-center gap-2">
+                    {@render home()}
+                    <ServerPill {guild} name={server.name} iconUrl={server.iconUrl} {player} {online} class="ml-auto" />
+                </header>
+                <ArtPanel {player} compact />
+                {#if player.vote}<SkipVote {guild} {player} vote={player.vote} {access} />{/if}
+                <ControlsBar {guild} {player} {position} {access} queued={queue?.total ?? 0} bind:seeking onseek={seek} compact onzen={openZen} />
+                <UpNext {queue} onclick={() => openSheet("queue")} />
+                <nav aria-label="Player" class="grid shrink-0 grid-cols-5 gap-1 rounded-3xl bg-gray-900/80 p-1 backdrop-blur-xl">
+                    {@render dockButton("Search", MaterialSymbolsSearchRounded, () => (searching = true))}
+                    {@render dockButton("Lyrics", MaterialSymbolsLyricsRounded, () => openSheet("lyrics"), lyricsOff)}
+                    {@render dockButton("Up next", MaterialSymbolsQueueMusicRounded, () => openSheet("queue"), false, queue?.total)}
+                    <Equalizer {guild} {player} lock={idle} dock />
+                    <More
+                        {guild}
+                        {player}
+                        {lock}
+                        {idle}
+                        onhistory={() => openSheet("history")}
+                        onzen={openZen}
+                        triggerClass="ripple flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-control-lg text-2xs font-medium text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-100 [&_svg]:size-6"
+                    />
+                </nav>
+            </main>
+            <Drawer bind:open={sheet} title={TAB_TITLES[tab]} plain class="h-[calc(100dvh-4rem)]">
+                <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} sheet />
+            </Drawer>
+            <Drawer bind:open={searching} title="Search" plain class="h-[calc(100dvh-4rem)]">
+                <SearchPanel {guild} lock={access.queueLock} {playLock} sheet />
+            </Drawer>
+        {:else if player}
+            <header
+                class="relative z-30 flex h-18 shrink-0 items-center gap-4 px-6 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,44rem)_minmax(0,1fr)]"
+            >
+                <div class="flex min-w-0 items-center gap-4">{@render home()}</div>
+                <SearchPanel {guild} lock={access.queueLock} {playLock} class="min-w-0 flex-1" />
+                <div class="flex min-w-0 items-center justify-end gap-2">
+                    <ServerPill {guild} name={server.name} iconUrl={server.iconUrl} {player} {online} />
+                    {#if track}<Stop {guild} {lock} />{/if}
+                </div>
+            </header>
+            <main
+                bind:this={scroller}
+                class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-6 pt-4 pb-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8 lg:overflow-hidden"
+            >
+                <div class="flex shrink-0 flex-col items-center justify-center gap-6 lg:min-h-0 lg:shrink">
+                    <ArtPanel {player} />
+                    <ControlsBar {guild} {player} {position} {access} queued={queue?.total ?? 0} bind:seeking onseek={seek} onzen={openZen} />
                     {#if player.vote}<SkipVote {guild} {player} vote={player.vote} {access} />{/if}
-                    <ControlsBar {guild} {player} {position} {access} queued={queue?.total ?? 0} bind:seeking onseek={seek} {dock} />
-                    <Drawer bind:open={sheet} title={TAB_TITLES[tab]} plain class="h-[calc(100dvh-4rem)]">
-                        <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} sheet />
-                    </Drawer>
-                {:else}
-                    <div class="grid gap-2 lg:min-h-0 lg:flex-1 lg:grid-cols-2">
-                        <ArtPanel {player} position={playhead} {server} {online} onzen={openZen} />
-                        <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} />
-                    </div>
-                    {#if player.vote}<SkipVote {guild} {player} vote={player.vote} {access} />{/if}
-                    <ControlsBar {guild} {player} {position} {access} queued={queue?.total ?? 0} bind:seeking onseek={seek} />
-                {/if}
-            {:else if playerQuery.error}
+                </div>
+                <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} />
+            </main>
+        {:else if playerQuery.error}
+            <main class="flex size-full p-2">
                 <EmptyState
                     tone="danger"
                     card
@@ -198,14 +260,16 @@
                     text={playerQuery.error.message ?? "Square didn't answer. Try again in a moment."}
                     retry={() => playerQuery.reconnect()}
                 />
-            {:else}
-                <div aria-hidden="true" class="grid flex-1 gap-2 md:flex-none lg:min-h-0 lg:flex-1 lg:grid-cols-2">
-                    <div class="h-full skeleton rounded-card md:h-112 lg:h-auto"></div>
-                    <div class="hidden h-112 skeleton rounded-card md:block lg:h-auto"></div>
+            </main>
+        {:else}
+            <main aria-hidden="true" class="flex size-full flex-col gap-6 p-4 md:p-6">
+                <div class="h-10 w-full shrink-0 skeleton rounded-2xl"></div>
+                <div class="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    <div class="h-full skeleton rounded-card"></div>
+                    <div class="hidden skeleton rounded-card lg:block"></div>
                 </div>
-                <div aria-hidden="true" class="h-24 shrink-0 skeleton rounded-card"></div>
-            {/if}
-        </main>
+            </main>
+        {/if}
         <OverlayScrollbar viewport={scroller} inset={24} />
         <Island docked={!mobile.current} />
     </div>

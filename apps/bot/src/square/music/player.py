@@ -9,6 +9,7 @@ from pathlib import Path
 from square.core import Client
 from square.core.view import DesignerView
 from square.music import controls, dj, request, stay, store
+from square.music.artwork import cover
 from square.music.core import (
     SquarePlayer,
     drop_session_lock,
@@ -283,7 +284,7 @@ async def set_track_status(player: SquarePlayer) -> None:
     if player.channel is None or player.current is None:
         return
     try:
-        await player.channel.set_status(status=f"Playing **{player.current.title}**")
+        await player.channel.set_status(status=f"{emoji.music} Playing **{player.current.title}**")
     except discord.HTTPException:
         pass
 
@@ -450,7 +451,7 @@ class MusicContainer(ui.Container):
             f"{emoji.mic} **Artist**: {get_source(player.current.source_name)['emoji']} {player.current.author}"
         )
         texts = [ui.TextDisplay(f"## [{link_text(player.current.title)}]({player.current.uri})"), ui.TextDisplay(info)]
-        artwork = player.current.artwork
+        artwork = cover(player.current)
         self.items = [ui.Section(*texts, accessory=ui.Thumbnail(url=artwork))] if artwork else texts
         self.items.append(ui.TextDisplay(self.progress_bar(player)))
 

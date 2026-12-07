@@ -38,7 +38,7 @@
     const INTERACTIVE = "button, a[href], input, select, textarea, [role='button'], [tabindex]";
     const named: Attachment<HTMLElement> = (node) => {
         const control = node.querySelector<HTMLElement>(INTERACTIVE);
-        if (!control || control.textContent?.trim() || (control.hasAttribute("aria-label") && !control.dataset.tooltipLabel)) return;
+        if (!control || control.textContent?.trim() || (control.hasAttribute("aria-label") && control.dataset.tooltipLabel === undefined)) return;
         if (typeof content === "string" && content) {
             control.setAttribute("aria-label", content);
             control.dataset.tooltipLabel = "";

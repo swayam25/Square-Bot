@@ -3,8 +3,8 @@ import unicodedata
 import zlib
 from functools import lru_cache
 from PIL import Image
-from square.imaging.layout import Box, Column, Expand, Node, Picture, Progress, Row, Spacer, SplitBar, Text
-from square.imaging.theme import AVATAR_FILLS, GRAY_950, RGB, WHITE, Theme
+from square.imaging.layout import Bars, Box, Column, Expand, Node, Picture, Row, Spacer, SplitBar, Text
+from square.imaging.theme import AVATAR_FILLS, GRAY_950, RGB, WHITE, Theme, blend
 from square.imaging.tokens import Radius, TextStyle, Type
 from square.utils.emoji import EMOJI_DIR
 from typing import Literal
@@ -138,8 +138,8 @@ class Kit:
         text = Text(label, Type.MONO_XS_SEMIBOLD, self.theme.on_accent) if label else None
         return SplitBar(list(segments), self.theme.surface, label=text)
 
-    def progress(self, value: float, *, wavy: bool = False) -> Progress:
-        return Progress(value, self.theme.accent, self.theme.line, wavy=wavy)
+    def bars(self, value: float, seed: str, *, resting: bool = False) -> Bars:
+        return Bars(value, seed, self.theme.text, blend(WHITE, 0.2, self.theme.bg), resting=resting)
 
     def eyebrow(self, text: str) -> Text:
         return Text(text.upper(), Type.MONO_EYEBROW, self.theme.muted)

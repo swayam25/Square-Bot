@@ -154,12 +154,18 @@ import type {
     MusicQueueData,
     MusicQueueErrors,
     MusicQueueResponses,
+    MusicSuggestionsData,
+    MusicSuggestionsErrors,
+    MusicSuggestionsResponses,
     MyGuildsData,
     MyGuildsErrors,
     MyGuildsResponses,
     PausePlayerData,
     PausePlayerErrors,
     PausePlayerResponses,
+    PlayAutoplayPickData,
+    PlayAutoplayPickErrors,
+    PlayAutoplayPickResponses,
     PlayQueryData,
     PlayQueryErrors,
     PlayQueryResponses,
@@ -172,6 +178,12 @@ import type {
     PurgeTicketData,
     PurgeTicketErrors,
     PurgeTicketResponses,
+    QueueAutoplayPickData,
+    QueueAutoplayPickErrors,
+    QueueAutoplayPickResponses,
+    RefreshAutoplayData,
+    RefreshAutoplayErrors,
+    RefreshAutoplayResponses,
     RemoveEntrantsData,
     RemoveEntrantsErrors,
     RemoveEntrantsResponses,
@@ -319,6 +331,9 @@ import type {
     UpdateTicketSettingsData,
     UpdateTicketSettingsErrors,
     UpdateTicketSettingsResponses,
+    VoiceStatsData,
+    VoiceStatsErrors,
+    VoiceStatsResponses,
     WarningProfileData,
     WarningProfileErrors,
     WarningProfileResponses,
@@ -1458,7 +1473,31 @@ export const searchMusic = <ThrowOnError extends boolean = false>(
     });
 
 /**
- * Search for a query and queue it, joining the member's voice channel
+ * Voice connection stats: ping history, the channel's bitrate and region, and the Lavalink node
+ */
+export const voiceStats = <ThrowOnError extends boolean = false>(
+    options: Options<VoiceStatsData, ThrowOnError>,
+): RequestResult<VoiceStatsResponses, VoiceStatsErrors, ThrowOnError> =>
+    (options.client ?? client).get<VoiceStatsResponses, VoiceStatsErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/voice",
+        ...options,
+    });
+
+/**
+ * Songs like the one playing that aren't queued, picked by autoplay or played yet
+ */
+export const musicSuggestions = <ThrowOnError extends boolean = false>(
+    options: Options<MusicSuggestionsData, ThrowOnError>,
+): RequestResult<MusicSuggestionsResponses, MusicSuggestionsErrors, ThrowOnError> =>
+    (options.client ?? client).get<MusicSuggestionsResponses, MusicSuggestionsErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/suggestions",
+        ...options,
+    });
+
+/**
+ * Search for a query and queue it, or play it now, joining the member's voice channel
  */
 export const playQuery = <ThrowOnError extends boolean = false>(
     options: Options<PlayQueryData, ThrowOnError>,
@@ -1474,7 +1513,7 @@ export const playQuery = <ThrowOnError extends boolean = false>(
     });
 
 /**
- * Queue a played track again
+ * Queue a played track again, or play it now
  */
 export const replayTrack = <ThrowOnError extends boolean = false>(
     options: Options<ReplayTrackData, ThrowOnError>,
@@ -1675,6 +1714,50 @@ export const jumpToTrack = <ThrowOnError extends boolean = false>(
             "Content-Type": "application/json",
             ...options.headers,
         },
+    });
+
+/**
+ * Play one of autoplay's picks now
+ */
+export const playAutoplayPick = <ThrowOnError extends boolean = false>(
+    options: Options<PlayAutoplayPickData, ThrowOnError>,
+): RequestResult<PlayAutoplayPickResponses, PlayAutoplayPickErrors, ThrowOnError> =>
+    (options.client ?? client).post<PlayAutoplayPickResponses, PlayAutoplayPickErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/queue/autoplay/play",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...options.headers,
+        },
+    });
+
+/**
+ * Move one of autoplay's picks into the queue
+ */
+export const queueAutoplayPick = <ThrowOnError extends boolean = false>(
+    options: Options<QueueAutoplayPickData, ThrowOnError>,
+): RequestResult<QueueAutoplayPickResponses, QueueAutoplayPickErrors, ThrowOnError> =>
+    (options.client ?? client).post<QueueAutoplayPickResponses, QueueAutoplayPickErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/queue/autoplay/add",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...options.headers,
+        },
+    });
+
+/**
+ * Swap every one of autoplay's picks for new ones
+ */
+export const refreshAutoplay = <ThrowOnError extends boolean = false>(
+    options: Options<RefreshAutoplayData, ThrowOnError>,
+): RequestResult<RefreshAutoplayResponses, RefreshAutoplayErrors, ThrowOnError> =>
+    (options.client ?? client).post<RefreshAutoplayResponses, RefreshAutoplayErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/queue/autoplay/refresh",
+        ...options,
     });
 
 /**

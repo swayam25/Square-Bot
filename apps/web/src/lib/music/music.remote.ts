@@ -44,8 +44,17 @@ export const searchMusic = query(
         read(sdk.searchMusic({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query: { q: query, source } })),
 );
 
+// `track` only keys the cache, so every song gets its own read
+export const musicSuggestions = query(forGuild.extend({ track: z.string().min(1) }), ({ guild }) =>
+    read(sdk.musicSuggestions({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
+);
+
+export const voiceStats = query(guildId, (guild) =>
+    read(sdk.voiceStats({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
+);
+
 export const playQuery = control(schema.zPlayQuery.extend(forGuild.shape), (body, base) => sdk.playQuery({ ...base, body }));
-export const replayTrack = control(schema.zQueuedTrack.extend(forGuild.shape), (body, base) => sdk.replayTrack({ ...base, body }));
+export const replayTrack = control(schema.zReplay.extend(forGuild.shape), (body, base) => sdk.replayTrack({ ...base, body }));
 
 export const setPaused = control(schema.zPaused.extend(forGuild.shape), (body, base) => sdk.pausePlayer({ ...base, body }));
 export const stopPlayer = control(forGuild, (_, base) => sdk.stopPlayer(base));
@@ -60,6 +69,9 @@ export const setEq = control(schema.zEqToggle.extend(forGuild.shape), (body, bas
 export const resetEq = control(forGuild, (_, base) => sdk.resetEq(base));
 
 export const jumpToTrack = control(schema.zQueuedTrack.extend(forGuild.shape), (body, base) => sdk.jumpToTrack({ ...base, body }));
+export const playAutoplayPick = control(schema.zQueuedTrack.extend(forGuild.shape), (body, base) => sdk.playAutoplayPick({ ...base, body }));
+export const queueAutoplayPick = control(schema.zQueuedTrack.extend(forGuild.shape), (body, base) => sdk.queueAutoplayPick({ ...base, body }));
+export const refreshAutoplay = control(forGuild, (_, base) => sdk.refreshAutoplay(base));
 export const removeTrack = control(schema.zQueuedTrack.extend(forGuild.shape), (body, base) => sdk.removeTrack({ ...base, body }));
 export const moveTrack = control(schema.zQueueMove.extend(forGuild.shape), (body, base) => sdk.moveTrack({ ...base, body }));
 export const clearQueue = control(forGuild, (_, base) => sdk.clearQueue(base));
