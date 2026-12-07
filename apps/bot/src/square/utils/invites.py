@@ -45,6 +45,9 @@ async def _fetch(guild: discord.Guild) -> dict[str, InviteUse] | None:
         return None
     try:
         invites = {invite.code: InviteUse.from_invite(invite) for invite in await guild.invites()}
+        # `invites()` leaves out the vanity link, so its joins would show as unknown
+        if "VANITY_URL" in guild.features and (vanity := await guild.vanity_invite()):
+            invites[vanity.code] = InviteUse.from_invite(vanity)
     except discord.HTTPException:
         _cache.pop(guild.id, None)
         return None
