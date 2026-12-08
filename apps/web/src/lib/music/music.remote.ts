@@ -83,16 +83,21 @@ export const catalogPlaylist = query(forGuild.extend({ id: catalogId }), ({ guil
     read(sdk.catalogPlaylist({ client: bot, path: { guild_id: guild, playlist_id: id }, headers: { "x-actor-id": actor() } })),
 );
 
-export const catalogExplore = query(guildId, (guild) =>
-    read(sdk.catalogExplore({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
+export const catalogPlaylistTracks = query(
+    forGuild.extend({ id: catalogId, offset: z.number().int().min(0).max(100_000) }),
+    ({ guild, id, offset }) =>
+        read(
+            sdk.catalogPlaylistTracks({
+                client: bot,
+                path: { guild_id: guild, playlist_id: id },
+                headers: { "x-actor-id": actor() },
+                query: { offset },
+            }),
+        ),
 );
 
 export const catalogCharts = query(forGuild.extend({ region: z.string().regex(/^[A-Z]{2}$/) }), ({ guild, region }) =>
     read(sdk.catalogCharts({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query: { region } })),
-);
-
-export const catalogFeatured = query(forGuild.extend({ mood: z.string().trim().min(1).max(100) }), ({ guild, mood }) =>
-    read(sdk.catalogFeatured({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query: { mood } })),
 );
 
 // `track` only keys the cache, so a new song reads the counts again

@@ -137,14 +137,6 @@ export const zCatalogChartArtist = z.object({
 });
 
 /**
- * CatalogMoodGroup
- */
-export const zCatalogMoodGroup = z.object({
-    title: z.string(),
-    moods: z.array(z.string()),
-});
-
-/**
  * CatalogPlaylist
  */
 export const zCatalogPlaylist = z.object({
@@ -889,18 +881,10 @@ export const zCatalogCharts = z.object({
     regions: z.array(z.string()),
     top: zCatalogPlaylist.nullable(),
     topSongs: z.array(zCatalogSong),
+    trending: zCatalogPlaylist.nullable(),
+    trendingSongs: z.array(zCatalogSong),
     playlists: z.array(zCatalogPlaylist),
     artists: z.array(zCatalogChartArtist),
-});
-
-/**
- * CatalogExplore
- */
-export const zCatalogExplore = z.object({
-    newReleases: z.array(zCatalogAlbum),
-    trending: z.array(zCatalogSong),
-    trendingPlayUrl: z.string().nullable(),
-    moods: z.array(zCatalogMoodGroup),
 });
 
 /**
@@ -911,6 +895,14 @@ export const zCatalogPlaylistPage = z.object({
     description: z.string().nullable(),
     duration: z.string().nullable(),
     tracks: z.array(zCatalogSong),
+});
+
+/**
+ * CatalogSongPage
+ */
+export const zCatalogSongPage = z.object({
+    tracks: z.array(zCatalogSong),
+    total: z.int(),
 });
 
 /**
@@ -3129,18 +3121,24 @@ export const zCatalogPlaylistPath = z.object({
  */
 export const zCatalogPlaylistResponse = zCatalogPlaylistPage;
 
-export const zCatalogExploreHeaders = z.object({
+export const zCatalogPlaylistTracksHeaders = z.object({
     "x-actor-id": z.string().regex(/^\d{17,20}$/),
 });
 
-export const zCatalogExplorePath = z.object({
+export const zCatalogPlaylistTracksPath = z.object({
     guild_id: z.string().regex(/^\d{17,20}$/),
+    playlist_id: z.string().regex(/^[\w-]{8,64}$/),
+});
+
+export const zCatalogPlaylistTracksQuery = z.object({
+    offset: z.int().gte(0).lte(100000).optional().default(0),
+    limit: z.int().gte(1).lte(100).optional().default(100),
 });
 
 /**
  * Request fulfilled, document follows
  */
-export const zCatalogExploreResponse = zCatalogExplore;
+export const zCatalogPlaylistTracksResponse = zCatalogSongPage;
 
 export const zCatalogChartsHeaders = z.object({
     "x-actor-id": z.string().regex(/^\d{17,20}$/),
@@ -3162,23 +3160,6 @@ export const zCatalogChartsQuery = z.object({
  * Request fulfilled, document follows
  */
 export const zCatalogChartsResponse = zCatalogCharts;
-
-export const zCatalogFeaturedHeaders = z.object({
-    "x-actor-id": z.string().regex(/^\d{17,20}$/),
-});
-
-export const zCatalogFeaturedPath = z.object({
-    guild_id: z.string().regex(/^\d{17,20}$/),
-});
-
-export const zCatalogFeaturedQuery = z.object({
-    mood: z.string().min(1).max(100),
-});
-
-/**
- * Request fulfilled, document follows
- */
-export const zCatalogFeaturedResponse = z.array(zCatalogPlaylist);
 
 export const zServerSongsHeaders = z.object({
     "x-actor-id": z.string().regex(/^\d{17,20}$/),

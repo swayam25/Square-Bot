@@ -9925,13 +9925,13 @@
         ]
       }
     },
-    "/guilds/{guild_id}/music/catalog/explore": {
+    "/guilds/{guild_id}/music/catalog/playlists/{playlist_id}/tracks": {
       "get": {
         "tags": [
           "Music"
         ],
-        "summary": "New releases, trending songs and the moods and genres on YouTube Music",
-        "operationId": "catalog_explore",
+        "summary": "A slice of a playlist's tracks on YouTube Music",
+        "operationId": "catalog_playlist_tracks",
         "parameters": [
           {
             "name": "guild_id",
@@ -9956,6 +9956,48 @@
             "description": "The signed-in Discord user the dashboard is acting for",
             "required": true,
             "deprecated": false
+          },
+          {
+            "name": "playlist_id",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{8,64}$",
+              "description": "A YouTube Music ID"
+            },
+            "description": "A YouTube Music ID",
+            "required": true,
+            "deprecated": false
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 100000.0,
+              "minimum": 0.0,
+              "description": "How many playable tracks to skip",
+              "default": 0
+            },
+            "description": "How many playable tracks to skip",
+            "required": false,
+            "deprecated": false,
+            "allowEmptyValue": false,
+            "allowReserved": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 1.0,
+              "default": 100
+            },
+            "required": false,
+            "deprecated": false,
+            "allowEmptyValue": false,
+            "allowReserved": false
           }
         ],
         "responses": {
@@ -9965,7 +10007,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogExplore"
+                  "$ref": "#/components/schemas/CatalogSongPage"
                 }
               }
             }
@@ -10073,116 +10115,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CatalogCharts"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request syntax or unsupported method",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "status_code": {
-                      "type": "integer"
-                    },
-                    "detail": {
-                      "type": "string"
-                    },
-                    "extra": {
-                      "additionalProperties": {},
-                      "type": [
-                        "null",
-                        "object",
-                        "array"
-                      ]
-                    }
-                  },
-                  "type": "object",
-                  "required": [
-                    "detail",
-                    "status_code"
-                  ],
-                  "description": "Validation Exception",
-                  "examples": [
-                    {
-                      "status_code": 400,
-                      "detail": "Bad Request",
-                      "extra": {}
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "deprecated": false,
-        "security": [
-          {
-            "secret": []
-          }
-        ]
-      }
-    },
-    "/guilds/{guild_id}/music/catalog/featured": {
-      "get": {
-        "tags": [
-          "Music"
-        ],
-        "summary": "YouTube Music's own playlists for a mood or genre",
-        "operationId": "catalog_featured",
-        "parameters": [
-          {
-            "name": "guild_id",
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d{17,20}$",
-              "description": "A Discord ID"
-            },
-            "description": "A Discord ID",
-            "required": true,
-            "deprecated": false
-          },
-          {
-            "name": "x-actor-id",
-            "in": "header",
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d{17,20}$",
-              "description": "The signed-in Discord user the dashboard is acting for"
-            },
-            "description": "The signed-in Discord user the dashboard is acting for",
-            "required": true,
-            "deprecated": false
-          },
-          {
-            "name": "mood",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "maxLength": 100,
-              "minLength": 1,
-              "description": "A mood or genre from explore"
-            },
-            "description": "A mood or genre from explore",
-            "required": true,
-            "deprecated": false,
-            "allowEmptyValue": false,
-            "allowReserved": false
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Request fulfilled, document follows",
-            "headers": {},
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogPlaylist"
-                  },
-                  "type": "array"
                 }
               }
             }
@@ -14660,6 +14592,22 @@
             },
             "type": "array"
           },
+          "trending": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CatalogPlaylist"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trendingSongs": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSong"
+            },
+            "type": "array"
+          },
           "playlists": {
             "items": {
               "$ref": "#/components/schemas/CatalogPlaylist"
@@ -14680,68 +14628,11 @@
           "region",
           "regions",
           "top",
-          "topSongs"
+          "topSongs",
+          "trending",
+          "trendingSongs"
         ],
         "title": "CatalogCharts"
-      },
-      "CatalogExplore": {
-        "properties": {
-          "newReleases": {
-            "items": {
-              "$ref": "#/components/schemas/CatalogAlbum"
-            },
-            "type": "array"
-          },
-          "trending": {
-            "items": {
-              "$ref": "#/components/schemas/CatalogSong"
-            },
-            "type": "array"
-          },
-          "trendingPlayUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "moods": {
-            "items": {
-              "$ref": "#/components/schemas/CatalogMoodGroup"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object",
-        "required": [
-          "moods",
-          "newReleases",
-          "trending",
-          "trendingPlayUrl"
-        ],
-        "title": "CatalogExplore"
-      },
-      "CatalogMoodGroup": {
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "moods": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object",
-        "required": [
-          "moods",
-          "title"
-        ],
-        "title": "CatalogMoodGroup"
       },
       "CatalogPlaylist": {
         "properties": {
@@ -15015,6 +14906,25 @@
           "video"
         ],
         "title": "CatalogSong"
+      },
+      "CatalogSongPage": {
+        "properties": {
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSong"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "tracks"
+        ],
+        "title": "CatalogSongPage"
       },
       "CatalogTop": {
         "properties": {

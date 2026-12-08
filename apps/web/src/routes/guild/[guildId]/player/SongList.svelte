@@ -1,5 +1,6 @@
 <script lang="ts" generics="Song extends Track & { explicit?: boolean }">
     import { ripple } from "#lib/attachments/ripple.ts";
+    import { visible } from "#lib/attachments/visible.ts";
     import Chip from "#lib/components/ui/Chip.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { time } from "#lib/format.ts";
@@ -18,6 +19,8 @@
         columns = false,
         detail,
         onadded,
+        loadAt = -1,
+        onnear,
     }: {
         songs: Song[];
         sender: Sender;
@@ -28,6 +31,8 @@
         // Shown in place of the length, like a play count
         detail?: (song: Song) => string;
         onadded?: () => void;
+        loadAt?: number;
+        onnear?: () => void;
     } = $props();
 
     async function add(song: Track) {
@@ -38,7 +43,10 @@
 <ol class={["grid gap-1", columns && "@2xl:grid-cols-2 @2xl:gap-x-4"]}>
     {#each songs as song, i (`${i}:${song.identifier}`)}
         {@const adding = sender.busy(song.identifier, false)}
-        <li class="group flex min-w-0 items-center gap-2 rounded-2xl p-2 transition-colors hover:bg-gray-800">
+        <li
+            {@attach i === loadAt && onnear && visible(onnear)}
+            class="group flex min-w-0 items-center gap-2 rounded-2xl p-2 transition-colors [contain-intrinsic-size:auto_4rem] [content-visibility:auto] hover:bg-gray-800"
+        >
             {#if numbered}<span class="w-6 shrink-0 text-center font-mono text-xs text-gray-400">{i + 1}</span>{/if}
             <TrackRow
                 track={song}

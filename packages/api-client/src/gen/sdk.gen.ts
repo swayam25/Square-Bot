@@ -22,15 +22,12 @@ import type {
     CatalogChartsData,
     CatalogChartsErrors,
     CatalogChartsResponses,
-    CatalogExploreData,
-    CatalogExploreErrors,
-    CatalogExploreResponses,
-    CatalogFeaturedData,
-    CatalogFeaturedErrors,
-    CatalogFeaturedResponses,
     CatalogPlaylistData,
     CatalogPlaylistErrors,
     CatalogPlaylistResponses,
+    CatalogPlaylistTracksData,
+    CatalogPlaylistTracksErrors,
+    CatalogPlaylistTracksResponses,
     CatalogSearchData,
     CatalogSearchErrors,
     CatalogSearchResponses,
@@ -1611,14 +1608,14 @@ export const catalogPlaylist = <ThrowOnError extends boolean = false>(
     });
 
 /**
- * New releases, trending songs and the moods and genres on YouTube Music
+ * A slice of a playlist's tracks on YouTube Music
  */
-export const catalogExplore = <ThrowOnError extends boolean = false>(
-    options: Options<CatalogExploreData, ThrowOnError>,
-): RequestResult<CatalogExploreResponses, CatalogExploreErrors, ThrowOnError> =>
-    (options.client ?? client).get<CatalogExploreResponses, CatalogExploreErrors, ThrowOnError>({
+export const catalogPlaylistTracks = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogPlaylistTracksData, ThrowOnError>,
+): RequestResult<CatalogPlaylistTracksResponses, CatalogPlaylistTracksErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogPlaylistTracksResponses, CatalogPlaylistTracksErrors, ThrowOnError>({
         security: [{ scheme: "bearer", type: "http" }],
-        url: "/guilds/{guild_id}/music/catalog/explore",
+        url: "/guilds/{guild_id}/music/catalog/playlists/{playlist_id}/tracks",
         ...options,
     });
 
@@ -1631,18 +1628,6 @@ export const catalogCharts = <ThrowOnError extends boolean = false>(
     (options.client ?? client).get<CatalogChartsResponses, CatalogChartsErrors, ThrowOnError>({
         security: [{ scheme: "bearer", type: "http" }],
         url: "/guilds/{guild_id}/music/catalog/charts",
-        ...options,
-    });
-
-/**
- * YouTube Music's own playlists for a mood or genre
- */
-export const catalogFeatured = <ThrowOnError extends boolean = false>(
-    options: Options<CatalogFeaturedData, ThrowOnError>,
-): RequestResult<CatalogFeaturedResponses, CatalogFeaturedErrors, ThrowOnError> =>
-    (options.client ?? client).get<CatalogFeaturedResponses, CatalogFeaturedErrors, ThrowOnError>({
-        security: [{ scheme: "bearer", type: "http" }],
-        url: "/guilds/{guild_id}/music/catalog/featured",
         ...options,
     });
 

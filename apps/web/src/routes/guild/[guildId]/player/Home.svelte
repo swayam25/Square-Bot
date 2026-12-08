@@ -9,7 +9,6 @@
     import MaterialSymbolsLocalFireDepartmentRounded from "~icons/material-symbols/local-fire-department-rounded";
     import { savedPage, type BrowsePage, type Sender } from "./browse.svelte.ts";
     import ChartsShelf from "./ChartsShelf.svelte";
-    import ExploreShelves from "./ExploreShelves.svelte";
     import LikeThis from "./LikeThis.svelte";
     import PickUp from "./PickUp.svelte";
     import { type Access } from "./player.ts";
@@ -102,5 +101,4 @@
     {/if}
 
     <ChartsShelf {guild} {sender} {playLock} queueLock={access.queueLock} {onopen} />
-    <ExploreShelves {guild} {sender} {playLock} queueLock={access.queueLock} {onopen} />
 </div>

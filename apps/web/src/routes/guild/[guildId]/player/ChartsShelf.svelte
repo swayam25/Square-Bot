@@ -3,6 +3,7 @@
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import ScrollRow from "#lib/components/ui/ScrollRow.svelte";
     import Select from "#lib/components/ui/Select.svelte";
+    import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { GLOBAL_REGION, regionFlag, regionName } from "#lib/music/catalog.ts";
     import * as music from "#lib/music/music.remote.ts";
     import { load, save } from "#lib/storage.ts";
@@ -11,11 +12,14 @@
     import MaterialSymbolsArrowDropUpRounded from "~icons/material-symbols/arrow-drop-up-rounded";
     import MaterialSymbolsLeaderboardRounded from "~icons/material-symbols/leaderboard-rounded";
     import MaterialSymbolsMicExternalOnRounded from "~icons/material-symbols/mic-external-on-rounded";
+    import MaterialSymbolsPlayArrowRounded from "~icons/material-symbols/play-arrow-rounded";
     import MaterialSymbolsQueueMusicRounded from "~icons/material-symbols/queue-music-rounded";
+    import MaterialSymbolsTrendingUpRounded from "~icons/material-symbols/trending-up-rounded";
     import { artistPage, playlistLine, playlistPage, type BrowsePage, type Sender } from "./browse.svelte.ts";
     import CatalogCard from "./CatalogCard.svelte";
     import Shelf from "./Shelf.svelte";
     import ShelfSkeleton from "./ShelfSkeleton.svelte";
+    import SongCard from "./SongCard.svelte";
     import SongList from "./SongList.svelte";
     import TrackSkeleton from "./TrackSkeleton.svelte";
 
@@ -83,6 +87,7 @@
 {:else if !charts}
     <div aria-label="Loading the charts" aria-busy="true" class="flex flex-col gap-6">
         <TrackSkeleton label="Loading the top songs" count={10} end={["time", "add"]} numbered columns />
+        <ShelfSkeleton width="w-24" />
         <ShelfSkeleton />
         <ShelfSkeleton width="w-28" round />
     </div>
@@ -99,6 +104,36 @@
                 <p class="px-2 text-sm text-gray-400">No top songs for {regionName(charts.region)} right now.</p>
             {/if}
         </Shelf>
+
+        {#if charts.trending && charts.trendingSongs.length}
+            {@const trending = charts.trending}
+            {#snippet playAll()}
+                <Tooltip content={playLock}>
+                    <Button
+                        variant="ghost"
+                        size="xs"
+                        loading={sender.busy(`playlist:${trending.id}`, true)}
+                        disabled={!!playLock}
+                        onclick={() => sender.send(`playlist:${trending.id}`, trending.playUrl, true)}
+                    >
+                        {#if !sender.busy(`playlist:${trending.id}`, true)}<MaterialSymbolsPlayArrowRounded />{/if}Play all
+                    </Button>
+                </Tooltip>
+            {/snippet}
+            <Shelf
+                id="chart-trending-title"
+                icon={MaterialSymbolsTrendingUpRounded}
+                title="Trending"
+                meta={charts.trendingSongs.length}
+                action={playAll}
+            >
+                <ScrollRow as="ul" class="gap-3 px-2">
+                    {#each charts.trendingSongs as song (song.identifier)}
+                        <SongCard {song} subtitle={song.author} {sender} {playLock} {queueLock} />
+                    {/each}
+                </ScrollRow>
+            </Shelf>
+        {/if}
 
         {#if charts.playlists.length}
             <Shelf id="chart-lists-title" icon={MaterialSymbolsQueueMusicRounded} title="Chart playlists" meta={charts.playlists.length}>

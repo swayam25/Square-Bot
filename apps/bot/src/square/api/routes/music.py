@@ -16,10 +16,9 @@ from square.api.schemas import (
     CatalogAlbumPage,
     CatalogArtistPage,
     CatalogCharts,
-    CatalogExplore,
-    CatalogPlaylist,
     CatalogPlaylistPage,
     CatalogSearch,
+    CatalogSongPage,
     Loop,
     PlayerState,
     Problem,
@@ -39,10 +38,9 @@ from square.api.schemas import (
     catalog_album_out,
     catalog_artist_out,
     catalog_charts_out,
-    catalog_explore_out,
     catalog_playlist_out,
-    catalog_playlists_out,
     catalog_search_out,
+    catalog_song_page_out,
     history_out,
     live_player,
     player_out,
@@ -265,9 +263,14 @@ async def catalog_playlist(guild: discord.Guild, playlist_id: CatalogId) -> Cata
     return catalog_playlist_out(await _catalog(catalog.playlist(playlist_id)))
 
 
-@get("/catalog/explore", summary="New releases, trending songs and the moods and genres on YouTube Music")
-async def catalog_explore(guild: discord.Guild) -> CatalogExplore:
-    return catalog_explore_out(await _catalog(catalog.explore()))
+@get("/catalog/playlists/{playlist_id:str}/tracks", summary="A slice of a playlist's tracks on YouTube Music")
+async def catalog_playlist_tracks(
+    guild: discord.Guild,
+    playlist_id: CatalogId,
+    offset: Annotated[int, Parameter(ge=0, le=100_000, description="How many playable tracks to skip")] = 0,
+    limit: Annotated[int, Parameter(ge=1, le=catalog.PLAYLIST_LIMIT)] = catalog.PLAYLIST_LIMIT,
+) -> CatalogSongPage:
+    return catalog_song_page_out(await _catalog(catalog.playlist_tracks(playlist_id, offset, limit)))
 
 
 @get("/catalog/charts", summary="YouTube Music's charts for a country, or the whole world")
@@ -278,14 +281,6 @@ async def catalog_charts(
     ] = catalog.GLOBAL,
 ) -> CatalogCharts:
     return catalog_charts_out(await _catalog(catalog.charts(region)))
-
-
-@get("/catalog/featured", summary="YouTube Music's own playlists for a mood or genre")
-async def catalog_featured(
-    guild: discord.Guild,
-    mood: Annotated[str, Parameter(min_length=1, max_length=100, description="A mood or genre from explore")],
-) -> list[CatalogPlaylist]:
-    return catalog_playlists_out(await _catalog(catalog.featured(mood)))
 
 
 SERVER_SONGS = 20
@@ -520,9 +515,8 @@ router = Router(
         catalog_artist,
         catalog_album,
         catalog_playlist,
-        catalog_explore,
+        catalog_playlist_tracks,
         catalog_charts,
-        catalog_featured,
         server_songs,
         saved_queue,
         saved_queue_tracks,

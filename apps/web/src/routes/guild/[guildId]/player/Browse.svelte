@@ -8,7 +8,6 @@
     import { Sender, type BrowseNav, type BrowsePage } from "./browse.svelte.ts";
     import Home from "./Home.svelte";
     import ListPage from "./ListPage.svelte";
-    import MoodPage from "./MoodPage.svelte";
     import { type Access } from "./player.ts";
     import SavedPage from "./SavedPage.svelte";
 
@@ -78,8 +77,6 @@
                             dj={access.dj}
                             onback={() => nav.back()}
                         />
-                    {:else if page.kind === "mood"}
-                        <MoodPage {guild} {page} {sender} cutLock={playLock} onopen={open} />
                     {:else}
                         <ListPage {guild} {page} {sender} cutLock={playLock} queueLock={access.queueLock} onopen={open} />
                     {/if}

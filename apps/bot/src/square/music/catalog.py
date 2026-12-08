@@ -1,5 +1,5 @@
 """
-YouTube Music's catalog: search, artist, album and playlist pages, charts, explore and moods.
+YouTube Music's catalog: search, artist, album and playlist pages and charts.
 
 - Read through `ytmusicapi`, unofficial and signed out, so YouTube changes can break it. Failures surface as
   `CatalogError`.
@@ -24,11 +24,13 @@ PLAYLIST_LIMIT = 100
 ART_SIZE = 544
 BANNER_WIDTH = 1440
 CHART_SONGS = 10
-FEATURED_LIMIT = 40
+TRENDING_SONGS = 20
 RADIO_LIMIT = 50
 GLOBAL = "ZZ"  # YouTube Music's code for the worldwide charts
 # The chart the home lists songs from, by title since YouTube Music gives charts no kind. The first one found wins
 _TOP_CHARTS = ("Top 100 Music Videos", "Daily Top Music Videos")
+# The worldwide charts have no "Trending 20", so they fall back to the daily one
+_TRENDING_CHARTS = ("Trending 20", "Daily Top Music Videos")
 
 # YouTube Music's own playlists carry this author, dropped to keep the source out of sight.
 _HOUSE_AUTHOR = "YouTube Music"
@@ -45,10 +47,8 @@ _TTL_S = {
     "artist": 6 * 3600,
     "album": 24 * 3600,
     "playlist": 3600,
+    "playlist_all": 3600,
     "charts": 3600,
-    "explore": 3600,
-    "moods": 24 * 3600,
-    "featured": 6 * 3600,
     "radio": 3600,
     "related": 6 * 3600,
 }
@@ -158,7 +158,13 @@ class PlaylistPage:
     playlist: PlaylistCard
     description: str | None
     duration: str | None
-    tracks: list[Song]  # The first PLAYLIST_LIMIT; Play queues them all
+    tracks: list[Song]  # The first PLAYLIST_LIMIT, the rest come from `playlist_tracks`
+
+
+@dataclass(frozen=True, slots=True)
+class SongPage:
+    tracks: list[Song]
+    total: int  # Every song in the playlist that can play
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +180,8 @@ class Charts:
     regions: list[str]  # Every code `charts` takes, GLOBAL included
     top: PlaylistCard | None
     top_songs: list[Song]  # The first CHART_SONGS of `top`
+    trending: PlaylistCard | None
+    trending_songs: list[Song]
     playlists: list[PlaylistCard]
     artists: list[ChartArtist]
 
@@ -184,20 +192,6 @@ class Related:
     radio: list[Song]  # Starts with the song itself
     songs: list[Song]
     artists: list[Artist]
-
-
-@dataclass(frozen=True, slots=True)
-class MoodGroup:
-    title: str  # "Moods & moments" or "Genres", as YouTube Music words it
-    moods: list[str]
-
-
-@dataclass(frozen=True, slots=True)
-class Explore:
-    new_releases: list[Album]
-    trending: list[Song]
-    trending_playlist_id: str | None
-    moods: list[MoodGroup]
 
 
 # Expiring, failures never kept, and one fetch per key at a time however many ask
@@ -460,6 +454,17 @@ async def playlist(playlist_id: str) -> PlaylistPage:
     )
 
 
+async def playlist_tracks(playlist_id: str, offset: int, limit: int = PLAYLIST_LIMIT) -> SongPage:
+    playlist_id = _playlist_id(playlist_id)
+    # ytmusicapi can't resume after the first page, so the rest is one full load, cached
+    tracks = await _cached(
+        "playlist_all",
+        playlist_id,
+        lambda yt: _keep(yt.get_playlist(playlist_id, limit=None).get("tracks") or [], _song),
+    )
+    return SongPage(tracks=tracks[offset : offset + limit], total=len(tracks))
+
+
 def _chart_artist(item: dict) -> ChartArtist | None:
     if (found := _artist(item)) is None:
         return None
@@ -472,56 +477,39 @@ def _chart_artist(item: dict) -> ChartArtist | None:
     )
 
 
+def _chart(cards: list[PlaylistCard], prefixes: tuple[str, ...]) -> PlaylistCard | None:
+    return next((card for prefix in prefixes for card in cards if card.title.startswith(prefix)), None)
+
+
+async def _nothing() -> None:
+    return None
+
+
 async def charts(region: str = GLOBAL) -> Charts:
     data = await _cached("charts", region, lambda yt: yt.get_charts(region))
     # Some countries add genre or language charts beside the main ones
     lists = [item for key in ("videos", "genres", "languages") for item in data.get(key) or []]
     cards = _keep(lists, _playlist)
-    top = next((card for prefix in _TOP_CHARTS for card in cards if card.title.startswith(prefix)), None)
-    top = top or (cards[0] if cards else None)
+    top = _chart(cards, _TOP_CHARTS) or (cards[0] if cards else None)
+    trending = _chart(cards, _TRENDING_CHARTS)
+    if trending == top:
+        trending = None
+    top_page, trending_page = await asyncio.gather(
+        playlist(top.id) if top else _nothing(),
+        playlist(trending.id) if trending else _nothing(),
+    )
     regions = list((data.get("countries") or {}).get("options") or [GLOBAL])
     return Charts(
         # A country without charts gets the worldwide ones, so it's reported as such
         region=region if region in regions else GLOBAL,
         regions=regions,
         top=top,
-        top_songs=(await playlist(top.id)).tracks[:CHART_SONGS] if top else [],
+        top_songs=top_page.tracks[:CHART_SONGS] if top_page else [],
+        trending=trending,
+        trending_songs=trending_page.tracks[:TRENDING_SONGS] if trending_page else [],
         playlists=cards,
         artists=_keep(data.get("artists") or [], _chart_artist),
     )
-
-
-async def explore() -> Explore:
-    """New releases, trending and moods. YouTube Music picks them by where the bot's IP is and ignores a location."""
-    data, groups = await asyncio.gather(
-        _cached("explore", "", lambda yt: yt.get_explore()),
-        _cached("moods", "", lambda yt: yt.get_mood_categories()),
-    )
-    trending = data.get("trending") or {}
-    return Explore(
-        new_releases=_keep(data.get("new_releases") or [], _album),
-        trending=_keep(trending.get("items") or [], _song),
-        trending_playlist_id=_playlist_id(trending["playlist"]) if trending.get("playlist") else None,
-        moods=[
-            MoodGroup(title=title, moods=[item["title"] for item in items if item.get("title")])
-            for title, items in groups.items()
-        ],
-    )
-
-
-async def featured(mood: str) -> list[PlaylistCard]:
-    """
-    YouTube Music's featured playlists for a mood or genre, found by name.
-
-    Its own mood pages crash `ytmusicapi` 1.12.4 (35 of 50 on 2026-12-08).
-    """
-    mood = mood.strip()
-    items = await _cached(
-        "featured",
-        mood.casefold(),
-        lambda yt: yt.search(mood, filter="featured_playlists", limit=FEATURED_LIMIT),
-    )
-    return _keep(items, _playlist)
 
 
 async def related(video_id: str) -> Related:

@@ -1,9 +1,10 @@
 <script lang="ts">
-    import { visible } from "#lib/attachments/visible.ts";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import * as music from "#lib/music/music.remote.ts";
     import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
     import type { Sender } from "./browse.svelte.ts";
+    import LoadMore from "./LoadMore.svelte";
+    import { Pager } from "./pager.svelte.ts";
     import PickUp from "./PickUp.svelte";
     import SongList from "./SongList.svelte";
     import TrackSkeleton from "./TrackSkeleton.svelte";
@@ -33,27 +34,17 @@
     const savedQuery = $derived(music.savedQueue({ guild, track }));
     const saved = $derived(savedQuery.current);
 
-    let pageCount = $state(1);
-    const pages = $derived(
-        saved
-            ? Array.from({ length: pageCount }, (_, i) => music.savedQueueTracks({ guild, offset: i * PAGE, limit: PAGE, savedAt: saved.savedAt }))
-            : [],
-    );
-    // Stops at the first page still loading, so rows never land out of order
-    const landed = $derived.by(() => {
-        const waiting = pages.findIndex((page) => page.current === undefined);
-        return waiting === -1 ? pages.length : waiting;
+    const pager = new Pager({
+        key: () => saved?.savedAt,
+        initial: 1,
+        ready: () => !!saved,
+        load: (i) => music.savedQueueTracks({ guild, offset: i * PAGE, limit: PAGE, savedAt: saved!.savedAt }),
+        items: (next) => next.tracks,
+        total: (next) => next.total,
+        guess: () => saved?.total ?? 0,
     });
-    const songs = $derived(pages.slice(0, landed).flatMap((page) => page.current?.tracks ?? []));
-    const gone = $derived(saved === null || pages.slice(0, landed).some((page) => page.current === null));
-    const failed = $derived(pages.find((page) => page.current === undefined && page.error));
-    const fetching = $derived(!failed && landed < pages.length);
-    const total = $derived(pages[landed - 1]?.current?.total ?? saved?.total ?? 0);
-    const more = $derived(!gone && !fetching && !failed && songs.length < total);
-
-    function loadMore() {
-        if (more) pageCount += 1;
-    }
+    // The bot answers null once the songs are resumed, cleared or expired
+    const gone = $derived(saved === null || pager.answers.some((answer) => answer === null));
 
     function done() {
         void savedQuery.refresh();
@@ -90,23 +81,13 @@
 {:else}
     <div class="flex flex-col gap-4">
         <PickUp {guild} {saved} {queueLock} {dj} ondone={done} />
-        {#if songs.length}
-            <SongList {songs} {sender} {cutLock} {queueLock} numbered />
+        {#if pager.rows.length}
+            <SongList songs={pager.rows} {sender} {cutLock} {queueLock} numbered loadAt={pager.loadAt} onnear={pager.loadMore} />
         {/if}
-        {#if more}
-            <!-- Remounts once a page lands, so a jump straight to the end keeps loading -->
-            <div aria-hidden="true" class="h-px" {@attach visible(loadMore)}></div>
-        {/if}
-        {#if failed}
-            <EmptyState
-                tone="danger"
-                compact
-                title="Couldn't load more songs"
-                text={failed.error?.message ?? "Square didn't answer. Try again in a moment."}
-                retry={() => failed.refresh()}
-            />
-        {:else if fetching}
-            <TrackSkeleton label="Loading more songs" count={songs.length ? 4 : 8} end={["time", "add"]} numbered />
-        {/if}
+        <LoadMore
+            {pager}
+            failure={pager.rows.length ? "Couldn't load more songs." : "Couldn't load the songs."}
+            skeleton={{ count: pager.rows.length ? 2 : 8, end: ["time", "add"], numbered: true }}
+        />
     </div>
 {/if}

@@ -31,6 +31,7 @@
     import MaterialSymbolsSearchRounded from "~icons/material-symbols/search-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
     import { albumLine, albumPage, artistPage, playlistPage, type BrowsePage } from "./browse.svelte.ts";
+    import CatalogCard from "./CatalogCard.svelte";
     import CoverPlay from "./CoverPlay.svelte";
     import { control } from "./player.ts";
     import TrackSkeleton from "./TrackSkeleton.svelte";
@@ -137,7 +138,7 @@
         | { key: string; kind: "list"; query: string }
         | { key: string; kind: "song"; query: string; track: Track; top: boolean }
         | { key: string; kind: "page"; page: BrowsePage; line: string; round: boolean; query: string | null; top: boolean };
-    type Section = { title: string | null; options: Option[] };
+    type Section = { title: string | null; options: Option[]; strip?: boolean };
 
     const ALL_LIMITS = { songs: 4, artists: 3, albums: 3, playlists: 3, videos: 3 };
 
@@ -155,11 +156,11 @@
         const filtered = results.kind !== "all";
         const song = (section: string, track: Track, top = false): Option[] =>
             track.uri ? [{ key: `${section}:${track.identifier}`, kind: "song", query: track.uri, track, top }] : [];
-        const artist = (section: string, item: CatalogSearch["artists"][number], top = false): Option => ({
+        const artist = (section: string, item: CatalogSearch["artists"][number], top = false, strip = false): Option => ({
             key: `${section}:${item.id}`,
             kind: "page",
             page: artistPage(item),
-            line: item.subscribers ? `Artist · ${item.subscribers} subscribers` : "Artist",
+            line: item.subscribers ? `${strip ? "" : "Artist · "}${item.subscribers} subscribers` : "Artist",
             round: true,
             query: null,
             top,
@@ -204,7 +205,8 @@
             options: limit(
                 found.artists.filter((item) => item.id !== top?.artist?.id),
                 "artists",
-            ).map((item) => artist("artists", item)),
+            ).map((item) => artist("artists", item, false, !filtered)),
+            strip: !filtered,
         });
         groups.push({
             title: "Albums",
@@ -253,7 +255,7 @@
     function move(by: number) {
         if (!options.length) return;
         active = (active + by + options.length) % options.length;
-        document.getElementById(optionId(options[active].key))?.scrollIntoView({ block: "nearest" });
+        document.getElementById(optionId(options[active].key))?.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
 
     function onkeydown(event: KeyboardEvent) {
@@ -423,149 +425,173 @@
             onmousedown={(event) => event.preventDefault()}
         >
             {#each sections as section, s (section.title ?? s)}
-                <ul
-                    role="group"
-                    aria-labelledby={section.title ? `${id}-group-${s}` : undefined}
-                    aria-label={section.title ? undefined : "Results"}
-                    class="flex flex-col gap-1"
-                >
-                    {#if section.title}
-                        <li role="presentation" id="{id}-group-{s}" class="px-2 pb-1 text-xs font-semibold text-gray-400">{section.title}</li>
-                    {/if}
-                    {#each section.options as option (option.key)}
-                        {@const i = indexOf.get(option.key) ?? -1}
-                        {@const selected = i === active}
-                        {@const busy = adding.has(option.key)}
-                        {#if option.kind === "list" && list?.playlist}
-                            <li
-                                id={optionId(option.key)}
-                                role="option"
-                                aria-selected={selected}
-                                aria-disabled={!!lock}
-                                aria-busy={busy}
-                                class={[
-                                    "group flex items-center gap-4 rounded-2xl bg-white/5 p-2 pr-3 transition-colors hover:bg-white/10 aria-selected:bg-white/10",
-                                    lock && "opacity-50",
-                                ]}
-                                onmouseenter={() => (active = i)}
-                            >
-                                <Cover src={list.playlist.artworkUrl} class="size-14 rounded-2xl" />
-                                <span class="flex min-w-0 flex-1 flex-col">
-                                    <span class="truncate font-semibold">{list.playlist.name}</span>
-                                    <span class="text-xs text-gray-400">
-                                        Playlist · {plural(list.playlist.trackCount, "song")}{list.tracks.length < list.playlist.trackCount
-                                            ? `, first ${list.tracks.length} below`
-                                            : ""}
-                                    </span>
-                                </span>
-                                {@render actions(option, "Add all")}
-                            </li>
-                        {:else if option.kind === "song" && option.top}
-                            {@const track = option.track}
-                            <li
-                                id={optionId(option.key)}
-                                role="option"
-                                aria-selected={selected}
-                                aria-disabled={!!lock}
-                                aria-busy={busy}
-                                aria-label="{track.title} by {track.author}, top result"
-                                class={[
-                                    "group flex items-center gap-4 rounded-2xl bg-white/5 p-3 transition-colors hover:bg-white/10 aria-selected:bg-white/10",
-                                    lock && "opacity-50",
-                                ]}
-                                onmouseenter={() => (active = i)}
-                            >
-                                <Cover src={track.artworkUrl} lazy class="size-16 rounded-2xl md:size-18" />
-                                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                                    {#if !section.title}<span class="text-xs text-gray-400">Top result</span>{/if}
-                                    <span class="truncate font-display text-lg font-semibold md:text-xl">{track.title}</span>
-                                    <span class="truncate text-sm text-gray-400">
-                                        {track.author}{#if track.isStream || track.lengthMs}
-                                            · <span class="font-mono text-xs">{track.isStream ? "Live" : time(track.lengthMs)}</span>{/if}
-                                    </span>
-                                </span>
-                                {@render actions(option, "")}
-                            </li>
-                        {:else if option.kind === "song"}
-                            {@const track = option.track}
-                            <li
-                                id={optionId(option.key)}
-                                role="option"
-                                aria-selected={selected}
-                                aria-disabled={!!lock}
-                                aria-busy={busy}
-                                aria-label="{track.title} by {track.author}"
-                                class={[
-                                    "group flex h-14 items-center gap-3 rounded-2xl px-2 transition-colors hover:bg-white/10 aria-selected:bg-white/10",
-                                    lock && "opacity-50",
-                                ]}
-                                onmouseenter={() => (active = i)}
-                            >
-                                {#if list?.playlist}
-                                    <span class="w-6 shrink-0 text-center font-mono text-xs text-gray-400">{i}</span>
+                {#if section.strip}
+                    <div class="flex flex-col gap-1">
+                        <p id="{id}-group-{s}" class="px-2 pb-1 text-xs font-semibold text-gray-400">{section.title}</p>
+                        <ScrollRow as="ul" role="group" aria-labelledby="{id}-group-{s}" class="gap-3 px-2">
+                            {#each section.options as option (option.key)}
+                                {#if option.kind === "page"}
+                                    {@const i = indexOf.get(option.key) ?? -1}
+                                    <CatalogCard
+                                        title={option.page.title}
+                                        subtitle={option.line}
+                                        artworkUrl={option.page.artworkUrl}
+                                        round
+                                        small
+                                        onopen={() => choose(option)}
+                                        option={{ id: optionId(option.key), selected: i === active, onhover: () => (active = i) }}
+                                    />
                                 {/if}
-                                <CoverPlay
-                                    src={track.artworkUrl}
-                                    size="size-10"
-                                    radius="rounded-xl"
-                                    label={track.title}
-                                    lock={playLock}
-                                    busy={adding.has(playKey(option))}
-                                    focusable={false}
-                                    onplay={() => play(option)}
-                                />
-                                <span class="flex min-w-0 flex-1 flex-col">
-                                    <span class="truncate text-sm font-medium">{track.title}</span>
-                                    <span class="truncate text-xs text-gray-400">{track.author}</span>
-                                </span>
-                                <span class="flex w-12 shrink-0 justify-end">
-                                    {@render status(option, track.isStream ? "Live" : track.lengthMs ? time(track.lengthMs) : "")}
-                                </span>
-                            </li>
-                        {:else if option.kind === "page"}
-                            {@const radius = option.round ? "rounded-icon" : option.top ? "rounded-2xl" : "rounded-xl"}
-                            <!-- The box owns the keys here too: Enter on the active option opens it -->
-                            <!-- svelte-ignore a11y_click_events_have_key_events -->
-                            <li
-                                id={optionId(option.key)}
-                                role="option"
-                                aria-selected={selected}
-                                aria-label="{option.page.title}, {option.line}"
-                                class={[
-                                    "group flex cursor-pointer items-center rounded-2xl transition-colors hover:bg-white/10 aria-selected:bg-white/10",
-                                    option.top ? "gap-4 bg-white/5 p-3" : "h-14 gap-3 px-2",
-                                ]}
-                                onmouseenter={() => (active = i)}
-                                onclick={(event) => choose(option, event)}
-                            >
-                                {#if option.query}
+                            {/each}
+                        </ScrollRow>
+                    </div>
+                {:else}
+                    <ul
+                        role="group"
+                        aria-labelledby={section.title ? `${id}-group-${s}` : undefined}
+                        aria-label={section.title ? undefined : "Results"}
+                        class="flex flex-col gap-1"
+                    >
+                        {#if section.title}
+                            <li role="presentation" id="{id}-group-{s}" class="px-2 pb-1 text-xs font-semibold text-gray-400">{section.title}</li>
+                        {/if}
+                        {#each section.options as option (option.key)}
+                            {@const i = indexOf.get(option.key) ?? -1}
+                            {@const selected = i === active}
+                            {@const busy = adding.has(option.key)}
+                            {#if option.kind === "list" && list?.playlist}
+                                <li
+                                    id={optionId(option.key)}
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-disabled={!!lock}
+                                    aria-busy={busy}
+                                    class={[
+                                        "group flex items-center gap-4 rounded-2xl bg-white/5 p-2 pr-3 transition-colors hover:bg-white/10 aria-selected:bg-white/10",
+                                        lock && "opacity-50",
+                                    ]}
+                                    onmouseenter={() => (active = i)}
+                                >
+                                    <Cover src={list.playlist.artworkUrl} class="size-14 rounded-2xl" />
+                                    <span class="flex min-w-0 flex-1 flex-col">
+                                        <span class="truncate font-semibold">{list.playlist.name}</span>
+                                        <span class="text-xs text-gray-400">
+                                            Playlist · {plural(list.playlist.trackCount, "song")}{list.tracks.length < list.playlist.trackCount
+                                                ? `, first ${list.tracks.length} below`
+                                                : ""}
+                                        </span>
+                                    </span>
+                                    {@render actions(option, "Add all")}
+                                </li>
+                            {:else if option.kind === "song" && option.top}
+                                {@const track = option.track}
+                                <li
+                                    id={optionId(option.key)}
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-disabled={!!lock}
+                                    aria-busy={busy}
+                                    aria-label="{track.title} by {track.author}, top result"
+                                    class={[
+                                        "group flex items-center gap-4 rounded-2xl bg-white/5 p-3 transition-colors hover:bg-white/10 aria-selected:bg-white/10",
+                                        lock && "opacity-50",
+                                    ]}
+                                    onmouseenter={() => (active = i)}
+                                >
+                                    <Cover src={track.artworkUrl} lazy class="size-16 rounded-2xl md:size-18" />
+                                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        {#if !section.title}<span class="text-xs text-gray-400">Top result</span>{/if}
+                                        <span class="truncate font-display text-lg font-semibold md:text-xl">{track.title}</span>
+                                        <span class="truncate text-sm text-gray-400">
+                                            {track.author}{#if track.isStream || track.lengthMs}
+                                                · <span class="font-mono text-xs">{track.isStream ? "Live" : time(track.lengthMs)}</span>{/if}
+                                        </span>
+                                    </span>
+                                    {@render actions(option, "")}
+                                </li>
+                            {:else if option.kind === "song"}
+                                {@const track = option.track}
+                                <li
+                                    id={optionId(option.key)}
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-disabled={!!lock}
+                                    aria-busy={busy}
+                                    aria-label="{track.title} by {track.author}"
+                                    class={[
+                                        "group flex h-14 items-center gap-3 rounded-2xl px-2 transition-colors hover:bg-white/10 aria-selected:bg-white/10",
+                                        lock && "opacity-50",
+                                    ]}
+                                    onmouseenter={() => (active = i)}
+                                >
+                                    {#if list?.playlist}
+                                        <span class="w-6 shrink-0 text-center font-mono text-xs text-gray-400">{i}</span>
+                                    {/if}
                                     <CoverPlay
-                                        src={option.page.artworkUrl}
-                                        size={option.top ? "size-16 md:size-18" : "size-10"}
-                                        {radius}
-                                        label={option.page.title}
+                                        src={track.artworkUrl}
+                                        size="size-10"
+                                        radius="rounded-xl"
+                                        label={track.title}
                                         lock={playLock}
                                         busy={adding.has(playKey(option))}
                                         focusable={false}
                                         onplay={() => play(option)}
                                     />
-                                {:else}
-                                    <Cover src={option.page.artworkUrl} lazy class={[option.top ? "size-16 md:size-18" : "size-10", radius]} />
-                                {/if}
-                                <span class={["flex min-w-0 flex-1 flex-col", option.top && "gap-0.5"]}>
-                                    <span class={["truncate", option.top ? "font-display text-lg font-semibold md:text-xl" : "text-sm font-medium"]}>
-                                        {option.page.title}
+                                    <span class="flex min-w-0 flex-1 flex-col">
+                                        <span class="truncate text-sm font-medium">{track.title}</span>
+                                        <span class="truncate text-xs text-gray-400">{track.author}</span>
                                     </span>
-                                    <span class={["truncate text-gray-400", option.top ? "text-sm" : "text-xs"]}>{option.line}</span>
-                                </span>
-                                {#if option.query}
-                                    <span class="flex shrink-0 justify-end">{@render status(option, "")}</span>
-                                {/if}
-                                <MaterialSymbolsChevronRightRounded aria-hidden="true" class="size-5 shrink-0 text-gray-400" />
-                            </li>
-                        {/if}
-                    {/each}
-                </ul>
+                                    <span class="flex w-12 shrink-0 justify-end">
+                                        {@render status(option, track.isStream ? "Live" : track.lengthMs ? time(track.lengthMs) : "")}
+                                    </span>
+                                </li>
+                            {:else if option.kind === "page"}
+                                {@const radius = option.round ? "rounded-icon" : option.top ? "rounded-2xl" : "rounded-xl"}
+                                <!-- The box owns the keys here too: Enter on the active option opens it -->
+                                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                                <li
+                                    id={optionId(option.key)}
+                                    role="option"
+                                    aria-selected={selected}
+                                    aria-label="{option.page.title}, {option.line}"
+                                    class={[
+                                        "group flex cursor-pointer items-center rounded-2xl transition-colors hover:bg-white/10 aria-selected:bg-white/10",
+                                        option.top ? "gap-4 bg-white/5 p-3" : "h-14 gap-3 px-2",
+                                    ]}
+                                    onmouseenter={() => (active = i)}
+                                    onclick={(event) => choose(option, event)}
+                                >
+                                    {#if option.query}
+                                        <CoverPlay
+                                            src={option.page.artworkUrl}
+                                            size={option.top ? "size-16 md:size-18" : "size-10"}
+                                            {radius}
+                                            label={option.page.title}
+                                            lock={playLock}
+                                            busy={adding.has(playKey(option))}
+                                            focusable={false}
+                                            onplay={() => play(option)}
+                                        />
+                                    {:else}
+                                        <Cover src={option.page.artworkUrl} lazy class={[option.top ? "size-16 md:size-18" : "size-10", radius]} />
+                                    {/if}
+                                    <span class={["flex min-w-0 flex-1 flex-col", option.top && "gap-0.5"]}>
+                                        <span
+                                            class={["truncate", option.top ? "font-display text-lg font-semibold md:text-xl" : "text-sm font-medium"]}
+                                        >
+                                            {option.page.title}
+                                        </span>
+                                        <span class={["truncate text-gray-400", option.top ? "text-sm" : "text-xs"]}>{option.line}</span>
+                                    </span>
+                                    {#if option.query}
+                                        <span class="flex shrink-0 justify-end">{@render status(option, "")}</span>
+                                    {/if}
+                                    <MaterialSymbolsChevronRightRounded aria-hidden="true" class="size-5 shrink-0 text-gray-400" />
+                                </li>
+                            {/if}
+                        {/each}
+                    </ul>
+                {/if}
             {:else}
                 <p class="px-2 py-4 text-sm text-gray-400">No results. Try other words, or another source.</p>
             {/each}

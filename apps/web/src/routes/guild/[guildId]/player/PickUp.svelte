@@ -61,7 +61,7 @@
     <div
         aria-hidden="true"
         class={[
-            "grid size-24 shrink-0 grid-cols-2 gap-0.5 overflow-clip rounded-2xl",
+            "grid size-24 shrink-0 grid-cols-2 overflow-clip rounded-2xl",
             onopen && "transition-transform duration-300 ease-out group-hover:scale-108 motion-reduce:transition-none",
         ]}
     >

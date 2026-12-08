@@ -5,6 +5,8 @@
     import type { CatalogAlbumPage, CatalogPlaylistPage } from "@square/api-client";
     import type { BrowsePage, Sender } from "./browse.svelte.ts";
     import CatalogHeader from "./CatalogHeader.svelte";
+    import LoadMore from "./LoadMore.svelte";
+    import { Pager } from "./pager.svelte.ts";
     import SongList from "./SongList.svelte";
     import TrackSkeleton from "./TrackSkeleton.svelte";
 
@@ -41,9 +43,18 @@
             open: artist.id ? () => onopen({ kind: "artist", id: artist.id, title: artist.name, artworkUrl: null }) : undefined,
         })),
     );
-    // The bot's PLAYLIST_LIMIT: a shorter list is the whole thing, minus songs YouTube Music can't play
-    const PAGE_LIMIT = 100;
-    const cut = $derived(!!found && found.tracks.length >= PAGE_LIMIT && total > found.tracks.length);
+    // The bot's PLAYLIST_LIMIT. Pages start after the songs the playlist answer carries.
+    const PAGE = 100;
+    const pager = new Pager({
+        key: () => page.id,
+        ready: () => !!list,
+        load: (i) => music.catalogPlaylistTracks({ guild, id: page.id, offset: (found?.tracks.length ?? 0) + i * PAGE }),
+        items: (next) => next.tracks,
+        total: (next) => next.total,
+        head: () => found?.tracks ?? [],
+        // YouTube Music's count includes unplayable songs, so it's a guess until a page says
+        guess: () => (list ? total : 0),
+    });
     const playUrl = $derived(album ? album.album.playUrl : (list?.playlist.playUrl ?? null));
 </script>
 
@@ -74,11 +85,7 @@
     {:else if !found.tracks.length}
         <p class="px-2 text-sm text-gray-400">This {page.kind} has no songs that can play.</p>
     {:else}
-        <SongList songs={found.tracks} {sender} {cutLock} {queueLock} numbered />
-        {#if cut && playUrl}
-            <p class="px-2 text-sm text-gray-400">
-                Showing the first {found.tracks.length} of {total}. Play and Add all load more of them.
-            </p>
-        {/if}
+        <SongList songs={pager.rows} {sender} {cutLock} {queueLock} numbered loadAt={pager.loadAt} onnear={pager.loadMore} />
+        <LoadMore {pager} skeleton={{ end: ["time", "add"], numbered: true }} />
     {/if}
 </section>

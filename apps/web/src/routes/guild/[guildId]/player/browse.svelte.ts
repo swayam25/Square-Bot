@@ -9,7 +9,6 @@ export type BrowsePage =
     | { kind: "artist"; id: string | null; title: string; artworkUrl: string | null }
     | { kind: "album"; id: string; title: string; artworkUrl: string | null }
     | { kind: "playlist"; id: string; title: string; artworkUrl: string | null }
-    | { kind: "mood"; id: string; title: string; artworkUrl: null }
     | { kind: "saved"; id: "saved"; title: string; artworkUrl: null };
 
 export const artistPage = (artist: CatalogArtist): BrowsePage => ({
@@ -37,8 +36,6 @@ export function playlistLine(list: CatalogPlaylist) {
 }
 
 export const savedPage: BrowsePage = { kind: "saved", id: "saved", title: "Saved songs", artworkUrl: null };
-
-export const moodPage = (mood: string): BrowsePage => ({ kind: "mood", id: mood, title: mood, artworkUrl: null });
 
 export class BrowseNav {
     stack = $state<BrowsePage[]>([]);

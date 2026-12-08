@@ -52,8 +52,8 @@
 
 <header
     class={[
-        "relative isolate flex flex-col gap-4 overflow-clip rounded-3xl bg-white/5 p-4 @md:flex-row @md:items-end @md:p-5",
-        banner && "min-h-64 justify-end",
+        "relative isolate flex flex-col gap-4 overflow-clip rounded-3xl bg-white/5 p-4 @md:flex-row @md:p-5",
+        banner ? "min-h-64 justify-end @md:items-end" : "@md:items-center",
     ]}
 >
     {#if backdrop}

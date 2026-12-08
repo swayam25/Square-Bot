@@ -3,7 +3,6 @@
     import { sortable } from "#lib/attachments/sortable.ts";
     import { visible } from "#lib/attachments/visible.ts";
     import Avatar from "#lib/components/ui/Avatar.svelte";
-    import Button from "#lib/components/ui/Button.svelte";
     import Cover from "#lib/components/ui/Cover.svelte";
     import Drawer from "#lib/components/ui/Drawer.svelte";
     import { sheetItem } from "#lib/components/ui/styles.ts";
@@ -23,9 +22,10 @@
     import MaterialSymbolsPersonRemoveRounded from "~icons/material-symbols/person-remove-rounded";
     import MaterialSymbolsPlayArrowRounded from "~icons/material-symbols/play-arrow-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
+    import LoadMore from "./LoadMore.svelte";
+    import { Pager } from "./pager.svelte.ts";
     import { control, locked, relocate, type Access, type QueueEntry } from "./player.ts";
     import TrackRow from "./TrackRow.svelte";
-    import TrackSkeleton from "./TrackSkeleton.svelte";
 
     let {
         guild,
@@ -88,49 +88,35 @@
     const search = $derived({ ...(needle && { q: needle }), ...(person && { requester: person.id }) });
 
     // The live queue carries the first page, so without a search the pages pick up after it
-    let pageCount = $derived.by(() => {
-        void search;
-        return filtering ? 1 : 0;
+    const pager = new Pager({
+        key: () => search,
+        get initial() {
+            return filtering ? 1 : 0;
+        },
+        load: (i) => music.queuePage({ guild, offset: (filtering ? 0 : tracks.length) + i * PAGE, ...search }),
+        items: (page) => page.entries,
+        total: (page) => (filtering ? page.matched : queue.total),
+        head: () => (filtering ? [] : tracks.map((track, index) => ({ index, track }))),
+        guess: () => (filtering ? 0 : queue.total),
     });
-    const pages = $derived(
-        Array.from({ length: pageCount }, (_, i) => music.queuePage({ guild, offset: (filtering ? 0 : tracks.length) + i * PAGE, ...search })),
-    );
-    // Stops at the first page still loading, so rows never land out of order
-    const landed = $derived.by(() => {
-        const waiting = pages.findIndex((page) => !page.current);
-        return waiting === -1 ? pages.length : waiting;
-    });
-    const loaded = $derived(pages.slice(0, landed).flatMap((page) => page.current!.entries));
 
     // No intro animation: it measured each row's height, a forced layout per row that doubled every page's cost.
     let quiet = false;
     let shownPages = 0;
     $effect.pre(() => {
-        const count = landed;
+        const count = pager.landed;
         untrack(() => {
             quiet = count > shownPages;
             shownPages = count;
         });
     });
-    const failed = $derived(pages.find((page) => !page.current && page.error));
-    const fetching = $derived(!failed && pages.some((page) => !page.current));
-    const matched = $derived(filtering ? (pages[0]?.current?.matched ?? 0) : queue.total);
-
-    function combined(): QueueEntry[] {
-        return filtering ? loaded : [...tracks.map((track, index) => ({ index, track })), ...loaded];
-    }
-    let entries = $derived<QueueEntry[]>(combined());
-    const more = $derived(!fetching && !failed && entries.length < matched);
-    const loadAt = $derived(more ? Math.max(0, entries.length - 20) : -1);
-    function loadMore() {
-        if (more) pageCount += 1;
-    }
+    let entries = $derived<QueueEntry[]>(pager.rows);
 
     // Every push can shift the loaded pages, so they're fetched again while the old rows stay up
     let seen: QueueState | undefined;
     $effect(() => {
         const next = queue;
-        if (seen && seen !== next) untrack(() => pages.forEach((page) => void page.refresh()));
+        if (seen && seen !== next) untrack(() => pager.pages.forEach((page) => void page.refresh()));
         seen = next;
     });
 
@@ -145,7 +131,7 @@
         dropping = true;
         flushSync(() => (entries = next.map((track, index) => ({ index, track }))));
         dropping = false;
-        if (!(await control(music.moveTrack({ guild, index: from, identifier: moved.track.identifier, to })))) entries = combined();
+        if (!(await control(music.moveTrack({ guild, index: from, identifier: moved.track.identifier, to })))) entries = pager.rows;
     }
 
     // The same song can be queued twice, hence which copy it is
@@ -222,7 +208,7 @@
                 data-sortable-index={index}
                 data-key={key}
                 {@attach watch}
-                {@attach i === loadAt && visible(loadMore)}
+                {@attach i === pager.loadAt && visible(pager.loadMore)}
                 class={[
                     "group relative flex items-center gap-2 rounded-2xl p-2 transition-colors [contain-intrinsic-size:auto_4rem] [content-visibility:auto] hover:bg-gray-800 has-focus-visible:bg-gray-800 data-dragging:z-10 data-dragging:bg-gray-700 data-dragging:shadow-xl data-dragging:shadow-black/50 data-dragging:[content-visibility:visible]",
                     pending && "bg-gray-800",
@@ -342,21 +328,17 @@
         {/each}
     </ol>
 {/key}
-{#if more}
-    <!-- Remounts once a page lands, so a jump straight to the end keeps loading -->
-    <div aria-hidden="true" class="h-px" {@attach visible(loadMore)}></div>
-{/if}
-{#if fetching}
-    <TrackSkeleton label="Loading more songs" count={2} end={["time", "menu", "handle"]} />
-{:else if failed}
-    <p class="flex items-center gap-2 px-2 text-sm text-gray-400">
-        Couldn't load {filtering && !shown.length ? "the search" : "more songs"}.
-        <Button variant="ghost" size="xs" onclick={() => failed.refresh()}>Try again</Button>
-    </p>
-{:else if filtering && !shown.length}
-    <p class="px-2 text-sm text-gray-400">No songs in the queue match.</p>
-{:else if !more && !filtering}
-    {@render end?.()}
+<LoadMore
+    {pager}
+    failure={filtering && !shown.length ? "Couldn't load the search." : "Couldn't load more songs."}
+    skeleton={{ end: ["time", "menu", "handle"] }}
+/>
+{#if !pager.fetching && !pager.failed}
+    {#if filtering && !shown.length}
+        <p class="px-2 text-sm text-gray-400">No songs in the queue match.</p>
+    {:else if !pager.more && !filtering}
+        {@render end?.()}
+    {/if}
 {/if}
 
 {#snippet option(Icon: Component, text: string, reason: string | null, onclick: () => void, danger = false)}

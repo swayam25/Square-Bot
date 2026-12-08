@@ -384,7 +384,12 @@ class CatalogPlaylistPage(Schema):
     playlist: CatalogPlaylist
     description: str | None
     duration: str | None
-    tracks: list[CatalogSong]  # The first 100, while `play_url` queues them all
+    tracks: list[CatalogSong]  # The first 100, the rest come in pages from `/tracks`
+
+
+class CatalogSongPage(Schema):
+    tracks: list[CatalogSong]
+    total: int
 
 
 class CatalogChartArtist(CatalogArtist):
@@ -397,20 +402,10 @@ class CatalogCharts(Schema):
     regions: list[str]  # ISO country codes, and ZZ for the whole world
     top: CatalogPlaylist | None
     top_songs: list[CatalogSong]  # The start of `top`
+    trending: CatalogPlaylist | None
+    trending_songs: list[CatalogSong]
     playlists: list[CatalogPlaylist]
     artists: list[CatalogChartArtist]
-
-
-class CatalogMoodGroup(Schema):
-    title: str
-    moods: list[str]
-
-
-class CatalogExplore(Schema):
-    new_releases: list[CatalogAlbum]
-    trending: list[CatalogSong]
-    trending_play_url: str | None
-    moods: list[CatalogMoodGroup]
 
 
 class ServerSong(Track):
@@ -1734,12 +1729,18 @@ def catalog_playlist_out(page: catalog.PlaylistPage) -> CatalogPlaylistPage:
     )
 
 
+def catalog_song_page_out(page: catalog.SongPage) -> CatalogSongPage:
+    return CatalogSongPage(tracks=[_catalog_song(song) for song in page.tracks], total=page.total)
+
+
 def catalog_charts_out(charts: catalog.Charts) -> CatalogCharts:
     return CatalogCharts(
         region=charts.region,
         regions=charts.regions,
         top=_catalog_playlist(charts.top) if charts.top else None,
         top_songs=[_catalog_song(song) for song in charts.top_songs],
+        trending=_catalog_playlist(charts.trending) if charts.trending else None,
+        trending_songs=[_catalog_song(song) for song in charts.trending_songs],
         playlists=[_catalog_playlist(playlist) for playlist in charts.playlists],
         artists=[
             CatalogChartArtist(
@@ -1753,19 +1754,6 @@ def catalog_charts_out(charts: catalog.Charts) -> CatalogCharts:
             for entry in charts.artists
         ],
     )
-
-
-def catalog_explore_out(page: catalog.Explore) -> CatalogExplore:
-    return CatalogExplore(
-        new_releases=[_catalog_album(album) for album in page.new_releases],
-        trending=[_catalog_song(song) for song in page.trending],
-        trending_play_url=catalog.list_url(page.trending_playlist_id) if page.trending_playlist_id else None,
-        moods=[CatalogMoodGroup(title=group.title, moods=group.moods) for group in page.moods],
-    )
-
-
-def catalog_playlists_out(playlists: list[catalog.PlaylistCard]) -> list[CatalogPlaylist]:
-    return [_catalog_playlist(playlist) for playlist in playlists]
 
 
 def server_song_out(row: SongPlayTable) -> ServerSong:

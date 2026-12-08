@@ -264,26 +264,10 @@ export type CatalogCharts = {
     regions: Array<string>;
     top: CatalogPlaylist | null;
     topSongs: Array<CatalogSong>;
+    trending: CatalogPlaylist | null;
+    trendingSongs: Array<CatalogSong>;
     playlists: Array<CatalogPlaylist>;
     artists: Array<CatalogChartArtist>;
-};
-
-/**
- * CatalogExplore
- */
-export type CatalogExplore = {
-    newReleases: Array<CatalogAlbum>;
-    trending: Array<CatalogSong>;
-    trendingPlayUrl: string | null;
-    moods: Array<CatalogMoodGroup>;
-};
-
-/**
- * CatalogMoodGroup
- */
-export type CatalogMoodGroup = {
-    title: string;
-    moods: Array<string>;
 };
 
 /**
@@ -346,6 +330,14 @@ export type CatalogSong = {
     album: CatalogRef | null;
     explicit: boolean;
     video: boolean;
+};
+
+/**
+ * CatalogSongPage
+ */
+export type CatalogSongPage = {
+    tracks: Array<CatalogSong>;
+    total: number;
 };
 
 /**
@@ -6451,7 +6443,7 @@ export type CatalogPlaylistResponses = {
 
 export type CatalogPlaylistResponse = CatalogPlaylistResponses[keyof CatalogPlaylistResponses];
 
-export type CatalogExploreData = {
+export type CatalogPlaylistTracksData = {
     body?: never;
     headers: {
         /**
@@ -6464,12 +6456,22 @@ export type CatalogExploreData = {
          * A Discord ID
          */
         guild_id: string;
+        /**
+         * A YouTube Music ID
+         */
+        playlist_id: string;
     };
-    query?: never;
-    url: "/guilds/{guild_id}/music/catalog/explore";
+    query?: {
+        /**
+         * How many playable tracks to skip
+         */
+        offset?: number;
+        limit?: number;
+    };
+    url: "/guilds/{guild_id}/music/catalog/playlists/{playlist_id}/tracks";
 };
 
-export type CatalogExploreErrors = {
+export type CatalogPlaylistTracksErrors = {
     /**
      * Validation Exception
      */
@@ -6485,16 +6487,16 @@ export type CatalogExploreErrors = {
     };
 };
 
-export type CatalogExploreError = CatalogExploreErrors[keyof CatalogExploreErrors];
+export type CatalogPlaylistTracksError = CatalogPlaylistTracksErrors[keyof CatalogPlaylistTracksErrors];
 
-export type CatalogExploreResponses = {
+export type CatalogPlaylistTracksResponses = {
     /**
      * Request fulfilled, document follows
      */
-    200: CatalogExplore;
+    200: CatalogSongPage;
 };
 
-export type CatalogExploreResponse = CatalogExploreResponses[keyof CatalogExploreResponses];
+export type CatalogPlaylistTracksResponse = CatalogPlaylistTracksResponses[keyof CatalogPlaylistTracksResponses];
 
 export type CatalogChartsData = {
     body?: never;
@@ -6545,56 +6547,6 @@ export type CatalogChartsResponses = {
 };
 
 export type CatalogChartsResponse = CatalogChartsResponses[keyof CatalogChartsResponses];
-
-export type CatalogFeaturedData = {
-    body?: never;
-    headers: {
-        /**
-         * The signed-in Discord user the dashboard is acting for
-         */
-        "x-actor-id": string;
-    };
-    path: {
-        /**
-         * A Discord ID
-         */
-        guild_id: string;
-    };
-    query: {
-        /**
-         * A mood or genre from explore
-         */
-        mood: string;
-    };
-    url: "/guilds/{guild_id}/music/catalog/featured";
-};
-
-export type CatalogFeaturedErrors = {
-    /**
-     * Validation Exception
-     */
-    400: {
-        status_code: number;
-        detail: string;
-        extra?:
-            | null
-            | {
-                  [key: string]: unknown;
-              }
-            | Array<unknown>;
-    };
-};
-
-export type CatalogFeaturedError = CatalogFeaturedErrors[keyof CatalogFeaturedErrors];
-
-export type CatalogFeaturedResponses = {
-    /**
-     * Request fulfilled, document follows
-     */
-    200: Array<CatalogPlaylist>;
-};
-
-export type CatalogFeaturedResponse = CatalogFeaturedResponses[keyof CatalogFeaturedResponses];
 
 export type ServerSongsData = {
     body?: never;
