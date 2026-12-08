@@ -8,9 +8,13 @@
     import type { Component } from "svelte";
     import { cubicOut } from "svelte/easing";
     import { fly } from "svelte/transition";
+    import MaterialSymbolsExploreRounded from "~icons/material-symbols/explore-rounded";
     import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
     import MaterialSymbolsLyricsRounded from "~icons/material-symbols/lyrics-rounded";
     import MaterialSymbolsQueueMusicRounded from "~icons/material-symbols/queue-music-rounded";
+    import Browse from "./Browse.svelte";
+    import type { BrowseNav } from "./browse.svelte.ts";
+    import HeadingSkeleton from "./HeadingSkeleton.svelte";
     import History from "./History.svelte";
     import Lyrics from "./Lyrics.svelte";
     import { cutInLock, locked, type Access, type Tab } from "./player.ts";
@@ -27,6 +31,7 @@
         lyricsOff,
         access,
         tab = $bindable(),
+        nav,
         sheet = false,
     }: {
         guild: string;
@@ -37,14 +42,14 @@
         lyricsOff: string | false;
         access: Access;
         tab: Tab;
+        nav: BrowseNav;
         sheet?: boolean;
     } = $props();
 
-    let queueList = $state<HTMLElement | null>(null);
     let historyList = $state<HTMLElement | null>(null);
     const track = $derived(player.track);
     const contain = $derived(sheet ? "overscroll-contain" : "lg:overscroll-contain");
-    const ORDER: Tab[] = ["lyrics", "queue", "history"];
+    const ORDER: Tab[] = ["lyrics", "queue", "browse", "history"];
     let direction = $state(1);
     function choose(next: Tab) {
         direction = ORDER.indexOf(next) >= ORDER.indexOf(tab) ? 1 : -1;
@@ -54,6 +59,7 @@
     const tabs = $derived<{ value: Tab; label: string; icon: Component; count?: number; disabled: string | false }[]>([
         { value: "lyrics", label: "Lyrics", icon: MaterialSymbolsLyricsRounded, disabled: tab === "lyrics" ? false : lyricsOff },
         { value: "queue", label: "Up next", icon: MaterialSymbolsQueueMusicRounded, count: queue?.total, disabled: false },
+        { value: "browse", label: "Browse", icon: MaterialSymbolsExploreRounded, disabled: false },
         { value: "history", label: "History", icon: MaterialSymbolsHistoryRounded, disabled: false },
     ]);
 </script>
@@ -61,19 +67,16 @@
 {#snippet body(value: Tab)}
     <div class="flex min-h-0 flex-1 flex-col" in:fly={{ x: 24 * direction, duration: sheet ? 0 : 300, easing: cubicOut }}>
         {#if value === "queue"}
-            <div class="relative min-h-0 flex-1">
-                <div bind:this={queueList} class={["size-full overflow-y-auto px-2 pt-1 pb-6 md:px-4", contain]}>
-                    {#if queue}<Queue
-                            {guild}
-                            {queue}
-                            {access}
-                            {track}
-                            autoplay={player.autoplay}
-                            cutLock={cutInLock(player, access)}
-                        />{:else}<TrackSkeleton label="Loading the queue" />{/if}
+            {#if queue}
+                <Queue {guild} {queue} {access} {contain} autoplay={player.autoplay} cutLock={cutInLock(player, access)} />
+            {:else}
+                <div class="flex flex-col gap-1 px-2 pt-1 md:px-4">
+                    <HeadingSkeleton width="w-16" />
+                    <TrackSkeleton label="Loading the queue" end={["time", "menu", "handle"]} />
                 </div>
-                <OverlayScrollbar viewport={queueList} inset={16} />
-            </div>
+            {/if}
+        {:else if value === "browse"}
+            <Browse {guild} {track} {access} {contain} {nav} cutLock={cutInLock(player, access)} />
         {:else if value === "history"}
             <div class="relative min-h-0 flex-1">
                 <div bind:this={historyList} class={["size-full overflow-y-auto px-2 pt-1 pb-6 md:px-4", contain]}>
@@ -89,7 +92,11 @@
                         <Lyrics {guild} {track} {position} playing={!player.paused && online} lock={locked(access)} {contain} />
                     {/key}
                 {:else}
-                    <EmptyState icon={MaterialSymbolsLyricsRounded} title="No lyrics" text={lyricsOff || "Lyrics show up while a song plays"} />
+                    <EmptyState
+                        icon={MaterialSymbolsLyricsRounded}
+                        title={lyricsOff ? "No lyrics" : "No lyrics yet"}
+                        text={lyricsOff || "Play a song and its lyrics show up here, in time with the music"}
+                    />
                 {/if}
             </div>
             {#if !sheet}<UpNext {queue} class="mx-4 mb-4" onclick={() => choose("queue")} />{/if}
@@ -98,7 +105,7 @@
 {/snippet}
 
 {#if sheet}
-    <section aria-label={{ queue: "Up next", history: "History", lyrics: "Lyrics" }[tab]} class="flex min-h-0 flex-1 flex-col">
+    <section aria-label={{ queue: "Up next", browse: "Browse", history: "History", lyrics: "Lyrics" }[tab]} class="flex min-h-0 flex-1 flex-col">
         {@render body(tab)}
     </section>
 {:else}

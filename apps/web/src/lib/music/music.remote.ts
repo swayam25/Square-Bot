@@ -1,3 +1,4 @@
+import { SEARCH_KINDS } from "#lib/music/catalog.ts";
 import { actor, bot, read, refused } from "#lib/server/bot.ts";
 import { watch, watchStatus } from "#lib/server/live.ts";
 import { command, query } from "$app/server";
@@ -11,6 +12,20 @@ const forGuild = z.object({ guild: guildId });
 export const livePlayer = query.live(guildId, (guild) => watch(guild, actor(), "player"));
 
 export const liveQueue = query.live(guildId, (guild) => watch(guild, actor(), "queue"));
+
+export const queuePage = query(
+    forGuild.extend({
+        offset: z.number().int().min(0),
+        limit: z.number().int().min(1).max(100).optional(),
+        q: z.string().min(1).max(200).optional(),
+        requester: guildId.optional(),
+    }),
+    ({ guild, ...query }) => read(sdk.musicQueuePage({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query })),
+);
+
+export const queueRequesters = query(forGuild.extend({ q: z.string().min(1).max(100).optional() }), ({ guild, ...query }) =>
+    read(sdk.musicQueueRequesters({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query })),
+);
 
 export const liveHistory = query.live(guildId, (guild) => watch(guild, actor(), "history"));
 
@@ -49,6 +64,54 @@ export const musicSuggestions = query(forGuild.extend({ track: z.string().min(1)
     read(sdk.musicSuggestions({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
 );
 
+const catalogId = z.string().regex(/^[\w-]{8,64}$/);
+
+export const catalogSearch = query(
+    forGuild.extend({ q: z.string().trim().min(1).max(200), type: z.enum(SEARCH_KINDS).optional() }),
+    ({ guild, ...query }) => read(sdk.catalogSearch({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query })),
+);
+
+export const catalogArtist = query(forGuild.extend({ id: catalogId }), ({ guild, id }) =>
+    read(sdk.catalogArtist({ client: bot, path: { guild_id: guild, artist_id: id }, headers: { "x-actor-id": actor() } })),
+);
+
+export const catalogAlbum = query(forGuild.extend({ id: catalogId }), ({ guild, id }) =>
+    read(sdk.catalogAlbum({ client: bot, path: { guild_id: guild, album_id: id }, headers: { "x-actor-id": actor() } })),
+);
+
+export const catalogPlaylist = query(forGuild.extend({ id: catalogId }), ({ guild, id }) =>
+    read(sdk.catalogPlaylist({ client: bot, path: { guild_id: guild, playlist_id: id }, headers: { "x-actor-id": actor() } })),
+);
+
+export const catalogExplore = query(guildId, (guild) =>
+    read(sdk.catalogExplore({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
+);
+
+export const catalogCharts = query(forGuild.extend({ region: z.string().regex(/^[A-Z]{2}$/) }), ({ guild, region }) =>
+    read(sdk.catalogCharts({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query: { region } })),
+);
+
+export const catalogFeatured = query(forGuild.extend({ mood: z.string().trim().min(1).max(100) }), ({ guild, mood }) =>
+    read(sdk.catalogFeatured({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query: { mood } })),
+);
+
+// `track` only keys the cache, so a new song reads the counts again
+export const serverSongs = query(forGuild.extend({ track: z.string() }), ({ guild }) =>
+    read(sdk.serverSongs({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
+);
+
+// Keyed by the playing song too, so the player stopping reads it again
+export const savedQueue = query(forGuild.extend({ track: z.string() }), ({ guild }) =>
+    read(sdk.savedQueue({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
+);
+
+// Keyed by when the songs were saved too, so a newer save never reuses an older one's pages
+export const savedQueueTracks = query(
+    forGuild.extend({ offset: z.number().int().min(0).max(100), limit: z.number().int().min(1).max(50), savedAt: z.number().int() }),
+    ({ guild, offset, limit }) =>
+        read(sdk.savedQueueTracks({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() }, query: { offset, limit } })),
+);
+
 export const voiceStats = query(guildId, (guild) =>
     read(sdk.voiceStats({ client: bot, path: { guild_id: guild }, headers: { "x-actor-id": actor() } })),
 );
@@ -78,4 +141,6 @@ export const clearQueue = control(forGuild, (_, base) => sdk.clearQueue(base));
 export const reverseQueue = control(forGuild, (_, base) => sdk.reverseQueue(base));
 export const sortQueue = control(forGuild, (_, base) => sdk.sortQueue(base));
 export const dedupeQueue = control(forGuild, (_, base) => sdk.dedupeQueue(base));
+export const resumeSavedQueue = control(forGuild, (_, base) => sdk.resumeSavedQueue(base));
+export const clearSavedQueue = control(forGuild, (_, base) => sdk.clearSavedQueue(base));
 export const removeRequesterTracks = control(schema.zRequester.extend(forGuild.shape), (body, base) => sdk.removeRequesterTracks({ ...base, body }));

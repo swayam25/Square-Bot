@@ -12,11 +12,13 @@
     import { FrameClock } from "#lib/reactive/frame-clock.svelte.ts";
     import { toast } from "#lib/toast.svelte.ts";
     import MaterialSymbolsArrowBackRounded from "~icons/material-symbols/arrow-back-rounded";
+    import MaterialSymbolsExploreRounded from "~icons/material-symbols/explore-rounded";
     import MaterialSymbolsLyricsRounded from "~icons/material-symbols/lyrics-rounded";
     import MaterialSymbolsQueueMusicRounded from "~icons/material-symbols/queue-music-rounded";
     import MaterialSymbolsSearchRounded from "~icons/material-symbols/search-rounded";
     import type { PageProps } from "./$types";
     import ArtPanel from "./ArtPanel.svelte";
+    import { BrowseNav, type BrowsePage } from "./browse.svelte.ts";
     import ControlsBar from "./ControlsBar.svelte";
     import Equalizer from "./Equalizer.svelte";
     import { trackLyrics } from "./lyrics.remote.ts";
@@ -112,16 +114,30 @@
         if (picked?.guild === guild || !player || !queue) return;
         if (player.track && lyricsQuery && !lyricsQuery.ready && !lyricsQuery.error && waitingForLyrics) return;
         const hasLyrics = lyricsQuery?.ready && !lyricsOff;
-        picked = { guild, tab: player.track && hasLyrics ? "lyrics" : "queue" };
+        picked = { guild, tab: player.track && hasLyrics ? "lyrics" : "browse" };
     });
-    const tab = $derived(picked?.guild === guild ? picked.tab : "queue");
+    const tab = $derived(picked?.guild === guild ? picked.tab : "browse");
     const setTab = (next: Tab) => (picked = { guild, tab: next });
     let sheet = $state(false);
     let searching = $state(false);
-    const TAB_TITLES: Record<Tab, string> = { queue: "Up next", history: "History", lyrics: "Lyrics" };
+    const TAB_TITLES: Record<Tab, string> = { queue: "Up next", browse: "Browse", history: "History", lyrics: "Lyrics" };
     function openSheet(next: Tab) {
         setTab(next);
         sheet = true;
+    }
+
+    const browse = new BrowseNav();
+    $effect(() => {
+        void guild;
+        browse.home();
+    });
+    // A deliberate click on an artist, album or playlist, so this is the one place the tab changes for the member
+    function openPage(page: BrowsePage) {
+        browse.open(page);
+        if (mobile.current) {
+            searching = false;
+            openSheet("browse");
+        } else setTab("browse");
     }
 
     const hasTrack = $derived(!!track);
@@ -183,7 +199,7 @@
     </Tooltip>
 {/snippet}
 
-<div class="flex h-dvh overflow-hidden bg-gray-950">
+<div class="relative flex h-dvh overflow-hidden bg-gray-950">
     <div class="relative isolate flex min-h-0 min-w-0 flex-1 animate-shell-in flex-col overflow-clip bg-gray-950">
         {#if track?.artworkUrl}
             <img
@@ -206,8 +222,9 @@
                 {#if player.vote}<SkipVote {guild} {player} vote={player.vote} {access} />{/if}
                 <ControlsBar {guild} {player} {position} {access} queued={queue?.total ?? 0} bind:seeking onseek={seek} compact onzen={openZen} />
                 <UpNext {queue} onclick={() => openSheet("queue")} />
-                <nav aria-label="Player" class="grid shrink-0 grid-cols-5 gap-1 rounded-3xl bg-gray-900/80 p-1 backdrop-blur-xl">
+                <nav aria-label="Player" class="grid shrink-0 grid-cols-6 gap-1 rounded-3xl bg-gray-900/80 p-1 backdrop-blur-xl">
                     {@render dockButton("Search", MaterialSymbolsSearchRounded, () => (searching = true))}
+                    {@render dockButton("Browse", MaterialSymbolsExploreRounded, () => openSheet("browse"))}
                     {@render dockButton("Lyrics", MaterialSymbolsLyricsRounded, () => openSheet("lyrics"), lyricsOff)}
                     {@render dockButton("Up next", MaterialSymbolsQueueMusicRounded, () => openSheet("queue"), false, queue?.total)}
                     <Equalizer {guild} {player} lock={idle} dock />
@@ -223,17 +240,17 @@
                 </nav>
             </main>
             <Drawer bind:open={sheet} title={TAB_TITLES[tab]} plain class="h-[calc(100dvh-4rem)]">
-                <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} sheet />
+                <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} nav={browse} sheet />
             </Drawer>
             <Drawer bind:open={searching} title="Search" plain class="h-[calc(100dvh-4rem)]">
-                <SearchPanel {guild} lock={access.queueLock} {playLock} sheet />
+                <SearchPanel {guild} lock={access.queueLock} {playLock} onopen={openPage} sheet />
             </Drawer>
         {:else if player}
             <header
                 class="relative z-30 flex h-18 shrink-0 items-center gap-4 px-6 pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,44rem)_minmax(0,1fr)]"
             >
                 <div class="flex min-w-0 items-center gap-4">{@render home()}</div>
-                <SearchPanel {guild} lock={access.queueLock} {playLock} class="min-w-0 flex-1" />
+                <SearchPanel {guild} lock={access.queueLock} {playLock} onopen={openPage} class="min-w-0 flex-1" />
                 <div class="flex min-w-0 items-center justify-end gap-2">
                     <ServerPill {guild} name={server.name} iconUrl={server.iconUrl} {player} {online} />
                     {#if track}<Stop {guild} {lock} />{/if}
@@ -248,7 +265,7 @@
                     <ControlsBar {guild} {player} {position} {access} queued={queue?.total ?? 0} bind:seeking onseek={seek} onzen={openZen} />
                     {#if player.vote}<SkipVote {guild} {player} vote={player.vote} {access} />{/if}
                 </div>
-                <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} />
+                <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} nav={browse} />
             </main>
         {:else if playerQuery.error}
             <main class="flex size-full p-2">
@@ -271,8 +288,9 @@
             </main>
         {/if}
         <OverlayScrollbar viewport={scroller} inset={24} />
-        <Island docked={!mobile.current} />
     </div>
+    <!-- Outside the isolated frame, whose stacking context would keep it under dialogs -->
+    <Island docked={!mobile.current} />
 </div>
 
 {#if player?.track}
