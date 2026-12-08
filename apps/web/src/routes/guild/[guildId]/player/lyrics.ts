@@ -89,8 +89,7 @@ export function sungLines(lyrics: Lyrics, durationMs: number): SungLine[] {
     return lines;
 }
 
-// Voices overlap: a line runs until it ends and the next has started, so one still being sung stays current
-// beside the line that came in over it. A line that ended early holds only while nothing else is sung.
+// Voices overlap: a line stays current until it ends and the next has started. One that ended early holds only while nothing else is sung.
 export function linesAt(lines: readonly SungLine[], t: number, lead = 0) {
     const current: number[] = [];
     for (let i = 0; i < lines.length; i++) {
@@ -105,8 +104,7 @@ export function linesAt(lines: readonly SungLine[], t: number, lead = 0) {
 export type Glyph = { text: string; start: number; end: number };
 export type WordGlyphs = { text: string; tail: string; start: number; end: number; letters: Glyph[] | null };
 
-// Scripts whose letters stand alone. Joining scripts (Arabic, Devanagari...) would lose their shaping split apart,
-// and RTL ones their order, so those light up word by word instead.
+// Scripts whose letters stand alone. Joining (Arabic, Devanagari) and RTL scripts would break apart, so they light up per word.
 const SPLITTABLE =
     /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Georgian}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Common}\p{Script=Inherited}]+$/u;
 const graphemes = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;

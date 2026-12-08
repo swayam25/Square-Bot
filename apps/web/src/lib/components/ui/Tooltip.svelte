@@ -16,8 +16,7 @@
     }: {
         content: string | Snippet | null | undefined;
         placement?: "top" | "bottom" | "left" | "right";
-        // For plain text in long lists, like a transcript's timestamps: the tooltip is built on first hover, since
-        // thousands of them cost seconds to mount. That redraws the content, so never use it around a control
+        // Lazy: built on first hover, for thousands of plain-text tooltips like transcript timestamps. It redraws the content, so never wrap a control.
         lazy?: boolean;
         arrow?: boolean;
         class?: ClassValue;

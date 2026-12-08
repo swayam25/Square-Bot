@@ -42,7 +42,6 @@
         channels: Channel[];
         roles: Role[];
         perms: SquarePermissions;
-        // Channels other boards use
         taken: string[];
         problems: Problems;
     } = $props();

@@ -1,8 +1,8 @@
 """
-Square's server logs.
+Server logs.
 
-Listeners and features describe what happened as an `Entry` and call `emit`. The sender filters it with the server's
-settings, queues it per log channel and posts a few cards per message through a webhook.
+Features describe what happened as an `Entry` and call `emit`. The sender filters by settings, queues per channel and
+posts batched cards through a webhook.
 """
 
 from square.logs.acting import acted_for, acting

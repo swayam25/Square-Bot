@@ -4,7 +4,6 @@
 
     let { spoiler = false, class: className, children }: { spoiler?: boolean; class?: ClassValue; children: Snippet } = $props();
 
-    // Covers again whenever `spoiler` turns back on
     let shown = $derived(!spoiler);
 </script>
 

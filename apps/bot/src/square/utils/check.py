@@ -34,10 +34,9 @@ def is_owner():
 
 async def bot_in_server(ctx: discord.ApplicationContext) -> bool:
     """
-    For `ANYWHERE` commands that need the bot in the server. Add it with `@commands.check(check.bot_in_server)`.
+    For `ANYWHERE` commands that need the bot in the server: `@commands.check(check.bot_in_server)`.
 
-    A user install also runs in servers the bot isn't in, where `ctx.guild` is a bare stand-in without channels, roles
-    or members.
+    User installs run where `ctx.guild` is a bare stand-in.
     """
     if ctx.guild is None:
         raise commands.NoPrivateMessage()

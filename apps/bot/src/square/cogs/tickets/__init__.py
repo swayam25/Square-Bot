@@ -78,15 +78,9 @@ class Tickets(
         work: Callable[[], Awaitable[object]],
     ) -> None:
         """
-        Runs a slow press with its button loading, and puts the message back if the work fails.
+        Runs a slow press with its button loading, and puts the message back with `pressed` if `work` fails.
 
         These views aren't kept between presses and staff share the card, so the guard is per channel.
-
-        Args:
-            interaction (:class:`Interaction`): The press.
-            pressed (Callable): Draws the pressed message as it was.
-            label (str): The button's status text.
-            work (Callable): The action. It leaves the message in its final state.
         """
         with actions.busy.hold(interaction.channel_id or 0) as free:
             if not free:
@@ -274,11 +268,7 @@ class Tickets(
         """
         The ticket this command runs in, checking who may use it. Replies and returns None when refused.
 
-        Args:
-            ctx (:class:`ApplicationContext`): The command.
-            staff (bool): Only staff may use it. Otherwise the opener can too.
-            closed (str | None): Refuses an open ticket with this message.
-            still_open (str | None): Refuses a closed ticket with this message.
+        `closed` and `still_open` are the refusals for a ticket in the wrong state.
         """
         guild, member, channel = ctx.guild, ctx.author, ctx.channel
         ticket = await fetch_ticket(channel.id) if isinstance(channel, discord.TextChannel) else None

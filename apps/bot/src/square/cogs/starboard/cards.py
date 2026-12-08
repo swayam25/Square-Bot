@@ -237,10 +237,10 @@ def usable_emojis(
     client: discord.Client, channel: discord.abc.GuildChannel | discord.Thread, *, webhook: bool
 ) -> Callable[[int], bool]:
     """
-    Whether a custom emoji shows in a message the bot sends here. Discord turns the rest into plain `:name:` text.
+    Whether a custom emoji shows in a bot message here, instead of plain `:name:`.
 
-    Only emojis the bot can see work: its own, and ones from servers it's in. Those from other servers also need
-    Use External Emojis, which webhooks and interaction replies take from @everyone.
+    - Only emojis the bot can see: its own and its servers'.
+    - Other servers' also need Use External Emojis, which webhooks and interaction replies take from @everyone.
     """
     guild = channel.guild
     external = channel.permissions_for(guild.default_role if webhook else guild.me).use_external_emojis

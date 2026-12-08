@@ -63,16 +63,10 @@ async def show_loading(
     view: BaseDesignerView, interaction: Interaction, label: str | None = None, *, custom_id: str | None = None
 ) -> bool:
     """
-    Disables the view and turns the pressed button into a loading one, until the view is next redrawn.
+    Disables the view and shows the pressed button loading until the next redraw.
 
-    Args:
-        view (:class:`discord.ui.DesignerView`): The view on the pressed message.
-        interaction (:class:`Interaction`): The press, answered by this edit.
-        label (str | None): The button's status text. Icon-only buttons leave it out.
-        custom_id (str | None): The pressed button, when `interaction` can't say, e.g. a modal submit.
-
-    Returns:
-        bool: False when the press landed while the view was already loading. It's answered, so just stop.
+    - `custom_id` names the button when `interaction` can't, e.g. a modal submit.
+    - False when the view was already loading: the press is answered, so stop.
     """
     pressed = view.get_item(custom_id or (interaction.data or {}).get("custom_id"))
     if pressed and pressed.disabled:

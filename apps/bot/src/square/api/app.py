@@ -25,14 +25,7 @@ LOGO = Path("assets/square.svg")
 
 
 def create_app(client: Client | None, *, secret: str, docs: bool) -> Litestar:
-    """
-    The API app. Every route needs the shared secret.
-
-    Args:
-        client (:class:`Client` | None): The running bot. `None` only builds the app, e.g. to export its schema.
-        secret (str): The `[api] secret` the dashboard server sends.
-        docs (bool): Serve the OpenAPI docs at `/docs`. Off in production.
-    """
+    """The API app, every route behind the shared secret. `client` None only builds it, e.g. to export the schema."""
     if client is not None:
         client.add_listener(live.on_music_update, "on_music_update")
     api = Router(

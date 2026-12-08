@@ -43,7 +43,7 @@
         if (count === 3) return index === 0 ? "row-span-2" : "aspect-square";
         const leftover = count % 3;
         if (index >= leftover) return "col-span-2 aspect-square";
-        return leftover === 1 ? "col-span-6 aspect-[13/6]" : "col-span-3 aspect-square";
+        return leftover === 1 ? "col-span-6 aspect-13/6" : "col-span-3 aspect-square";
     }
 </script>
 

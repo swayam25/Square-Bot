@@ -102,8 +102,7 @@ def _dedupe_key(data: Snapshot) -> bytes:
     """
     The snapshot minus the clock.
 
-    The card re-renders every few seconds just to move its progress bar, and a playing track's position only matters
-    when it jumps (a seek), so playback time is compared as when the track started.
+    The card re-renders every few seconds, so position is compared as the track's start time, which only a seek changes.
     """
     if isinstance(data, PlayerState):
         started = (data.position_at - data.position_ms) // 1000 if data.track and not data.paused else data.position_ms

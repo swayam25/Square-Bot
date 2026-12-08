@@ -29,7 +29,6 @@ export async function streamFile(request: Request, fetch: Fetch): Promise<Respon
     const timer = setTimeout(() => answered.abort(new DOMException("Square took too long to answer", "TimeoutError")), ANSWER_WITHIN);
     const result = await fetch({
         headers: range ? { range } : {},
-        // Aborts the bot's stream when the viewer disconnects
         signal: AbortSignal.any([request.signal, answered.signal]),
     }).finally(() => clearTimeout(timer));
 
@@ -48,7 +47,7 @@ export async function streamFile(request: Request, fetch: Fetch): Promise<Respon
         "content-type": inline ? type : "application/octet-stream",
         "content-disposition": inline ? disposition || "inline" : disposition.startsWith("attachment") ? disposition : "attachment",
         "x-content-type-options": "nosniff",
-        // The browser's own viewer loads the file under this policy, in CORS mode. `sandbox` would make the page's origin opaque and the browser would drop its own video, so scripts are blocked by `default-src` instead
+        // The browser's viewer loads the file under this policy in CORS mode. `sandbox` would make the origin opaque and drop the video, so `default-src` blocks scripts.
         "content-security-policy": "default-src 'none'; img-src 'self'; media-src 'self'",
         "cache-control": "private, max-age=86400, immutable",
     });

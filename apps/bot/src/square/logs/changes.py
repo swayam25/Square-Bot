@@ -131,10 +131,11 @@ def rows(
     changes: list[dict[str, Any]] | None, *, created: bool = False, deleted: bool = False, skip: frozenset = frozenset()
 ) -> list[Row]:
     """
-    One row per change a person would care about.
+    One row per change worth showing.
 
-    Updates read "old → new". A created thing shows only its new values and a deleted one only its old values, so
-    a deleted channel still shows the name it had. Those leave out empty and default values like "Slowmode: Off".
+    - Updates read "old → new".
+    - Created things show new values, deleted ones old values, so a deleted channel keeps its name.
+    - Empty and default values like "Slowmode: Off" are left out.
     """
     found: list[Row] = []
     for change in changes or []:

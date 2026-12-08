@@ -130,10 +130,10 @@ class AutoMod(Cog):
 
     async def _removed_by_someone(self, message: discord.Message) -> bool:
         """
-        Whether a moderator, another bot or Square deleted it rather than the author.
+        Whether a moderator, bot or Square deleted it, not the author.
 
-        Discord only logs deletes done by someone other than the author. It folds repeat deletes of one member's
-        messages into an older entry and raises its count, so counts are remembered between checks.
+        - Discord only logs deletes by someone else.
+        - Repeat deletes fold into an older entry's count, so counts are remembered between checks.
         """
         if message.id in self._removed:
             return True

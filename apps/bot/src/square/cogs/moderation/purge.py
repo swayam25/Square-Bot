@@ -25,22 +25,11 @@ async def purge_messages(
     reason: str | None = None,
 ) -> tuple[int, int]:
     """
-    Bulk-deletes matching messages 100 at a time, fetching the next page while the previous one is deleted.
+    Bulk-deletes matches 100 at a time, prefetching the next page. Returns (deleted, skipped as older than 14 days).
 
-    Unlike py-cord's `purge`, there is no fixed one-second sleep between chunks (the HTTP client already waits on
-    real rate limits), and messages too old for bulk delete are skipped instead of deleted one request at a time.
-
-    Args:
-        channel: The channel to purge.
-        limit (int | None): How many messages to look through, newest first unless `after` is given.
-        check: Only messages it returns True for are deleted.
-        before: Only look at messages before this one.
-        after: Only look at messages after this one.
-        oldest_first (bool | None): Read order, py-cord's default (oldest first when `after` is given) when None.
-        reason (str | None): Shown in the audit log.
-
-    Returns:
-        tuple[int, int]: Messages deleted, and matching messages skipped for being older than 14 days.
+    Unlike py-cord's `purge`:
+    - no fixed sleep between chunks, the HTTP client handles rate limits
+    - too-old messages are skipped, not deleted one by one
     """
     cutoff = discord.utils.time_snowflake(discord.utils.utcnow() - BULK_DELETE_MAX_AGE)
     deletes: list[asyncio.Task[None]] = []

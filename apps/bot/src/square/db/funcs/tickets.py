@@ -52,12 +52,7 @@ async def create_ticket(guild_id: int, channel_id: int, opener_id: int, reason: 
 
 
 async def reserve_ticket_number(guild_id: int) -> int:
-    """
-    Hands out the guild's next ticket number. The row lock means two tickets opened at once can't share a number.
-
-    Args:
-        guild_id (int): The guild ID to perform action on.
-    """
+    """Hands out the guild's next ticket number. The row lock means two tickets opened at once can't share a number."""
     await fetch_guild_settings(guild_id)
     async with in_transaction() as conn:
         guild = await GuildTable.filter(guild_id=guild_id).select_for_update().using_db(conn).get()

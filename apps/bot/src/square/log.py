@@ -42,8 +42,8 @@ class _ConsoleHandler(RichHandler):
 
 
 class _LocalQueueHandler(QueueHandler):
-    # The stock handler pre-formats records and drops `exc_info`, which would cost Rich its tracebacks.
-    # Records never leave this process, so they can be handed over untouched.
+    # The stock handler pre-formats and drops `exc_info`, losing Rich's tracebacks. Records stay in-process, so pass
+    # them untouched.
     def prepare(self, record: logging.LogRecord) -> logging.LogRecord:
         return record
 

@@ -20,12 +20,7 @@ async def remove_guild(guild_id: int) -> None:
 
 
 async def fetch_guild_settings(guild_id: int) -> GuildTable:
-    """
-    Fetches the guild's database row for writing, creating it if missing. Read settings with `cache.get` instead.
-
-    Args:
-        guild_id (int): The guild ID to fetch settings for.
-    """
+    """Fetches the guild's database row for writing, creating it if missing. Read settings with `cache.get` instead."""
     guild = await GuildTable.filter(guild_id=guild_id).first()
     if not guild:
         guild = await add_guild(guild_id)

@@ -1,6 +1,6 @@
 import type { Attachment } from "svelte/attachments";
 
-// Needs the `ripple` utility from `layout.css`, which clips the wave to the element. Without it nothing happens, so overlay triggers can always carry this
+// Needs the `ripple` utility from `layout.css` to clip the wave. Without it this does nothing, so it's safe on any trigger.
 export const ripple: Attachment<HTMLElement> = (node) => {
     function press(event: PointerEvent) {
         if (event.button !== 0 || !node.classList.contains("ripple") || node.matches(":disabled, [aria-disabled='true']")) return;

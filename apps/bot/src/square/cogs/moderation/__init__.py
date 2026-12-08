@@ -305,10 +305,9 @@ class Moderation(
         ctx: discord.ApplicationContext, allow: bool | None
     ) -> discord.abc.GuildChannel | None:
         """
-        Sets `send_messages` for @everyone in the current channel, keeping the rest of its overwrite.
+        Sets `send_messages` for @everyone here, keeping the rest of the overwrite.
 
-        Replacing the whole overwrite would wipe denies like `view_channel` and expose private channels.
-        Returns the channel, or None (after replying) if this channel has no permission overwrites, e.g. a thread.
+        Denies like `view_channel` survive. None (after replying) where there are no overwrites, e.g. a thread.
         """
         channel = ctx.channel
         if ctx.guild is None or not isinstance(channel, discord.abc.GuildChannel):

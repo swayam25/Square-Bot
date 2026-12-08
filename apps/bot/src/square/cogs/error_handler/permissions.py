@@ -1,8 +1,7 @@
 """
-Works out which permissions a refused Discord call wanted.
+Which permissions a refused Discord call wanted.
 
-Discord's 403 never names the permission, but py-cord's docstrings do. The traceback leads to the library method that
-failed, its docs to the permissions it wants, and the bot's live permissions to the ones it actually lacks.
+A 403 never names them, so the failing py-cord method's docs and the bot's live permissions tell.
 """
 
 import discord

@@ -50,7 +50,7 @@
     <Popup
         title="Filters"
         placement="top-start"
-        contentClass="w-[28rem]"
+        contentClass="w-md"
         disabled={!!lock}
         triggerClass={dock
             ? [

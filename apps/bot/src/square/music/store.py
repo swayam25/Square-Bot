@@ -129,15 +129,9 @@ def card_gif(
     mode: Literal["get", "set"] = "get",
 ) -> bool | None:
     """
-    Gets or sets whether the guild's card already carries the idle GIF.
+    Gets or sets whether the card carries the idle GIF, sparing a message fetch.
 
-    Only a full message lists its attachments, so this is what spares the renderer a fetch before
-    painting the idle card. `None` means unknown, which costs that fetch once.
-
-    Args:
-        guild_id (int): The ID of the guild.
-        attached (bool | None): The value to record, for "set".
-        mode (str): The operation mode, either "get" or "set".
+    `None` is unknown and costs that fetch once.
     """
     match mode:
         case "get":
@@ -181,10 +175,9 @@ _MUSIC_KEYS = {
 
 def flush_store(guild_id: int) -> None:
     """
-    Removes all music-related keys for a guild from the store.
+    Removes a guild's music keys, and its entry once empty.
 
-    Drops the guild entry entirely once it is empty so destroyed players leave no per-guild residue.
-    Tasks are only removed here, not cancelled - cancel them first via :func:`player.cleanup_guild`.
+    Doesn't cancel tasks: `player.cleanup_guild` does that first.
     """
     guild = store.get(guild_id)
     if guild is None:

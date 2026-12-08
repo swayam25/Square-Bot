@@ -57,8 +57,7 @@ def forget(guild_id: int) -> None:
 
 async def move(player: SquarePlayer, channel: discord.VoiceChannel) -> None:
     await channel.guild.change_voice_state(channel=channel)
-    # Sonolink only tracks the new channel ID on a move, never the `channel` attribute that every
-    # "are you in my voice channel" check reads.
+    # Sonolink only updates the channel ID on a move, not the `channel` every voice check reads.
     player.channel = channel
 
 

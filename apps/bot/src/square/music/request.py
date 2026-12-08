@@ -16,11 +16,9 @@ _bindings: dict[int, tuple[int, int | None]] = {}
 
 async def seed() -> None:
     """
-    Rebuilds the binding cache from the database.
+    Rebuilds the binding cache from the database on every ready.
 
-    Called on every ready, including resumes, so it replaces the dict wholesale rather than merging.
-    The fetch comes first: clearing before it would leave every guild looking unbound for the
-    length of the query, which is long enough for a request channel to stop behaving like one.
+    Fetches before replacing, so guilds never look unbound mid-query.
     """
     bindings = await fetch_all_music_channels()
     _bindings.clear()
@@ -60,8 +58,8 @@ async def bind_message(guild_id: int, msg_id: int | None) -> None:
 
 
 async def unbind(guild_id: int) -> None:
-    # Cache first. The DB write is an await, and `on_guild_channel_delete` reads the cache, so
-    # leaving the binding up across it lets a delete land while the guild is still nominally bound.
+    # Cache first: `on_guild_channel_delete` reads it, and the DB write awaits, so a delete could land while still
+    # bound.
     _bindings.pop(guild_id, None)
     await remove_music_channel(guild_id)
 
@@ -86,15 +84,10 @@ def prime(client: Client, guild_id: int) -> bool:
 
 async def adopt(client: Client, guild_id: int) -> None:
     """
-    Takes ownership of a bound guild's existing card, or posts one when there isn't a usable one.
+    Takes over a bound guild's card, or posts one.
 
-    Editing re-arms the buttons, since every send and edit stores the view against the message ID.
-    Not `client.add_view`: the custom IDs are generic words like `pause`, so a view registered
-    without a message ID would swallow every guild's presses.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        guild_id (int): The guild whose card should be adopted.
+    Editing re-arms the buttons per message ID. Not `client.add_view`: generic IDs like `pause` would catch every
+    guild's presses.
     """
     from square.music.player import MusicView, has_idle_gif, idle_attachment, idle_edit_attachments, release_guild
 

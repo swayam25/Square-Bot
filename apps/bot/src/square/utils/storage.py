@@ -58,7 +58,6 @@ class RangeNotSatisfiable(Exception):
         self.total = total
 
 
-# Errors from storage calls and downloads
 ERRORS = (BotoCoreError, ClientError, StorageError, aiohttp.ClientError, TimeoutError)
 
 
@@ -194,16 +193,7 @@ async def put_url(key: str, url: str, *, limit: int, content_type: str | None, f
 
 
 async def get(key: str, byte_range: str | None = None) -> Object | None:
-    """
-    Opens an object for streaming, or None when it doesn't exist.
-
-    Args:
-        key (str): The object's key.
-        byte_range (str | None): A single, already validated `bytes=` range.
-
-    Raises:
-        RangeNotSatisfiable: The range starts past the end of the object.
-    """
+    """Opens an object for streaming, or None when it's missing. Raises `RangeNotSatisfiable` past the end."""
     s3 = _s3()
     try:
         found = await s3.get_object(Bucket=settings.bucket, Key=key, **({"Range": byte_range} if byte_range else {}))

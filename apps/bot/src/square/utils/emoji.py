@@ -21,10 +21,10 @@ class Icon(discord.PartialEmoji):
 
 class Emoji:
     """
-    Every emoji the bot uses. Add a line here and a same-named file in `emojis/`, then sync from `/emoji`.
+    Every emoji the bot uses.
 
-    Mass moderation builds some names at runtime (`owner` + `_red`/`_orange`/`_green`), so a text search can't prove
-    an emoji unused.
+    Add a line and a same-named file in `emojis/`, then sync from `/emoji`. Some names are built at runtime (`owner` +
+    `_red`...), so a text search can't prove one unused.
     """
 
     bullet = Icon("•")
@@ -251,10 +251,9 @@ def create_custom_emoji_config(emojis: dict[str, str]) -> dict:
 
 def update_emoji(name: str, value: str | None) -> None:
     """
-    Points one emoji at `value` in place, or back to its default when it's None.
+    Points an emoji at `value`, or its default when None.
 
-    A sync resets an emoji before deleting it and sets the new one once uploaded, so views drawn mid-sync never send a
-    deleted emoji's ID.
+    A sync resets before deleting and sets after uploading, so views never send a deleted ID.
     """
     if icon := _icons.get(name):
         icon.set(value)

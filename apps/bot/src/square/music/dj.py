@@ -7,11 +7,9 @@ MAX_ROLES = 5
 
 def listeners(player: SquarePlayer) -> list[discord.Member]:
     """
-    Returns the members the player is playing to: everyone sharing its voice channel, bots and deafened aside.
+    Members the player plays to: everyone in its voice channel except bots and the deafened.
 
-    A deafened member can't hear what a skip vote is about, and a skip needs every listener to agree, so one idling
-    there would block every vote. They are barred from voting to match, keeping both sides of the tally to the same
-    people, which is what stops a vote asking for fewer votes than it has already counted.
+    The deafened can't vote either, so they never block a vote and the tally can't need fewer votes than it has.
     """
     if not player.connected:
         return []
@@ -20,24 +18,20 @@ def listeners(player: SquarePlayer) -> list[discord.Member]:
 
 def votes_needed(listener_count: int) -> int:
     """
-    Votes required to carry a skip: everyone still listening, counting the member who called the vote.
+    Votes to carry a skip: everyone listening, the caller included.
 
-    Guarded at one so a momentarily empty channel can't hand back a threshold that nothing needs to clear.
+    At least one, so an empty channel can't return a zero threshold.
     """
     return max(1, listener_count)
 
 
 def is_dj(member: discord.Member, player: SquarePlayer | None = None) -> bool:
     """
-    Whether a member may use the DJ-restricted playback controls.
+    Whether a member may use DJ-only controls.
 
-    Server managers always qualify, and so does everyone while DJ mode is off. With it on, DJ roles widen that
-    baseline rather than being the switch themselves, so enabling it without one leaves managers in sole control.
-    A member listening alone counts too, so an empty channel never locks its only occupant out.
-
-    Args:
-        member (:class:`Member`): The member to check.
-        player (:class:`SquarePlayer` | None): The guild's player, used for the alone-in-voice case.
+    - Server managers always can, and everyone while DJ mode is off.
+    - DJ roles widen that, so DJ mode with no roles leaves managers only.
+    - A member listening alone always can.
     """
     if member.guild_permissions.manage_guild:
         return True

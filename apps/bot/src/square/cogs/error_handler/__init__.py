@@ -118,8 +118,8 @@ def _interaction_reply(interaction: discord.Interaction) -> Callable[..., Awaita
 class ErrorHandler(Cog):
     def __init__(self, client: Client):
         self.client = client
-        # These are client methods that only print to stderr, and a listener would run alongside them, not instead.
-        # `on_error` is also the only hook for errors raised inside listeners, like the tickets' button router.
+        # Client methods that only print to stderr, so a listener can't replace them. `on_error` is also the only hook
+        # for listener errors.
         self._defaults = {name: getattr(client, name) for name in ("on_error", "on_view_error", "on_modal_error")}
         client.on_error = self.on_event_error
         client.on_view_error = self.on_view_error

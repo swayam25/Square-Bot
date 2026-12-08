@@ -100,7 +100,6 @@ export function inviteUrl(origin: string, guildId?: string) {
 
 export const INSTALL_STATE = "install";
 
-// Adds Square to the user's own account, so its anywhere commands work in every server and DM
 export function installUrl(origin: string) {
     const url = new URL(OAuth2Routes.authorizationURL);
     url.search = new URLSearchParams({
@@ -114,8 +113,7 @@ export function installUrl(origin: string) {
     return url;
 }
 
-// Discord adds the app to the account only once the install link's code is redeemed. The install URL is fixed (the link
-// card shares it too), so there's no PKCE verifier to send, and the token that comes back is never kept
+// Discord adds the app only once the install code is redeemed. The install URL is fixed, so no PKCE, and the token is never kept.
 export async function redeemInstall(code: string, redirectUri: string) {
     const credentials = btoa(`${encodeURIComponent(DISCORD_CLIENT_ID)}:${encodeURIComponent(DISCORD_CLIENT_SECRET)}`);
     const response = await fetch(OAuth2Routes.tokenURL, {

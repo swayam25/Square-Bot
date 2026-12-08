@@ -5,7 +5,6 @@ import { SvelteMap } from "svelte/reactivity";
 export const LIMITS = {
     components: 40,
     text: 4000,
-    // Every gallery item, thumbnail and file in the message together
     media: 40,
     files: 10,
     filesBytes: 16 * 1024 * 1024,
@@ -193,7 +192,6 @@ function pieceProblem(block: Block, uploads: Map<string, Upload>): string | null
     }
 }
 
-// Names the first thing that blocks sending, in words a person can find in the editor
 export function problemOf(blocks: Block[], uploads: Map<string, Upload>): string | null {
     for (const [index, block] of blocks.entries()) {
         const name = `${LABELS[block.kind]} ${index + 1}`;
@@ -295,13 +293,10 @@ export class Uploads {
 export type ComposerContext = {
     uploads: Uploads;
     guild: { id: string; name: string; iconUrl: string | null };
-    // Room left before the 40 component limit
     readonly room: number;
-    // Room left before the 40 media limit
     readonly mediaRoom: number;
     // Why a block can't be added or copied right now, or null when it fits
     full: (block: Block) => string | null;
-    // Every container in the message, so a piece can move into one
     readonly containers: Container[];
     move: (piece: Piece, to: Container | null) => void;
     // Checks the size, keeps the file and returns its attachment:// link, or null when it was refused

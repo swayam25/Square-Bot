@@ -1,3 +1,2 @@
-// Dashboard pages render in the browser: their data comes from remote queries read through `.current`,
-// which would otherwise render the loading state on the server and the data on the client
+// Client-only: data comes from remote queries via `.current`, which would render loading on the server and data on the client.
 export const ssr = false;

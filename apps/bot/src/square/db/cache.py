@@ -77,12 +77,7 @@ async def load() -> None:
 
 
 def get(guild_id: int) -> GuildSettings:
-    """
-    A guild's settings. Read-only: change them through the `db.funcs` setters so the database stays in sync.
-
-    Args:
-        guild_id (int): The guild ID to read.
-    """
+    """A guild's settings. Read-only: change them through the `db.funcs` setters so the database stays in sync."""
     return _settings.get(guild_id, _DEFAULT)
 
 

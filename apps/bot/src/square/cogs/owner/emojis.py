@@ -229,8 +229,7 @@ class EmojiPanel(DesignerView):
             if done != shown:
                 shown = done
                 self.render(syncing=f"Syncing {done}/{total}")
-                # Between deleting an emoji and uploading its new file, a button showing it fails the edit. Progress is
-                # only cosmetic, so that tick is skipped and the next one shows the new emoji.
+                # Mid-swap, a button showing the emoji fails the edit. Progress is cosmetic, so that tick is skipped.
                 with contextlib.suppress(discord.HTTPException):
                     await interaction.edit_original_response(view=self)
             await asyncio.wait({syncing}, timeout=1.5)

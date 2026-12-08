@@ -20,8 +20,7 @@ from square.utils import check, config, temp
 from square.utils.emoji import emoji
 from square.utils.helpers import fmt_count
 
-# Cogs import these without them being cogs, so `reload_extension` alone leaves them stale. Dependencies first.
-# `assets` is skipped to keep its avatar cache.
+# Non-cog modules the cogs import, reloaded dependencies first. `assets` is skipped to keep its avatar cache.
 _IMAGING = (
     "square.imaging.tokens",
     "square.imaging.theme",

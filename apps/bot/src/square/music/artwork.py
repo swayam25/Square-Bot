@@ -1,8 +1,8 @@
 """
-YouTube covers at full size.
+Full-size YouTube covers.
 
-Radios and playlists carry the 320x180 thumbnail. Most videos also have the 1280x720 one, and YouTube answers 404 when
-one doesn't, so each video is checked once and the answer kept. The sizes between are letterboxed.
+Radios and playlists carry 320x180. Most videos also have 1280x720 (404 when not), so each video is checked once and
+cached. Sizes between are letterboxed.
 """
 
 import aiohttp

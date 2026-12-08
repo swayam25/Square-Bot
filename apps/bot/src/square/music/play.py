@@ -58,22 +58,11 @@ def voice_error(member: discord.Member) -> str | None:
 
 async def ensure_connected(client: Client, member: discord.Member) -> tuple[SquarePlayer | None, str | None, bool]:
     """
-    Resolves the guild's player, connecting to the member's voice channel when nothing is playing yet.
+    The guild's player, connecting to the member's channel if nothing plays yet.
 
-    Called as late as possible, so the bot never holds a voice channel it isn't playing to and
-    can't be timed out for inactivity while someone is still deciding what to queue.
-
-    Returns strings rather than replying, so both a slash command and a typed request can render
-    the outcome in their own shape. Deliberately leaves the player channel alone: where the card
-    lives is the caller's business, and a bound request channel has already decided.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        member (:class:`Member`): The member asking for playback.
-
-    Returns:
-        tuple[:class:`SquarePlayer` | None, str | None, bool]: The player, an emoji-prefixed error
-        line when there isn't one, and whether this call is what connected the bot.
+    - Called late, so the bot never idles in a channel while someone picks a song.
+    - Returns (player, emoji-prefixed error, whether this call connected) so each caller replies its own way.
+    - Leaves the player channel to the caller.
     """
     err = voice_error(member)
     if err:
@@ -113,22 +102,10 @@ async def search_tracks(
     retry: bool = True,
 ) -> SearchResult | None:
     """
-    Searches the nodes in turn, best first, and returns the first one that answers.
+    Searches the nodes best first and returns the first answer, or None.
 
-    A node fronted by a proxy answers a bad gateway with an HTML body, which sonolink feeds
-    straight into ``msgspec`` while building its own ``HTTPException``. The failure therefore
-    arrives as a bare ``DecodeError``, so there is no useful exception type to catch here.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        query (str): The search query, already cleaned.
-        source (:class:`sonolink.TrackSourceType`): The source to search.
-        retry (bool): Whether to fall through to the remaining nodes. Autocomplete passes False:
-            it runs per keystroke against a ~3s deadline, so a degraded node would spend the whole
-            budget on retries and answer nothing at all.
-
-    Returns:
-        :class:`SearchResult` | None: The result, or None when no node could answer.
+    - A proxy's bad gateway HTML reaches us as a bare `DecodeError` from sonolink.
+    - Autocomplete passes `retry=False` to fit its ~3s deadline.
     """
     nodes = _search_nodes(client)
     for node in nodes if retry else nodes[:1]:
@@ -306,8 +283,7 @@ class TrackPickerView(DesignerView):
     async def pick_callback(self, interaction: discord.Interaction, track_index: int) -> None:
         if not await show_loading(self, interaction):
             return
-        # Resolved now rather than held from when the picker opened: the bot may have been
-        # disconnected, stopped or moved while the list sat there, leaving that player dead.
+        # Resolved now, not when the picker opened: the player may have died while the list sat there.
         player, err, connected_now = await ensure_connected(self.client, interaction.user)
         if err:
             err_emoji, err_text = split_log_text(err)

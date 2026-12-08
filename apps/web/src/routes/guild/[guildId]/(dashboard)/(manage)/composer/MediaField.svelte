@@ -35,7 +35,6 @@
     const preview = $derived(upload?.url ?? (validUrl(url) ? url.trim() : null));
     const video = $derived(upload ? isVideo(upload.name, upload.file.type) : isVideo(url));
     let dragging = $state(false);
-    // Resets whenever the preview changes
     let broken = $derived.by(() => (void preview, false));
 
     function take(file: File | undefined) {

@@ -185,7 +185,6 @@ export function warmEmojis(guild: string) {
     if (!unicode || !customs.has(guild)) void loadEmojis(guild);
 }
 
-// Null while the emoji lists are still loading
 export function emojiByName(guild: string, name: string) {
     const own = customs.get(guild)?.find((emoji) => emoji.usable && emoji.name === name);
     if (own) return customToken(own);

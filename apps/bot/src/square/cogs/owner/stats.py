@@ -94,9 +94,8 @@ class StatsView(DesignerView):
         return [title, *lines, caption, ""]
 
     async def build(self) -> None:
-        # Serialize rebuilds and keep the clear/add mutation free of awaits: a concurrent
-        # build (auto-refresh tick vs button click) would otherwise interleave and leave the
-        # view empty or with duplicated components.
+        # One rebuild at a time, with no await between clear and add, or a tick and a click interleave into an empty or
+        # doubled view.
         async with self.build_lock:
             sections, omitted = await (self._main_sections() if self.page == "main" else self._lavalink_sections())
 

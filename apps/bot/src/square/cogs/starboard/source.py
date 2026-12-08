@@ -14,10 +14,10 @@ def media_url(embed: discord.Embed) -> str | None:
 
 def media_only(embed: discord.Embed) -> bool:
     """
-    An embed that only shows a picture or a clip, like a GIF or an image link.
+    An embed showing only a picture or clip, like a GIF link.
 
-    Read from what it holds, not its `type`, which Discord calls loosely defined and deprecated. GIF hosts title
-    their clips, so a title only rules out a picture: a bot embed with a title and an image stays an embed.
+    Read from its content, not the loosely defined `type`. A title only rules out a picture, since GIF hosts title their
+    clips.
     """
     if embed.description or embed.fields or (embed.author and embed.author.name):
         return False

@@ -24,8 +24,7 @@
 
     let { samples }: { samples: PingSample[] } = $props();
 
-    // LayerChart redraws the line on every data change, so the draw runs once on the opening samples and is then turned
-    // off. The fill sends its own `introend` right away, hence the class check
+    // LayerChart redraws the line on every data change, so the draw runs once then turns off. The fill fires `introend` at once, hence the class check.
     let settled = $state(false);
     const opening = untrack(() => samples);
 

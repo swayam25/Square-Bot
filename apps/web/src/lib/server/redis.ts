@@ -7,8 +7,7 @@ let connected = false;
 export const redis = createClient({
     url: REDIS_URL,
     disableOfflineQueue: true,
-    // A Redis that is up but silent never answers a sent command, so the socket is dropped after 5s of nothing.
-    // The ping keeps a healthy idle connection from tripping that
+    // A silent Redis never answers, so the socket drops after 5s idle. The ping keeps a healthy idle connection alive.
     pingInterval: 2_000,
     socket: {
         socketTimeout: 5_000,

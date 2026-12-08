@@ -10,8 +10,7 @@ from square.imaging.layout import Box, Node
 type Template[T] = Callable[[Kit, T], Node]
 
 WIDTH = 720
-# One render at a time, since the cached FreeType faces aren't thread-safe. Kept across `importlib.reload` so a
-# render already running still holds it.
+# FreeType faces aren't thread-safe, so one render at a time. Survives `importlib.reload` so a running render keeps it.
 _renders: asyncio.Semaphore = globals().get("_renders") or asyncio.Semaphore(1)
 
 

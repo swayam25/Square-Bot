@@ -11,7 +11,6 @@
     type Props = Omit<HTMLInputAttributes, "class" | "type"> & {
         type?: "text" | "search" | "number" | "email" | "url";
         icon?: Component;
-        // Turns the field red and explains why while it is hovered or focused
         error?: string | null;
         ref?: HTMLInputElement | null;
         class?: ClassValue;

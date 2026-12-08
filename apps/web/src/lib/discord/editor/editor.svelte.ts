@@ -345,7 +345,6 @@ function emojiShortcodes(guild: () => string) {
     });
 }
 
-// CodeMirror's own list, given the site's overlay scrollbar and hover highlight
 function suggestionList(name: string) {
     return ViewPlugin.fromClass(
         class {

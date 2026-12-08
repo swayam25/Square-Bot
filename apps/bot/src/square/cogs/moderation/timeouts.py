@@ -9,10 +9,11 @@ from square.utils.emoji import emoji
 
 class TimeoutEnds:
     """
-    DMs members when their timeout runs out. Discord sends no event for that, so each one waits on its own task.
+    DMs members when a timeout runs out, one task each since Discord has no event for it.
 
-    Every timeout counts, also ones given outside Square. A timeout lifted early only gets the `/untimeout` DM, and
-    one that ran out while the bot was offline gets none.
+    - Counts timeouts given outside Square too.
+    - Lifted early: only the `/untimeout` DM.
+    - Ran out while offline: no DM.
     """
 
     client: Client

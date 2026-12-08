@@ -43,9 +43,9 @@ class Upload:
 @dataclass(slots=True)
 class Entry:
     """
-    One thing that happened. Listeners only describe it, `logs.emit` decides whether and where it's posted.
+    One thing that happened, posted (or not) by `logs.emit`.
 
-    Each row is (icon, label, value). A value that starts with a newline shows as a block under its label.
+    Rows are (icon, label, value). A value starting with a newline shows as a block.
     """
 
     event: Event

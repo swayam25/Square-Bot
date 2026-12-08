@@ -64,7 +64,6 @@
     const Icon = $derived(KINDS[block.kind].icon);
     const name = $derived(`${LABELS[block.kind]} ${index + 1}`);
     let open = $state(true);
-    // Empty fields only turn red once someone has left them
     let touched = $state<Record<string, boolean>>({});
     const emptyError = (id: string, text: string) => (touched[id] && !text.trim() ? "Text can't be empty" : null);
 

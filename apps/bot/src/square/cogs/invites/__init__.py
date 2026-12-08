@@ -161,8 +161,8 @@ class LeaderboardView(DesignerView):
         return file
 
     async def _flip(self, interaction: discord.Interaction, action: str) -> None:
-        # An `attachment://` reference in the loading edit makes the client reload the image. The URL it already
-        # shows keeps it still until the final edit swaps it.
+        # An `attachment://` ref in the loading edit reloads the image. Reusing its current URL keeps it still until the
+        # final edit.
         if interaction.message and (url := _shown_image_url(interaction.message)):
             self._image.media.url = url
         if not await show_loading(self, interaction):

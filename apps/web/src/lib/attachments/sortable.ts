@@ -4,8 +4,7 @@ const SETTLE_MS = 200;
 const SETTLE = `transform ${SETTLE_MS}ms cubic-bezier(0.2, 0, 0, 1)`;
 
 interface Options {
-    // Must put the list in its new order synchronously (`flushSync`), and without its own move animation:
-    // the drop is measured right after it returns
+    // Must reorder the list synchronously (`flushSync`) with no move animation: the drop is measured right after.
     onmove: (from: number, to: number) => void;
     disabled?: () => boolean;
 }

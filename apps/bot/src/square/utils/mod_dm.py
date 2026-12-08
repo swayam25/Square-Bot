@@ -69,9 +69,9 @@ async def send(user: discord.abc.User, dm: DesignerView) -> discord.Message | No
 
 async def send_before(user: discord.abc.User, dm: DesignerView, removal: Awaitable) -> bool:
     """
-    DMs first, since a kicked or banned user no longer shares a server with the bot, then runs `removal`.
+    DMs first, since a removed user shares no server with the bot, then runs `removal`.
 
-    Deletes the DM again if `removal` fails, so nobody is told about a kick or ban that never happened.
+    Deletes the DM if `removal` fails.
     """
     sent = await send(user, dm)
     try:
