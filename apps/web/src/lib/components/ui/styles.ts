@@ -27,6 +27,6 @@ export const sheetItem =
     "ripple flex h-12 shrink-0 items-center gap-4 rounded-control-lg px-4 text-left text-sm font-medium hover:bg-white/10 disabled:opacity-50 aria-selected:bg-accent/10 aria-selected:text-accent";
 
 export const menuRow =
-    "ripple flex h-10 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium hover:bg-white/10 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-gray-400";
+    "ripple flex h-10 w-full shrink-0 items-center gap-3 rounded-2xl px-3 text-sm font-medium hover:bg-white/10 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-gray-400";
 
 export const menuNote = "px-4 py-2 text-sm text-gray-400";

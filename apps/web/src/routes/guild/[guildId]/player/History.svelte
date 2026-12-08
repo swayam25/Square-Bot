@@ -1,10 +1,12 @@
 <script lang="ts">
+    import { ripple } from "#lib/attachments/ripple.ts";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { formatCount, time } from "#lib/format.ts";
     import * as music from "#lib/music/music.remote.ts";
     import { SvelteSet } from "svelte/reactivity";
     import MaterialSymbolsAddRounded from "~icons/material-symbols/add-rounded";
+    import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
     import { control, locked, type Access } from "./player.ts";
     import TrackRow from "./TrackRow.svelte";
@@ -25,7 +27,7 @@
     }
 </script>
 
-<section aria-labelledby="played" class="flex flex-col gap-2">
+<section aria-labelledby="played" class="flex min-h-full flex-col gap-2">
     <h2 id="played" class="px-2 font-display text-lg font-semibold">
         Played {#if played}<span class="font-mono text-sm font-normal text-gray-400">{formatCount(played.length)}</span>{/if}
     </h2>
@@ -52,7 +54,8 @@
                                         type="button"
                                         aria-busy={adding}
                                         disabled={!!lock || adding}
-                                        class="flex size-8 items-center justify-center rounded-xl bg-white/10 text-gray-100 transition-colors hover:bg-white/20 disabled:opacity-40"
+                                        class="ripple flex size-8 items-center justify-center rounded-xl bg-white/10 text-gray-100 transition-colors hover:bg-white/20 disabled:opacity-40"
+                                        {@attach ripple}
                                         onclick={() => replay(index, track.identifier)}
                                     >
                                         {#if adding}<SvgSpinners90RingWithBg class="size-4" />{:else}<MaterialSymbolsAddRounded class="size-5" />{/if}
@@ -73,8 +76,12 @@
             retry={() => historyQuery.reconnect()}
         />
     {:else if played}
-        <p class="px-2 text-sm text-gray-400">Songs played in this session show up here.</p>
+        <EmptyState
+            icon={MaterialSymbolsHistoryRounded}
+            title="Nothing played yet"
+            text="Songs played in this session show up here, ready to queue again"
+        />
     {:else}
-        <TrackSkeleton label="Loading the history" />
+        <TrackSkeleton label="Loading the history" end={["time", "add"]} />
     {/if}
 </section>

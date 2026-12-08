@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ripple } from "#lib/attachments/ripple.ts";
     import Button from "#lib/components/ui/Button.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { time } from "#lib/format.ts";
@@ -103,7 +104,8 @@
                                             type="button"
                                             aria-busy={adding}
                                             disabled={!!access.queueLock || adding}
-                                            class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-gray-100 transition-colors hover:bg-white/20 disabled:opacity-40"
+                                            class="ripple flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-gray-100 transition-colors hover:bg-white/20 disabled:opacity-40"
+                                            {@attach ripple}
                                             onclick={() => run(`add:${key}`, () => control(music.queueAutoplayPick(at), { announce: true }))}
                                         >
                                             {#if adding}<SvgSpinners90RingWithBg class="size-4" />{:else}<MaterialSymbolsAddRounded
@@ -119,6 +121,6 @@
             </ol>
         {/key}
     {:else}
-        <p class="px-2 text-sm text-gray-400">Related songs get picked once a song is playing.</p>
+        <p class="px-2 text-sm text-gray-400">Related songs get picked once the last song in the queue starts.</p>
     {/if}
 </section>

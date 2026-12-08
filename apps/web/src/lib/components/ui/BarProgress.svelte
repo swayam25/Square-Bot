@@ -64,7 +64,11 @@
         onseek?.(clamp(value + moves[event.key]));
     }
 
-    const cut = (to: number) => `inset(0 ${(1 - to) * 100}% 0 0)`;
+    // Snapped to device pixels, so 60 updates a second only touch the DOM when the edge moves. Each touch costs more on a long queue.
+    const cut = (to: number) => {
+        const dpr = window.devicePixelRatio || 1;
+        return `inset(0 ${Math.round((1 - to) * width * dpr) / dpr}px 0 0)`;
+    };
 </script>
 
 {#snippet layer(fill: string, to: number)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ripple } from "#lib/attachments/ripple.ts";
     import { holdStep, wheelStep } from "#lib/attachments/stepper.ts";
     import Button from "#lib/components/ui/Button.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
@@ -299,7 +300,8 @@
                         <button
                             type="button"
                             disabled={offset <= -SYNC_LIMIT_MS}
-                            class="flex size-8 items-center justify-center rounded-xl text-gray-300 transition-colors hover:bg-gray-800 hover:text-gray-50 disabled:opacity-40"
+                            class="ripple flex size-8 items-center justify-center rounded-xl text-gray-300 transition-colors hover:bg-gray-800 hover:text-gray-50 disabled:opacity-40"
+                            {@attach ripple}
                             {@attach holdStep(() => nudgeSync(-SYNC_STEP_MS))}
                         >
                             <MaterialSymbolsRemoveRounded class="size-4" />
@@ -311,9 +313,10 @@
                             aria-live="polite"
                             disabled={offset === 0}
                             class={[
-                                "h-8 min-w-14 rounded-xl px-2 font-mono text-xs tabular-nums transition-colors enabled:hover:bg-gray-800",
+                                "ripple h-8 min-w-14 rounded-xl px-2 font-mono text-xs tabular-nums transition-colors enabled:hover:bg-gray-800",
                                 offset === 0 ? "text-gray-400" : "text-accent",
                             ]}
+                            {@attach ripple}
                             onclick={() => (lyricsSync.offset = 0)}
                         >
                             {syncLabel(offset)}
@@ -323,7 +326,8 @@
                         <button
                             type="button"
                             disabled={offset >= SYNC_LIMIT_MS}
-                            class="flex size-8 items-center justify-center rounded-xl text-gray-300 transition-colors hover:bg-gray-800 hover:text-gray-50 disabled:opacity-40"
+                            class="ripple flex size-8 items-center justify-center rounded-xl text-gray-300 transition-colors hover:bg-gray-800 hover:text-gray-50 disabled:opacity-40"
+                            {@attach ripple}
                             {@attach holdStep(() => nudgeSync(SYNC_STEP_MS))}
                         >
                             <MaterialSymbolsAddRounded class="size-4" />
