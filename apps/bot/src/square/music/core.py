@@ -5,7 +5,7 @@ import sonolink
 import time
 from curl_cffi.requests import AsyncSession
 from sonolink.gateway.player.handlers._autoplay import AutoPlayHandler
-from sonolink.models import Filters, HistorySettings, InactivitySettings, Playable
+from sonolink.models import CacheSettings, Filters, HistorySettings, InactivitySettings, Playable
 from square.core import Client
 from square.music import artwork
 from square.utils import config
@@ -105,6 +105,9 @@ class SquarePlayer(sonolink.Player):
         self._empty_task: asyncio.Task | None = None
         self.voice_ping: int | None = None
         self.pings: collections.deque[tuple[int, int]] = collections.deque(maxlen=PING_SAMPLES)
+        # The server's play counts skip a song repeating back to back, so a looped track counts once
+        self.last_counted: str | None = None
+        self.leftover: list[Playable] = []  # See `music/leftover.py`
         self.suggesting: tuple[str, asyncio.Task] | None = None
         self.picks_refreshed = float("-inf")  # `time.monotonic()`
 
@@ -113,8 +116,8 @@ class SquarePlayer(sonolink.Player):
         return getattr(self, "channel", None) is not None
 
     async def resume(self) -> None:
-        # Sonolink freezes the position on pause but never restarts its clock on resume, so the
-        # interpolated position would jump by however long the player sat paused.
+        # Sonolink freezes the position on pause but never restarts its clock, so the position would jump by the paused
+        # time.
         await super().resume()
         self._last_update = time.monotonic()
 
@@ -139,8 +142,8 @@ class SquarePlayer(sonolink.Player):
         if self.autoplay_on:
             await self._autoplay_handler.stage()
         else:
-            # Sonolink plays staged picks even with autoplay off, and has no public call to drop them.
-            # Its seeds still count them as recommended, so they go too or turning autoplay back on finds nothing new.
+            # Sonolink plays staged picks even with autoplay off, with no public call to drop them. Their seeds go too,
+            # or re-enabling autoplay finds nothing new.
             dropped = self.queue._autoplay_items
             self._autoplay_handler._seeds.difference_update(track.identifier for track in dropped)
             dropped.clear()
@@ -148,14 +151,10 @@ class SquarePlayer(sonolink.Player):
 
     async def settle(self, started: Playable, began: float) -> bool:
         """
-        Waits for sonolink to catch up with a track Lavalink just started, and returns whether it is playing.
+        Waits for sonolink to catch up with a just-started track and returns whether it's playing.
 
-        Lavalink can announce a track before the play request returns, so `current` may still be the previous one and
-        its last position update can land after the new track began.
-
-        Args:
-            started (:class:`Playable`): The track from the start event.
-            began (float): `time.monotonic()` when the event arrived.
+        Lavalink can announce it before the play request returns, so `current` and the last position may still be the
+        old track's.
         """
         for _ in range(20):
             if self.current is None or self.current.identifier == started.identifier:
@@ -178,8 +177,8 @@ class SquarePlayer(sonolink.Player):
         super().cleanup()
 
     async def _dispatch_event(self, data: dict) -> None:
-        # Sonolink disconnects on these closes, but a bot still in a channel was only moved.
-        # A kick leaves no channel and falls through to the disconnect.
+        # Sonolink disconnects on these closes, but a bot still in a channel was only moved. A kick has no channel and
+        # disconnects.
         if (
             data.get("type") == "WebSocketClosedEvent"
             and data.get("code") in _MOVE_CLOSE_CODES
@@ -216,15 +215,14 @@ class SquarePlayer(sonolink.Player):
         from square.music.utils import music_log
 
         await asyncio.sleep(INACTIVITY_TIMEOUT)
-        # Detached before stopping: the stop ends the track, and the check that follows a track end
-        # would otherwise cancel this task halfway through its own cleanup.
+        # Detached first: the stop ends the track, and the track-end check would cancel this task mid-cleanup.
         self._empty_task = None
         if self.current is None:
             return
         await music_log(
             self.guild.id, f"{emoji.stop_red} Stopped the player since everyone left.", color=config.color.red
         )
-        await stop_player(self, self.guild)
+        await stop_player(self, self.guild, reason="empty")
 
 
 _session_locks: dict[int, asyncio.Lock] = {}
@@ -232,16 +230,10 @@ _session_locks: dict[int, asyncio.Lock] = {}
 
 def session_lock(guild_id: int) -> asyncio.Lock:
     """
-    Returns the guild's playback lock, creating it on first use.
+    The guild's playback lock, made on first use.
 
-    Connecting the bot and starting the first track are both check-then-act across an await:
-    ``get_player`` stays None until the voice handshake lands, and ``player.current`` stays None
-    until the node answers. Two requests arriving together would otherwise connect twice, or both
-    start a track and drop one from the queue. The request channel makes that ordinary, since the
-    rate limit is per member and two people can type at once.
-
-    Args:
-        guild_id (int): The guild to serialize playback changes for.
+    Connecting and starting the first track are check-then-act across an await, so two requests at once (common in
+    request channels) would connect twice or drop a track.
     """
     return _session_locks.setdefault(guild_id, asyncio.Lock())
 
@@ -300,6 +292,9 @@ def register_nodes(client: Client) -> None:
             retries=None,
             session=AsyncSession(timeout=NODE_TIMEOUT),
             inactivity_settings=InactivitySettings(timeout=INACTIVITY_TIMEOUT, mode=sonolink.InactivityMode.ALL_BOTS),
+            # Sonolink caches every search forever, failures too, so one hiccup stuck until restart and playlist links
+            # went stale.
+            cache_settings=CacheSettings(enabled=False),
         )
 
 

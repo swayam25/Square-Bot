@@ -4,7 +4,7 @@ import logging
 import math
 import sonolink
 import time
-from sonolink.models import Playable
+from sonolink.models import Playable, Playlist
 from square.core import Client
 from square.music import dj, request, store
 from square.music import player as playback
@@ -122,7 +122,8 @@ async def stop(guild: discord.Guild, member: discord.Member) -> str:
     await require_dj(member, player)
     action = f"{playback.stop_verb(guild.id)} the player"
     await asyncio.gather(
-        music_log(guild.id, f"{emoji.stop} {member.mention} {action}."), playback.stop_player(player, guild)
+        music_log(guild.id, f"{emoji.stop} {member.mention} {action}."),
+        playback.stop_player(player, guild),
     )
     return f"{emoji.stop} {action.capitalize()}."
 
@@ -174,8 +175,7 @@ async def skip(guild: discord.Guild, member: discord.Member, *, channel: discord
         return await vote.add_vote(member)
     await playback.cancel_vote(guild.id)
     vote = playback.VoteSkipView(player.client, player, member)
-    # Claim the slot before the send, so a second member skipping in the same breath joins this vote instead of
-    # posting a rival card that tallies votes nobody can see.
+    # Claim the slot before sending, so a near-simultaneous skip joins this vote instead of posting a rival card.
     store.skip_vote(guild.id, vote, "set")
     target = store.play_ch(guild.id) or channel or member.voice.channel
     play_msg, _ = store.play_msg(guild.id)
@@ -292,9 +292,9 @@ async def set_loop(guild: discord.Guild, member: discord.Member, mode: sonolink.
 
 def next_loop(player: SquarePlayer) -> sonolink.QueueMode:
     if player.queue_mode is sonolink.QueueMode.NORMAL:
+        return sonolink.QueueMode.LOOP_ALL if len(player.queue) else sonolink.QueueMode.LOOP
+    if player.queue_mode is sonolink.QueueMode.LOOP_ALL:
         return sonolink.QueueMode.LOOP
-    if player.queue_mode is sonolink.QueueMode.LOOP and len(player.queue):
-        return sonolink.QueueMode.LOOP_ALL
     return sonolink.QueueMode.NORMAL
 
 
@@ -350,14 +350,19 @@ async def play(
     *,
     channel: discord.abc.Messageable | None,
     now: bool = False,
+    loaded: Playlist | None = None,
 ) -> Enqueued:
+    """Queues a search or link, or `loaded`, tracks the bot already holds, in place of `query`."""
     # Local: `music/play.py` imports `music/player.py`, which imports this module
     from square.music.play import ensure_connected, resolve_and_enqueue, resolve_query
+
+    async def held() -> tuple[Playlist, None]:
+        return loaded, None
 
     bound = request.channel_id(guild.id) is not None
     if bound:
         request.prime(client, guild.id)
-    search = asyncio.create_task(resolve_query(client, query))
+    search = asyncio.create_task(held() if loaded is not None else resolve_query(client, query))
     player, err, connected_now = await ensure_connected(client, member)
     if err or player is None:
         search.cancel()

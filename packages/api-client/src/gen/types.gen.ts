@@ -192,6 +192,173 @@ export type BotProfilePatch = {
 };
 
 /**
+ * CatalogAlbum
+ */
+export type CatalogAlbum = {
+    id: string;
+    title: string;
+    kind: string;
+    artists: Array<CatalogRef>;
+    year: string | null;
+    artworkUrl: string | null;
+    playUrl: string | null;
+    explicit: boolean;
+};
+
+/**
+ * CatalogAlbumPage
+ */
+export type CatalogAlbumPage = {
+    album: CatalogAlbum;
+    description: string | null;
+    duration: string | null;
+    trackCount: number;
+    tracks: Array<CatalogSong>;
+};
+
+/**
+ * CatalogArtist
+ */
+export type CatalogArtist = {
+    id: string;
+    name: string;
+    artworkUrl: string | null;
+    subscribers: string | null;
+};
+
+/**
+ * CatalogArtistPage
+ */
+export type CatalogArtistPage = {
+    id: string;
+    name: string;
+    bannerUrl: string | null;
+    description: string | null;
+    subscribers: string | null;
+    audience: string | null;
+    playUrl: string | null;
+    songs: Array<CatalogSong>;
+    albums: Array<CatalogAlbum>;
+    singles: Array<CatalogAlbum>;
+    videos: Array<CatalogSong>;
+    related: Array<CatalogArtist>;
+};
+
+/**
+ * CatalogChartArtist
+ */
+export type CatalogChartArtist = {
+    id: string;
+    name: string;
+    artworkUrl: string | null;
+    subscribers: string | null;
+    rank: number | null;
+    trend: "up" | "down" | "neutral" | null;
+};
+
+/**
+ * CatalogCharts
+ */
+export type CatalogCharts = {
+    region: string;
+    regions: Array<string>;
+    top: CatalogPlaylist | null;
+    topSongs: Array<CatalogSong>;
+    playlists: Array<CatalogPlaylist>;
+    artists: Array<CatalogChartArtist>;
+};
+
+/**
+ * CatalogExplore
+ */
+export type CatalogExplore = {
+    newReleases: Array<CatalogAlbum>;
+    trending: Array<CatalogSong>;
+    trendingPlayUrl: string | null;
+    moods: Array<CatalogMoodGroup>;
+};
+
+/**
+ * CatalogMoodGroup
+ */
+export type CatalogMoodGroup = {
+    title: string;
+    moods: Array<string>;
+};
+
+/**
+ * CatalogPlaylist
+ */
+export type CatalogPlaylist = {
+    id: string;
+    title: string;
+    author: string | null;
+    trackCount: number | null;
+    artworkUrl: string | null;
+    playUrl: string;
+};
+
+/**
+ * CatalogPlaylistPage
+ */
+export type CatalogPlaylistPage = {
+    playlist: CatalogPlaylist;
+    description: string | null;
+    duration: string | null;
+    tracks: Array<CatalogSong>;
+};
+
+/**
+ * CatalogRef
+ */
+export type CatalogRef = {
+    id: string | null;
+    name: string;
+};
+
+/**
+ * CatalogSearch
+ */
+export type CatalogSearch = {
+    top: CatalogTop | null;
+    songs: Array<CatalogSong>;
+    videos: Array<CatalogSong>;
+    albums: Array<CatalogAlbum>;
+    artists: Array<CatalogArtist>;
+    playlists: Array<CatalogPlaylist>;
+};
+
+/**
+ * CatalogSong
+ */
+export type CatalogSong = {
+    identifier: string;
+    title: string;
+    author: string;
+    uri: string | null;
+    artworkUrl: string | null;
+    lengthMs: number;
+    isStream: boolean;
+    source: string;
+    isrc: string | null;
+    requester: Person | null;
+    artists: Array<CatalogRef>;
+    album: CatalogRef | null;
+    explicit: boolean;
+    video: boolean;
+};
+
+/**
+ * CatalogTop
+ */
+export type CatalogTop = {
+    song: CatalogSong | null;
+    album: CatalogAlbum | null;
+    artist: CatalogArtist | null;
+    playlist: CatalogPlaylist | null;
+};
+
+/**
  * Channel
  */
 export type Channel = {
@@ -1119,12 +1286,44 @@ export type Purged = {
 };
 
 /**
+ * QueueEntry
+ */
+export type QueueEntry = {
+    index: number;
+    track: Track;
+};
+
+/**
  * QueueMove
  */
 export type QueueMove = {
     index: number;
     identifier: string;
     to: number;
+};
+
+/**
+ * QueuePage
+ */
+export type QueuePage = {
+    entries: Array<QueueEntry>;
+    matched: number;
+};
+
+/**
+ * QueueRequester
+ */
+export type QueueRequester = {
+    person: Person;
+    count: number;
+};
+
+/**
+ * QueueRequesters
+ */
+export type QueueRequesters = {
+    people: Array<QueueRequester>;
+    total: number;
 };
 
 /**
@@ -1191,6 +1390,24 @@ export type Role = {
 };
 
 /**
+ * SavedQueue
+ */
+export type SavedQueue = {
+    reason: "inactivity" | "empty" | "disconnected";
+    savedAt: number;
+    total: number;
+    preview: Array<Track>;
+};
+
+/**
+ * SavedTracks
+ */
+export type SavedTracks = {
+    tracks: Array<Track>;
+    total: number;
+};
+
+/**
  * SearchResults
  */
 export type SearchResults = {
@@ -1203,6 +1420,32 @@ export type SearchResults = {
  */
 export type Seek = {
     positionMs: number;
+};
+
+/**
+ * ServerSong
+ */
+export type ServerSong = {
+    identifier: string;
+    title: string;
+    author: string;
+    uri: string | null;
+    artworkUrl: string | null;
+    lengthMs: number;
+    isStream: boolean;
+    source: string;
+    isrc: string | null;
+    requester: Person | null;
+    plays: number;
+    lastPlayedAt: number;
+};
+
+/**
+ * ServerSongs
+ */
+export type ServerSongs = {
+    recent: Array<ServerSong>;
+    popular: Array<ServerSong>;
 };
 
 /**
@@ -1326,9 +1569,10 @@ export type StarboardPatch = {
  * SuggestedTracks
  */
 export type SuggestedTracks = {
-    artist: string | null;
-    byArtist: Array<Track>;
-    similar: Array<Track>;
+    artist: CatalogRef | null;
+    byArtist: Array<CatalogSong>;
+    similar: Array<CatalogSong>;
+    artists: Array<CatalogArtist>;
 };
 
 /**
@@ -5707,6 +5951,116 @@ export type MusicQueueResponses = {
 
 export type MusicQueueResponse = MusicQueueResponses[keyof MusicQueueResponses];
 
+export type MusicQueuePageData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: {
+        /**
+         * How many matching tracks to skip
+         */
+        offset?: number;
+        limit?: number;
+        /**
+         * Matches the title, artist or who added it
+         */
+        q?: string | null;
+        /**
+         * Only tracks this member added
+         */
+        requester?: string | null;
+    };
+    url: "/guilds/{guild_id}/music/queue/page";
+};
+
+export type MusicQueuePageErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type MusicQueuePageError = MusicQueuePageErrors[keyof MusicQueuePageErrors];
+
+export type MusicQueuePageResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: QueuePage;
+};
+
+export type MusicQueuePageResponse = MusicQueuePageResponses[keyof MusicQueuePageResponses];
+
+export type MusicQueueRequestersData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: {
+        /**
+         * Matches their name
+         */
+        q?: string | null;
+        limit?: number;
+    };
+    url: "/guilds/{guild_id}/music/queue/requesters";
+};
+
+export type MusicQueueRequestersErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type MusicQueueRequestersError = MusicQueueRequestersErrors[keyof MusicQueueRequestersErrors];
+
+export type MusicQueueRequestersResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: QueueRequesters;
+};
+
+export type MusicQueueRequestersResponse = MusicQueueRequestersResponses[keyof MusicQueueRequestersResponses];
+
 export type MusicHistoryData = {
     body?: never;
     headers: {
@@ -5895,6 +6249,599 @@ export type MusicSuggestionsResponses = {
 };
 
 export type MusicSuggestionsResponse = MusicSuggestionsResponses[keyof MusicSuggestionsResponses];
+
+export type CatalogSearchData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query: {
+        /**
+         * What to look for
+         */
+        q: string;
+        /**
+         * One kind of result, or `all` for the best of each
+         */
+        type?: "all" | "songs" | "videos" | "albums" | "artists" | "playlists";
+    };
+    url: "/guilds/{guild_id}/music/catalog/search";
+};
+
+export type CatalogSearchErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogSearchError = CatalogSearchErrors[keyof CatalogSearchErrors];
+
+export type CatalogSearchResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: CatalogSearch;
+};
+
+export type CatalogSearchResponse = CatalogSearchResponses[keyof CatalogSearchResponses];
+
+export type CatalogArtistData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+        /**
+         * A YouTube Music ID
+         */
+        artist_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/catalog/artists/{artist_id}";
+};
+
+export type CatalogArtistErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogArtistError = CatalogArtistErrors[keyof CatalogArtistErrors];
+
+export type CatalogArtistResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: CatalogArtistPage;
+};
+
+export type CatalogArtistResponse = CatalogArtistResponses[keyof CatalogArtistResponses];
+
+export type CatalogAlbumData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+        /**
+         * A YouTube Music ID
+         */
+        album_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/catalog/albums/{album_id}";
+};
+
+export type CatalogAlbumErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogAlbumError = CatalogAlbumErrors[keyof CatalogAlbumErrors];
+
+export type CatalogAlbumResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: CatalogAlbumPage;
+};
+
+export type CatalogAlbumResponse = CatalogAlbumResponses[keyof CatalogAlbumResponses];
+
+export type CatalogPlaylistData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+        /**
+         * A YouTube Music ID
+         */
+        playlist_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/catalog/playlists/{playlist_id}";
+};
+
+export type CatalogPlaylistErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogPlaylistError = CatalogPlaylistErrors[keyof CatalogPlaylistErrors];
+
+export type CatalogPlaylistResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: CatalogPlaylistPage;
+};
+
+export type CatalogPlaylistResponse = CatalogPlaylistResponses[keyof CatalogPlaylistResponses];
+
+export type CatalogExploreData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/catalog/explore";
+};
+
+export type CatalogExploreErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogExploreError = CatalogExploreErrors[keyof CatalogExploreErrors];
+
+export type CatalogExploreResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: CatalogExplore;
+};
+
+export type CatalogExploreResponse = CatalogExploreResponses[keyof CatalogExploreResponses];
+
+export type CatalogChartsData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: {
+        /**
+         * A country code from `regions`, or ZZ for the whole world
+         */
+        region?: string;
+    };
+    url: "/guilds/{guild_id}/music/catalog/charts";
+};
+
+export type CatalogChartsErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogChartsError = CatalogChartsErrors[keyof CatalogChartsErrors];
+
+export type CatalogChartsResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: CatalogCharts;
+};
+
+export type CatalogChartsResponse = CatalogChartsResponses[keyof CatalogChartsResponses];
+
+export type CatalogFeaturedData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query: {
+        /**
+         * A mood or genre from explore
+         */
+        mood: string;
+    };
+    url: "/guilds/{guild_id}/music/catalog/featured";
+};
+
+export type CatalogFeaturedErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type CatalogFeaturedError = CatalogFeaturedErrors[keyof CatalogFeaturedErrors];
+
+export type CatalogFeaturedResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: Array<CatalogPlaylist>;
+};
+
+export type CatalogFeaturedResponse = CatalogFeaturedResponses[keyof CatalogFeaturedResponses];
+
+export type ServerSongsData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/server-songs";
+};
+
+export type ServerSongsErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type ServerSongsError = ServerSongsErrors[keyof ServerSongsErrors];
+
+export type ServerSongsResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: ServerSongs;
+};
+
+export type ServerSongsResponse = ServerSongsResponses[keyof ServerSongsResponses];
+
+export type ClearSavedQueueData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/saved-queue";
+};
+
+export type ClearSavedQueueErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+    /**
+     * The queue changed since it was read
+     */
+    409: Problem;
+    /**
+     * The bot refused the control
+     */
+    422: Problem;
+};
+
+export type ClearSavedQueueError = ClearSavedQueueErrors[keyof ClearSavedQueueErrors];
+
+export type ClearSavedQueueResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: Done;
+};
+
+export type ClearSavedQueueResponse = ClearSavedQueueResponses[keyof ClearSavedQueueResponses];
+
+export type SavedQueueData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/saved-queue";
+};
+
+export type SavedQueueErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type SavedQueueError = SavedQueueErrors[keyof SavedQueueErrors];
+
+export type SavedQueueResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: SavedQueue | null;
+};
+
+export type SavedQueueResponse = SavedQueueResponses[keyof SavedQueueResponses];
+
+export type SavedQueueTracksData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: {
+        /**
+         * How many songs to skip
+         */
+        offset?: number;
+        limit?: number;
+    };
+    url: "/guilds/{guild_id}/music/saved-queue/tracks";
+};
+
+export type SavedQueueTracksErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+};
+
+export type SavedQueueTracksError = SavedQueueTracksErrors[keyof SavedQueueTracksErrors];
+
+export type SavedQueueTracksResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: SavedTracks | null;
+};
+
+export type SavedQueueTracksResponse = SavedQueueTracksResponses[keyof SavedQueueTracksResponses];
+
+export type ResumeSavedQueueData = {
+    body?: never;
+    headers: {
+        /**
+         * The signed-in Discord user the dashboard is acting for
+         */
+        "x-actor-id": string;
+    };
+    path: {
+        /**
+         * A Discord ID
+         */
+        guild_id: string;
+    };
+    query?: never;
+    url: "/guilds/{guild_id}/music/saved-queue/resume";
+};
+
+export type ResumeSavedQueueErrors = {
+    /**
+     * Validation Exception
+     */
+    400: {
+        status_code: number;
+        detail: string;
+        extra?:
+            | null
+            | {
+                  [key: string]: unknown;
+              }
+            | Array<unknown>;
+    };
+    /**
+     * The queue changed since it was read
+     */
+    409: Problem;
+    /**
+     * The bot refused the control
+     */
+    422: Problem;
+};
+
+export type ResumeSavedQueueError = ResumeSavedQueueErrors[keyof ResumeSavedQueueErrors];
+
+export type ResumeSavedQueueResponses = {
+    /**
+     * Request fulfilled, document follows
+     */
+    200: Done;
+};
+
+export type ResumeSavedQueueResponse = ResumeSavedQueueResponses[keyof ResumeSavedQueueResponses];
 
 export type PlayQueryData = {
     body: PlayQuery;

@@ -13,12 +13,36 @@ import type {
     BotPermissionsData,
     BotPermissionsErrors,
     BotPermissionsResponses,
+    CatalogAlbumData,
+    CatalogAlbumErrors,
+    CatalogAlbumResponses,
+    CatalogArtistData,
+    CatalogArtistErrors,
+    CatalogArtistResponses,
+    CatalogChartsData,
+    CatalogChartsErrors,
+    CatalogChartsResponses,
+    CatalogExploreData,
+    CatalogExploreErrors,
+    CatalogExploreResponses,
+    CatalogFeaturedData,
+    CatalogFeaturedErrors,
+    CatalogFeaturedResponses,
+    CatalogPlaylistData,
+    CatalogPlaylistErrors,
+    CatalogPlaylistResponses,
+    CatalogSearchData,
+    CatalogSearchErrors,
+    CatalogSearchResponses,
     ChangeBonusData,
     ChangeBonusErrors,
     ChangeBonusResponses,
     ClearQueueData,
     ClearQueueErrors,
     ClearQueueResponses,
+    ClearSavedQueueData,
+    ClearSavedQueueErrors,
+    ClearSavedQueueResponses,
     ClearWarningsData,
     ClearWarningsErrors,
     ClearWarningsResponses,
@@ -153,6 +177,12 @@ import type {
     MusicPlayerResponses,
     MusicQueueData,
     MusicQueueErrors,
+    MusicQueuePageData,
+    MusicQueuePageErrors,
+    MusicQueuePageResponses,
+    MusicQueueRequestersData,
+    MusicQueueRequestersErrors,
+    MusicQueueRequestersResponses,
     MusicQueueResponses,
     MusicSuggestionsData,
     MusicSuggestionsErrors,
@@ -241,9 +271,18 @@ import type {
     ResetTicketSettingsData,
     ResetTicketSettingsErrors,
     ResetTicketSettingsResponses,
+    ResumeSavedQueueData,
+    ResumeSavedQueueErrors,
+    ResumeSavedQueueResponses,
     ReverseQueueData,
     ReverseQueueErrors,
     ReverseQueueResponses,
+    SavedQueueData,
+    SavedQueueErrors,
+    SavedQueueResponses,
+    SavedQueueTracksData,
+    SavedQueueTracksErrors,
+    SavedQueueTracksResponses,
     SearchMembersData,
     SearchMembersErrors,
     SearchMembersResponses,
@@ -256,6 +295,9 @@ import type {
     SendMessageData,
     SendMessageErrors,
     SendMessageResponses,
+    ServerSongsData,
+    ServerSongsErrors,
+    ServerSongsResponses,
     ServerStatsData,
     ServerStatsErrors,
     ServerStatsResponses,
@@ -1449,6 +1491,30 @@ export const musicQueue = <ThrowOnError extends boolean = false>(
     });
 
 /**
+ * A slice of the upcoming tracks, searched or narrowed to one member if asked
+ */
+export const musicQueuePage = <ThrowOnError extends boolean = false>(
+    options: Options<MusicQueuePageData, ThrowOnError>,
+): RequestResult<MusicQueuePageResponses, MusicQueuePageErrors, ThrowOnError> =>
+    (options.client ?? client).get<MusicQueuePageResponses, MusicQueuePageErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/queue/page",
+        ...options,
+    });
+
+/**
+ * Members with tracks in the queue, most tracks first
+ */
+export const musicQueueRequesters = <ThrowOnError extends boolean = false>(
+    options: Options<MusicQueueRequestersData, ThrowOnError>,
+): RequestResult<MusicQueueRequestersResponses, MusicQueueRequestersErrors, ThrowOnError> =>
+    (options.client ?? client).get<MusicQueueRequestersResponses, MusicQueueRequestersErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/queue/requesters",
+        ...options,
+    });
+
+/**
  * Tracks played this session, newest first
  */
 export const musicHistory = <ThrowOnError extends boolean = false>(
@@ -1485,7 +1551,7 @@ export const voiceStats = <ThrowOnError extends boolean = false>(
     });
 
 /**
- * Songs like the one playing that aren't queued, picked by autoplay or played yet
+ * Songs and artists like the one playing from YouTube Music, leaving out what's queued, picked or played
  */
 export const musicSuggestions = <ThrowOnError extends boolean = false>(
     options: Options<MusicSuggestionsData, ThrowOnError>,
@@ -1493,6 +1559,150 @@ export const musicSuggestions = <ThrowOnError extends boolean = false>(
     (options.client ?? client).get<MusicSuggestionsResponses, MusicSuggestionsErrors, ThrowOnError>({
         security: [{ scheme: "bearer", type: "http" }],
         url: "/guilds/{guild_id}/music/suggestions",
+        ...options,
+    });
+
+/**
+ * Search YouTube Music for songs, videos, albums, artists or playlists
+ */
+export const catalogSearch = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogSearchData, ThrowOnError>,
+): RequestResult<CatalogSearchResponses, CatalogSearchErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogSearchResponses, CatalogSearchErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/search",
+        ...options,
+    });
+
+/**
+ * An artist's page on YouTube Music
+ */
+export const catalogArtist = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogArtistData, ThrowOnError>,
+): RequestResult<CatalogArtistResponses, CatalogArtistErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogArtistResponses, CatalogArtistErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/artists/{artist_id}",
+        ...options,
+    });
+
+/**
+ * An album and its tracks on YouTube Music
+ */
+export const catalogAlbum = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogAlbumData, ThrowOnError>,
+): RequestResult<CatalogAlbumResponses, CatalogAlbumErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogAlbumResponses, CatalogAlbumErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/albums/{album_id}",
+        ...options,
+    });
+
+/**
+ * A playlist and its first 100 tracks on YouTube Music
+ */
+export const catalogPlaylist = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogPlaylistData, ThrowOnError>,
+): RequestResult<CatalogPlaylistResponses, CatalogPlaylistErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogPlaylistResponses, CatalogPlaylistErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/playlists/{playlist_id}",
+        ...options,
+    });
+
+/**
+ * New releases, trending songs and the moods and genres on YouTube Music
+ */
+export const catalogExplore = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogExploreData, ThrowOnError>,
+): RequestResult<CatalogExploreResponses, CatalogExploreErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogExploreResponses, CatalogExploreErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/explore",
+        ...options,
+    });
+
+/**
+ * YouTube Music's charts for a country, or the whole world
+ */
+export const catalogCharts = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogChartsData, ThrowOnError>,
+): RequestResult<CatalogChartsResponses, CatalogChartsErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogChartsResponses, CatalogChartsErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/charts",
+        ...options,
+    });
+
+/**
+ * YouTube Music's own playlists for a mood or genre
+ */
+export const catalogFeatured = <ThrowOnError extends boolean = false>(
+    options: Options<CatalogFeaturedData, ThrowOnError>,
+): RequestResult<CatalogFeaturedResponses, CatalogFeaturedErrors, ThrowOnError> =>
+    (options.client ?? client).get<CatalogFeaturedResponses, CatalogFeaturedErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/catalog/featured",
+        ...options,
+    });
+
+/**
+ * What this server played last and plays most, kept across restarts
+ */
+export const serverSongs = <ThrowOnError extends boolean = false>(
+    options: Options<ServerSongsData, ThrowOnError>,
+): RequestResult<ServerSongsResponses, ServerSongsErrors, ThrowOnError> =>
+    (options.client ?? client).get<ServerSongsResponses, ServerSongsErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/server-songs",
+        ...options,
+    });
+
+/**
+ * Throw the saved songs away
+ */
+export const clearSavedQueue = <ThrowOnError extends boolean = false>(
+    options: Options<ClearSavedQueueData, ThrowOnError>,
+): RequestResult<ClearSavedQueueResponses, ClearSavedQueueErrors, ThrowOnError> =>
+    (options.client ?? client).delete<ClearSavedQueueResponses, ClearSavedQueueErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/saved-queue",
+        ...options,
+    });
+
+/**
+ * The songs left when the player last stopped on its own, kept for a week
+ */
+export const savedQueue = <ThrowOnError extends boolean = false>(
+    options: Options<SavedQueueData, ThrowOnError>,
+): RequestResult<SavedQueueResponses, SavedQueueErrors, ThrowOnError> =>
+    (options.client ?? client).get<SavedQueueResponses, SavedQueueErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/saved-queue",
+        ...options,
+    });
+
+/**
+ * A slice of the saved songs, in the order they were queued
+ */
+export const savedQueueTracks = <ThrowOnError extends boolean = false>(
+    options: Options<SavedQueueTracksData, ThrowOnError>,
+): RequestResult<SavedQueueTracksResponses, SavedQueueTracksErrors, ThrowOnError> =>
+    (options.client ?? client).get<SavedQueueTracksResponses, SavedQueueTracksErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/saved-queue/tracks",
+        ...options,
+    });
+
+/**
+ * Queue the saved songs again
+ */
+export const resumeSavedQueue = <ThrowOnError extends boolean = false>(
+    options: Options<ResumeSavedQueueData, ThrowOnError>,
+): RequestResult<ResumeSavedQueueResponses, ResumeSavedQueueErrors, ThrowOnError> =>
+    (options.client ?? client).post<ResumeSavedQueueResponses, ResumeSavedQueueErrors, ThrowOnError>({
+        security: [{ scheme: "bearer", type: "http" }],
+        url: "/guilds/{guild_id}/music/saved-queue/resume",
         ...options,
     });
 

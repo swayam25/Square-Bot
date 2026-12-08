@@ -6,7 +6,9 @@ import sonolink
 import time
 from discord.ext import commands, tasks
 from square.core import Client
-from square.music import request, stay, store
+from square.db.funcs.plays import record_play
+from square.music import leftover, request, stay, store
+from square.music.artwork import cover
 from square.music.core import (
     SquarePlayer,
     fetch_node_info,
@@ -42,6 +44,28 @@ from square.utils import config
 from square.utils.emoji import emoji
 
 log = logging.getLogger(__name__)
+
+
+async def _count_play(player: SquarePlayer, track: sonolink.models.Playable) -> None:
+    if player.last_counted == track.identifier:
+        return
+    player.last_counted = track.identifier
+    try:
+        await record_play(
+            player.guild.id,
+            identifier=track.identifier,
+            source=track.source_name,
+            title=track.title,
+            author=track.author,
+            uri=track.uri,
+            artwork_url=cover(track),
+            length_ms=track.length,
+            is_stream=track.is_stream,
+        )
+    except Exception as exc:
+        log.warning("Couldn't count a play in %s: %s", player.guild.id, exc)
+
+
 KICK_GRACE = 2.0
 _reaping: set[asyncio.Task] = set()  # Strong refs: the loop only holds weak ones, so a sleeping task can be collected
 FAILOVER_INTERVAL = 5.0
@@ -87,7 +111,7 @@ class Listeners:
             await stay.unbind(guild.id)
             player = get_player(self.client, guild.id)
             if player:
-                await stop_player(player, guild, force=True)
+                await stop_player(player, guild, force=True, reason="disconnected")
             return
         if not request.is_request_channel(guild.id, channel.id):
             return
@@ -115,10 +139,9 @@ class Listeners:
 
     async def _drop_failed_over(self, node: sonolink.Node) -> None:
         """
-        Destroys the players a resumed node still holds for guilds that failed over while it was down.
+        Destroys players a resumed node still holds for guilds that failed over.
 
-        Lavalink keeps a resumable session's players alive, so without this the old node would come
-        back playing into the same voice connection as the node that took over.
+        Otherwise it would play into the same voice connection as the node that took over.
         """
         try:
             held = await node.fetch_players()
@@ -136,10 +159,9 @@ class Listeners:
     @tasks.loop(seconds=FAILOVER_INTERVAL)
     async def failover(self):
         """
-        Moves players off a node that has stayed down for a full tick onto a healthy one.
+        Moves players off a node down for a full tick.
 
-        Polled because a node that drops goes straight into reconnecting without firing
-        `node_close`. The tick of grace spares the players a move when a node is back in seconds.
+        Polled since a dropped node reconnects without `node_close`. The tick spares quick recoveries.
         """
         down = {node.id for node in self.client.sonolink.nodes if not node.is_connected}
         stranded, self._down_nodes = self._down_nodes & down, down
@@ -172,6 +194,11 @@ class Listeners:
                 player.pings.append((round(time.time() * 1000), player.voice_ping))
 
     @commands.Cog.listener()
+    async def on_music_update(self, guild_id: int):
+        if player := get_player(self.client, guild_id):
+            leftover.remember(player)
+
+    @commands.Cog.listener()
     async def on_sonolink_track_start(self, player: SquarePlayer, event: sonolink.TrackStartEvent):
         guild_id = player.guild.id
         if not await player.settle(event.track, time.monotonic()):
@@ -183,7 +210,10 @@ class Listeners:
                 pending.cancel()
         await cancel_vote(guild_id)
         await asyncio.gather(
-            render_player(self.client, guild_id, force_new=relocate), set_track_status(player), return_exceptions=True
+            render_player(self.client, guild_id, force_new=relocate),
+            set_track_status(player),
+            _count_play(player, event.track),
+            return_exceptions=True,
         )
         start_progress(self.client, guild_id)
         await stage_autoplay(player)
@@ -233,14 +263,15 @@ class Listeners:
         if guild is None:
             cleanup_guild(self.client, player.guild.id)
             return
-        if event.trigger is sonolink.DisconnectTriggerType.INACTIVITY:
+        inactive = event.trigger is sonolink.DisconnectTriggerType.INACTIVITY
+        if inactive:
             channel = player.channel
             await music_log(
                 guild.id,
                 f"{emoji.remove} Left {channel.mention if channel else 'the voice channel'} due to inactivity.",
                 color=config.color.red,
             )
-        await stop_player(player, guild, force=True)
+        await stop_player(player, guild, force=True, reason="inactivity" if inactive else "disconnected")
         stay.schedule_rejoin(self.client, guild.id)
 
     @commands.Cog.listener()
@@ -323,11 +354,9 @@ class Listeners:
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         """
-        Handles a request channel's traffic, and tracks chat weight everywhere else.
+        Request channel traffic, and chat weight everywhere else.
 
-        One listener rather than two: py-cord runs them concurrently, so a consumed request would
-        otherwise still add chat weight and schedule a relocation for a message that is gone. The
-        card in a request channel never moves, so nothing there is weighed at all.
+        One listener, since py-cord runs listeners concurrently and a consumed request would still be weighed.
         """
         if not message.guild:
             return

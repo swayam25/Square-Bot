@@ -115,6 +115,70 @@ export const zBotProfilePatch = z.object({
 });
 
 /**
+ * CatalogArtist
+ */
+export const zCatalogArtist = z.object({
+    id: z.string(),
+    name: z.string(),
+    artworkUrl: z.string().nullable(),
+    subscribers: z.string().nullable(),
+});
+
+/**
+ * CatalogChartArtist
+ */
+export const zCatalogChartArtist = z.object({
+    id: z.string(),
+    name: z.string(),
+    artworkUrl: z.string().nullable(),
+    subscribers: z.string().nullable(),
+    rank: z.int().nullable(),
+    trend: z.enum(["up", "down", "neutral"]).nullable(),
+});
+
+/**
+ * CatalogMoodGroup
+ */
+export const zCatalogMoodGroup = z.object({
+    title: z.string(),
+    moods: z.array(z.string()),
+});
+
+/**
+ * CatalogPlaylist
+ */
+export const zCatalogPlaylist = z.object({
+    id: z.string(),
+    title: z.string(),
+    author: z.string().nullable(),
+    trackCount: z.int().nullable(),
+    artworkUrl: z.string().nullable(),
+    playUrl: z.string(),
+});
+
+/**
+ * CatalogRef
+ */
+export const zCatalogRef = z.object({
+    id: z.string().nullable(),
+    name: z.string(),
+});
+
+/**
+ * CatalogAlbum
+ */
+export const zCatalogAlbum = z.object({
+    id: z.string(),
+    title: z.string(),
+    kind: z.string(),
+    artists: z.array(zCatalogRef),
+    year: z.string().nullable(),
+    artworkUrl: z.string().nullable(),
+    playUrl: z.string().nullable(),
+    explicit: z.boolean(),
+});
+
+/**
  * Channel
  */
 export const zChannel = z.object({
@@ -769,6 +833,109 @@ export const zAutoroleSettings = z.object({
 });
 
 /**
+ * CatalogSong
+ */
+export const zCatalogSong = z.object({
+    identifier: z.string(),
+    title: z.string(),
+    author: z.string(),
+    uri: z.string().nullable(),
+    artworkUrl: z.string().nullable(),
+    lengthMs: z.int(),
+    isStream: z.boolean(),
+    source: z.string(),
+    isrc: z.string().nullable(),
+    requester: zPerson.nullable(),
+    artists: z.array(zCatalogRef),
+    album: zCatalogRef.nullable(),
+    explicit: z.boolean(),
+    video: z.boolean(),
+});
+
+/**
+ * CatalogAlbumPage
+ */
+export const zCatalogAlbumPage = z.object({
+    album: zCatalogAlbum,
+    description: z.string().nullable(),
+    duration: z.string().nullable(),
+    trackCount: z.int(),
+    tracks: z.array(zCatalogSong),
+});
+
+/**
+ * CatalogArtistPage
+ */
+export const zCatalogArtistPage = z.object({
+    id: z.string(),
+    name: z.string(),
+    bannerUrl: z.string().nullable(),
+    description: z.string().nullable(),
+    subscribers: z.string().nullable(),
+    audience: z.string().nullable(),
+    playUrl: z.string().nullable(),
+    songs: z.array(zCatalogSong),
+    albums: z.array(zCatalogAlbum),
+    singles: z.array(zCatalogAlbum),
+    videos: z.array(zCatalogSong),
+    related: z.array(zCatalogArtist),
+});
+
+/**
+ * CatalogCharts
+ */
+export const zCatalogCharts = z.object({
+    region: z.string(),
+    regions: z.array(z.string()),
+    top: zCatalogPlaylist.nullable(),
+    topSongs: z.array(zCatalogSong),
+    playlists: z.array(zCatalogPlaylist),
+    artists: z.array(zCatalogChartArtist),
+});
+
+/**
+ * CatalogExplore
+ */
+export const zCatalogExplore = z.object({
+    newReleases: z.array(zCatalogAlbum),
+    trending: z.array(zCatalogSong),
+    trendingPlayUrl: z.string().nullable(),
+    moods: z.array(zCatalogMoodGroup),
+});
+
+/**
+ * CatalogPlaylistPage
+ */
+export const zCatalogPlaylistPage = z.object({
+    playlist: zCatalogPlaylist,
+    description: z.string().nullable(),
+    duration: z.string().nullable(),
+    tracks: z.array(zCatalogSong),
+});
+
+/**
+ * CatalogTop
+ */
+export const zCatalogTop = z.object({
+    song: zCatalogSong.nullable(),
+    album: zCatalogAlbum.nullable(),
+    artist: zCatalogArtist.nullable(),
+    playlist: zCatalogPlaylist.nullable(),
+});
+
+/**
+ * CatalogSearch
+ */
+export const zCatalogSearch = z.object({
+    top: zCatalogTop.nullable(),
+    songs: z.array(zCatalogSong),
+    videos: z.array(zCatalogSong),
+    albums: z.array(zCatalogAlbum),
+    artists: z.array(zCatalogArtist),
+    playlists: z.array(zCatalogPlaylist),
+});
+
+/**
  * Entrant
  */
 export const zEntrant = z.object({
@@ -940,6 +1107,22 @@ export const zQueueMove = z.object({
 });
 
 /**
+ * QueueRequester
+ */
+export const zQueueRequester = z.object({
+    person: zPerson,
+    count: z.int(),
+});
+
+/**
+ * QueueRequesters
+ */
+export const zQueueRequesters = z.object({
+    people: z.array(zQueueRequester),
+    total: z.int(),
+});
+
+/**
  * QueuedTrack
  */
 export const zQueuedTrack = z.object({
@@ -988,6 +1171,32 @@ export const zRole = z.object({
  */
 export const zSeek = z.object({
     positionMs: z.int().gte(0),
+});
+
+/**
+ * ServerSong
+ */
+export const zServerSong = z.object({
+    identifier: z.string(),
+    title: z.string(),
+    author: z.string(),
+    uri: z.string().nullable(),
+    artworkUrl: z.string().nullable(),
+    lengthMs: z.int(),
+    isStream: z.boolean(),
+    source: z.string(),
+    isrc: z.string().nullable(),
+    requester: zPerson.nullable(),
+    plays: z.int(),
+    lastPlayedAt: z.int(),
+});
+
+/**
+ * ServerSongs
+ */
+export const zServerSongs = z.object({
+    recent: z.array(zServerSong),
+    popular: z.array(zServerSong),
 });
 
 /**
@@ -1119,6 +1328,16 @@ export const zStarboardPatch = z.object({
 });
 
 /**
+ * SuggestedTracks
+ */
+export const zSuggestedTracks = z.object({
+    artist: zCatalogRef.nullable(),
+    byArtist: z.array(zCatalogSong),
+    similar: z.array(zCatalogSong),
+    artists: z.array(zCatalogArtist),
+});
+
+/**
  * TicketDetail
  */
 export const zTicketDetail = z.object({
@@ -1216,6 +1435,22 @@ export const zTrack = z.object({
 });
 
 /**
+ * QueueEntry
+ */
+export const zQueueEntry = z.object({
+    index: z.int(),
+    track: zTrack,
+});
+
+/**
+ * QueuePage
+ */
+export const zQueuePage = z.object({
+    entries: z.array(zQueueEntry),
+    matched: z.int(),
+});
+
+/**
  * QueueState
  */
 export const zQueueState = z.object({
@@ -1226,20 +1461,29 @@ export const zQueueState = z.object({
 });
 
 /**
+ * SavedQueue
+ */
+export const zSavedQueue = z.object({
+    reason: z.enum(["inactivity", "empty", "disconnected"]),
+    savedAt: z.int(),
+    total: z.int(),
+    preview: z.array(zTrack),
+});
+
+/**
+ * SavedTracks
+ */
+export const zSavedTracks = z.object({
+    tracks: z.array(zTrack),
+    total: z.int(),
+});
+
+/**
  * SearchResults
  */
 export const zSearchResults = z.object({
     playlist: zPlaylistInfo.nullable(),
     tracks: z.array(zTrack),
-});
-
-/**
- * SuggestedTracks
- */
-export const zSuggestedTracks = z.object({
-    artist: z.string().nullable(),
-    byArtist: z.array(zTrack),
-    similar: z.array(zTrack),
 });
 
 /**
@@ -2730,6 +2974,44 @@ export const zMusicQueuePath = z.object({
  */
 export const zMusicQueueResponse = zQueueState;
 
+export const zMusicQueuePageHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zMusicQueuePagePath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+export const zMusicQueuePageQuery = z.object({
+    offset: z.int().gte(0).lte(100000000).optional().default(0),
+    limit: z.int().gte(1).lte(100).optional().default(100),
+    q: z.string().nullish(),
+    requester: z.string().nullish(),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zMusicQueuePageResponse = zQueuePage;
+
+export const zMusicQueueRequestersHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zMusicQueueRequestersPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+export const zMusicQueueRequestersQuery = z.object({
+    q: z.string().nullish(),
+    limit: z.int().gte(1).lte(100).optional().default(20),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zMusicQueueRequestersResponse = zQueueRequesters;
+
 export const zMusicHistoryHeaders = z.object({
     "x-actor-id": z.string().regex(/^\d{17,20}$/),
 });
@@ -2786,6 +3068,187 @@ export const zMusicSuggestionsPath = z.object({
  * Request fulfilled, document follows
  */
 export const zMusicSuggestionsResponse = zSuggestedTracks;
+
+export const zCatalogSearchHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogSearchPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogSearchQuery = z.object({
+    q: z.string().min(1).max(200),
+    type: z.enum(["all", "songs", "videos", "albums", "artists", "playlists"]).optional().default("all"),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogSearchResponse = zCatalogSearch;
+
+export const zCatalogArtistHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogArtistPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+    artist_id: z.string().regex(/^[\w-]{8,64}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogArtistResponse = zCatalogArtistPage;
+
+export const zCatalogAlbumHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogAlbumPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+    album_id: z.string().regex(/^[\w-]{8,64}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogAlbumResponse = zCatalogAlbumPage;
+
+export const zCatalogPlaylistHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogPlaylistPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+    playlist_id: z.string().regex(/^[\w-]{8,64}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogPlaylistResponse = zCatalogPlaylistPage;
+
+export const zCatalogExploreHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogExplorePath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogExploreResponse = zCatalogExplore;
+
+export const zCatalogChartsHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogChartsPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogChartsQuery = z.object({
+    region: z
+        .string()
+        .regex(/^[A-Z]{2}$/)
+        .optional()
+        .default("ZZ"),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogChartsResponse = zCatalogCharts;
+
+export const zCatalogFeaturedHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogFeaturedPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+export const zCatalogFeaturedQuery = z.object({
+    mood: z.string().min(1).max(100),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zCatalogFeaturedResponse = z.array(zCatalogPlaylist);
+
+export const zServerSongsHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zServerSongsPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zServerSongsResponse = zServerSongs;
+
+export const zClearSavedQueueHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zClearSavedQueuePath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zClearSavedQueueResponse = zDone;
+
+export const zSavedQueueHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zSavedQueuePath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zSavedQueueResponse = zSavedQueue.nullable();
+
+export const zSavedQueueTracksHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zSavedQueueTracksPath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+export const zSavedQueueTracksQuery = z.object({
+    offset: z.int().gte(0).lte(100).optional().default(0),
+    limit: z.int().gte(1).lte(50).optional().default(50),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zSavedQueueTracksResponse = zSavedTracks.nullable();
+
+export const zResumeSavedQueueHeaders = z.object({
+    "x-actor-id": z.string().regex(/^\d{17,20}$/),
+});
+
+export const zResumeSavedQueuePath = z.object({
+    guild_id: z.string().regex(/^\d{17,20}$/),
+});
+
+/**
+ * Request fulfilled, document follows
+ */
+export const zResumeSavedQueueResponse = zDone;
 
 export const zPlayQueryBody = zPlayQuery;
 

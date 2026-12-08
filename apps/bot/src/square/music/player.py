@@ -8,7 +8,7 @@ from itertools import islice
 from pathlib import Path
 from square.core import Client
 from square.core.view import DesignerView
-from square.music import controls, dj, request, stay, store
+from square.music import controls, dj, leftover, request, stay, store
 from square.music.artwork import cover
 from square.music.core import (
     SquarePlayer,
@@ -27,8 +27,8 @@ from square.utils.emoji import Icon, emoji
 from square.utils.helpers import fmt_count, plural
 
 _render_locks: dict[int, asyncio.Lock] = {}
-# Renders asked for while one was in flight, and whether any of them wanted a new message. The one in flight draws
-# again once it's done, because the state it drew may already be stale, e.g. a pause pressed mid-edit.
+# Renders asked for mid-flight, and whether any wanted a new message. The in-flight one redraws after, since its state
+# may be stale.
 _rerender: dict[int, bool] = {}
 
 _BAR_REFRESH_INTERVAL = 10.0
@@ -57,14 +57,9 @@ def has_idle_gif(message: discord.Message | discord.PartialMessage) -> bool | No
 
 def idle_edit_attachments(message: discord.Message) -> dict:
     """
-    Returns the edit kwargs that give a card the idle GIF, or nothing when it already has it.
+    Edit kwargs that add the idle GIF, or nothing when it's there.
 
-    The GIF is never removed once attached. A components v2 message hides any attachment that no
-    component points at, so it costs nothing while a track plays, and keeping it saves a ~1MB
-    upload every time playback stops.
-
-    Args:
-        message (:class:`Message`): The card, as a full message.
+    Never removed: Components V2 hides unreferenced attachments, and keeping it saves a ~1MB upload per stop.
     """
     if has_idle_gif(message):
         return {}
@@ -80,21 +75,12 @@ def _get_render_lock(guild_id: int) -> asyncio.Lock:
 
 async def render_player(client: Client, guild_id: int, *, force_new: bool = False, wait: bool = False) -> None:
     """
-    Renders the single persistent player message.
+    Renders the single player card.
 
-    Edits the player in place while it is still the latest message, otherwise deletes the stale player and posts a fresh one at the bottom of the channel.
-    A render asked for while another is in flight doesn't run beside it: the one in flight draws again once it's done,
-    so a burst costs one extra edit and the card always ends on the latest state.
-
-    With nothing playing this renders the resting card for a bound request channel, and does
-    nothing at all anywhere else.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        guild_id (int): The guild to render the player for.
-        force_new (bool): Always send a new player message instead of editing.
-        wait (bool): Queue behind an in-flight render as a render of its own, instead of folding into its redraw.
-            For callers that need the card drawn by the time this returns.
+    - Edits in place while it's the latest message, else reposts at the bottom.
+    - A render asked for mid-flight folds into one redraw after it, so the card ends on the latest state. `wait` queues
+      as its own render instead.
+    - Idle: the resting card in a bound request channel, nothing elsewhere.
     """
     client.dispatch("music_update", guild_id)
     lock = _get_render_lock(guild_id)
@@ -114,9 +100,8 @@ async def render_player(client: Client, guild_id: int, *, force_new: bool = Fals
 
 
 async def _render_card(client: Client, guild_id: int, force_new: bool) -> None:
-    # Everything below is read after the wait, not before it. A `wait=True` caller can sit on
-    # this lock while playback stops, and an attachment set that disagrees with the shape the
-    # view actually built is a 400, not a `NotFound` the send path below would absorb.
+    # Read after the wait: a `wait=True` caller can hold here while playback stops, and mismatched attachments are a
+    # 400, not an absorbed `NotFound`.
     channel = store.play_ch(guild_id)
     if not channel:
         return
@@ -127,8 +112,8 @@ async def _render_card(client: Client, guild_id: int, force_new: bool) -> None:
         return
     force_new = force_new and not bound
     play_msg, _ = store.play_msg(guild_id)
-    # `/set music` mid-session leaves the free-form card behind in another channel. It cannot be
-    # edited into the bound one, so it is deleted and replaced below instead.
+    # `/set music` mid-session leaves the free-form card in another channel. It can't move, so it's deleted and
+    # replaced.
     stale = play_msg is not None and play_msg.channel.id != channel.id
     if play_msg and not force_new and not stale:
         try:
@@ -186,20 +171,10 @@ def schedule_render(
 
 async def repaint_deleted_card(client: Client, guild_id: int, deleted_ids: set[int]) -> None:
     """
-    Reposts the card when it is deleted out from under a guild that still needs one.
+    Reposts a deleted card the guild still needs.
 
-    The progress ticker repaints a playing card every few seconds and would repost it by itself, but
-    it holds still while paused and never runs at all for a stream, and a resting bound card has no
-    ticker behind it either. Those are the cases that would otherwise sit there cardless.
-
-    Waiting on the render lock is what tells a mod's delete apart from the bot's own: a relocation
-    deletes the card it has just replaced, and by the time the lock frees the store already holds
-    the replacement, so the ID no longer matches.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        guild_id (int): The guild the deleted messages belong to.
-        deleted_ids (set[int]): The message IDs that were deleted.
+    - The ticker covers a playing card, not a paused one, a stream or a resting bound card.
+    - Waiting on the render lock tells a mod's delete from a relocation's: by then the store holds the new ID.
     """
     play_msg, _ = store.play_msg(guild_id)
     if play_msg is None or play_msg.id not in deleted_ids:
@@ -246,14 +221,9 @@ def _cancel_tasks(guild_id: int) -> None:
 
 def cleanup_guild(client: Client, guild_id: int) -> None:
     """
-    Releases all per-guild in-memory state: locks, scheduled tasks (progress ticker, relocation), and every store key.
+    Releases a guild's in-memory state: locks, tasks and store keys.
 
-    Cancels tasks first, then flushes the store so the guild entry is dropped entirely. A bound
-    guild keeps its card, so its binding is primed straight back into the store the flush emptied.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        guild_id (int): The guild to release.
+    Tasks are cancelled before the flush, and a bound guild's binding is primed back in.
     """
     lock = _render_locks.get(guild_id)
     if lock is not None and not lock.locked():
@@ -309,23 +279,20 @@ def stop_verb(guild_id: int) -> str:
     return "stopped" if stay.channel_id(guild_id) is not None else "destroyed"
 
 
-async def stop_player(player: SquarePlayer, guild: discord.Guild, *, force: bool = False) -> None:
+async def stop_player(
+    player: SquarePlayer, guild: discord.Guild, *, force: bool = False, reason: str | None = None
+) -> None:
     """
-    Clears the VC status, disconnects (destroying the lavalink-side player), and deletes the player card.
+    Clears the VC status, disconnects and deletes the card.
 
-    Safe to call repeatedly: the disconnect fires :meth:`on_sonolink_player_disconnect`, which funnels back
-    here, so a per-player guard makes every path after the first a no-op.
-
-    A guild with a 24/7 channel keeps its connection: playback is wound down by :func:`idle_player` instead.
-
-    Args:
-        player (:class:`SquarePlayer`): The active player to stop.
-        guild (:class:`Guild`): The guild to disconnect from.
-        force (bool): Disconnect even from a 24/7 channel, for when the player is already gone or
-            the 24/7 channel is being dropped.
+    - Safe to repeat: the disconnect funnels back here and a per-player guard no-ops it.
+    - A 24/7 guild stays connected via `idle_player`, unless `force`.
+    - `reason` (stopped on its own) keeps the leftover songs. None keeps nothing.
     """
     if getattr(player, "_square_stopped", False):
         return
+    if reason:
+        await leftover.save(player, reason)
     if not force and stay.channel_id(guild.id) is not None and guild.me.voice is not None:
         await idle_player(player, guild)
         return
@@ -366,17 +333,10 @@ async def idle_player(player: SquarePlayer, guild: discord.Guild) -> None:
 
 async def discard_stale(client: Client, guild: discord.Guild) -> None:
     """
-    Throws away a voice client that outlived its connection, as one does when the bot is kicked.
+    Drops a voice client that outlived its connection, e.g.
 
-    Sonolink only notices a kick through Lavalink's voice connection, so an idle player, or a kick
-    that raced a move, lingers as the guild's voice client until something connects over it. It is
-    flagged stopped before its disconnect: otherwise the disconnect event runs :func:`stop_player` on
-    it, and that second disconnect destroys the guild's Lavalink player and leaves voice, taking down
-    whatever connected in the meantime.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        guild (:class:`Guild`): The guild to clear the stale voice client from.
+    after a kick. Flagged stopped first, or its disconnect would run `stop_player` and tear down whatever connected
+    since.
     """
     stale = guild.voice_client
     if stale is None:
@@ -393,16 +353,9 @@ async def discard_stale(client: Client, guild: discord.Guild) -> None:
 
 async def release_guild(client: Client, guild_id: int) -> None:
     """
-    Tears a guild's session down once it has lost its request channel.
+    Ends a guild's session after its request channel is gone.
 
-    Playback is stopped rather than handed back to the free-form player. The card lived in a
-    channel that is being deleted, and guessing a new home for it would drop a player card into a
-    channel nobody asked for. Callers unbind first, so the teardown takes the free-mode path and
-    the database is already clear by the time this runs.
-
-    Args:
-        client (:class:`Client`): The Discord bot client.
-        guild_id (int): The guild to release.
+    Stops playback instead of guessing a new card channel. Callers unbind first.
     """
     player = get_player(client, guild_id)
     guild = client.get_guild(guild_id)
@@ -413,10 +366,17 @@ async def release_guild(client: Client, guild_id: int) -> None:
 
 
 async def skip_or_stop(player: SquarePlayer, guild: discord.Guild) -> None:
+    # Sonolink's skip replays a looping track, so the loop is lifted for the skip and then holds the next track.
+    looping = player.queue_mode is sonolink.QueueMode.LOOP
+    if looping:
+        player.queue_mode = sonolink.QueueMode.NORMAL
     try:
         await player.skip()
     except sonolink.QueueEmpty, sonolink.AutoPlaySeedMissing:
         await stop_player(player, guild)
+    finally:
+        if looping:
+            player.queue_mode = sonolink.QueueMode.LOOP
 
 
 async def cancel_vote(guild_id: int) -> None:
@@ -478,8 +438,7 @@ class MusicContainer(ui.Container):
 class UpNextContainer(ui.Container):
     def __init__(self, player: SquarePlayer, view: MusicView):
         super().__init__()
-        # Indexed, not `queue.tracks`: that property copies the whole queue, and this runs on every
-        # paint, which the progress ticker drives every few seconds.
+        # Indexed, not `queue.tracks`, which copies the whole queue on every paint.
         queue = player.queue
         total = len(queue)
         self.add_item(ui.TextDisplay(f"### {emoji.skip} Up Next"))
@@ -657,8 +616,7 @@ class MusicView(DesignerView):
     async def play_now_callback(self, interaction: discord.Interaction, identifier: str) -> None:
         await interaction.response.defer()
         queue = self.player.queue
-        # By identifier, not by the position the button was drawn at: `/queue` can reorder or drop
-        # a track without repainting the card, and a stale index would skip to the wrong one.
+        # By identifier: `/queue` can reorder without repainting, so a stale index would skip the wrong track.
         index = next((i for i in range(len(queue)) if queue[i].identifier == identifier), None)
         if index is None:
             await render_player(self.client, interaction.guild_id)
@@ -681,8 +639,8 @@ class MusicView(DesignerView):
 
 class VoteSkipView(DesignerView):
     def __init__(self, client: Client, player: SquarePlayer, starter: discord.Member):
-        # The deadline is ours rather than the view's own timeout, which pycord refreshes on every press - including
-        # ones it rejects. A window anyone can extend by mashing the button is not one the card can count down to.
+        # Our own deadline: pycord refreshes the view timeout on every press, even rejected ones, so mashing would
+        # extend it.
         super().__init__(timeout=None)
         self.client = client
         self.player = player

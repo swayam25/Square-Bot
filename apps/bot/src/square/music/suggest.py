@@ -4,13 +4,14 @@ import re
 import sonolink
 from dataclasses import dataclass
 from sonolink.models import Playable, Playlist
-from square.music import artwork
+from square.music import artwork, catalog
 from square.music.core import SquarePlayer, youtube_twin
 from square.music.history import history_tracks
 
 MIX = "https://www.youtube.com/watch?v={identifier}&list=RD{identifier}"
 SIMILAR_LIMIT = 16
 ARTIST_LIMIT = 10
+ARTISTS_LIMIT = 12
 REFRESH_TRIES = 3
 _TOPIC = re.compile(r"\s+-\s+Topic$", re.IGNORECASE)
 _BRACKETS = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
@@ -18,19 +19,28 @@ _BRACKETS = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
 
 @dataclass(frozen=True, slots=True)
 class Suggestions:
-    artist: str | None
-    by_artist: list[Playable]
-    similar: list[Playable]
+    artist: catalog.Ref | None
+    by_artist: list[catalog.Song]
+    similar: list[catalog.Song]
+    artists: list[catalog.Artist]
 
 
 def artist_of(track: Playable) -> str:
     return _TOPIC.sub("", track.author.split(",")[0]).strip()
 
 
-def _title_keys(track: Playable) -> set[str]:
+def _keys(title: str, artist: str) -> set[str]:
     """The title without bracketed parts, alone and as "Artist - Title", the way YouTube uploads name songs."""
-    title = _BRACKETS.sub("", track.title).casefold().strip()
-    return {title, f"{artist_of(track).casefold()} - {title}"}
+    title = _BRACKETS.sub("", title).casefold().strip()
+    return {title, f"{artist.casefold()} - {title}"}
+
+
+def _title_keys(track: Playable) -> set[str]:
+    return _keys(track.title, artist_of(track))
+
+
+def _song_keys(song: catalog.Song) -> set[str]:
+    return _keys(song.title, song.artists[0].name if song.artists else "")
 
 
 def _tracks(result: object) -> list[Playable]:
@@ -53,39 +63,37 @@ async def _load(
     return tracks
 
 
-async def _nothing() -> list[Playable]:
-    return []
+async def _seed(track: Playable) -> str | None:
+    """The YouTube Music ID to start from. A song from another source is looked up by its title and artist."""
+    if track.source_name == "youtube":
+        return track.identifier
+    found = await catalog.search(f"{artist_of(track)} {track.title}", "songs")
+    return found.songs[0].id if found.songs else None
 
 
-async def _fetch(player: SquarePlayer, track: Playable) -> Suggestions:
-    node = player.node
-    artist = artist_of(track) or None
-    seed = track.identifier if track.source_name == "youtube" else await youtube_twin(node, track)
-    mix, songs = await asyncio.gather(
-        _load(node, MIX.format(identifier=seed)) if seed else _nothing(),
-        _load(node, artist, sonolink.TrackSourceType.YOUTUBE_MUSIC) if artist else _nothing(),
+async def _fetch(track: Playable) -> Suggestions:
+    seed = await _seed(track)
+    if seed is None:
+        return Suggestions(artist=None, by_artist=[], similar=[], artists=[])
+    related = await catalog.related(seed)
+    artist = related.artist
+    by_artist = (await catalog.artist(artist.id)).songs if artist and artist.id else []
+    return Suggestions(
+        artist=artist, by_artist=by_artist, similar=[*related.radio, *related.songs], artists=related.artists
     )
-    if mix is None and songs is None:
-        raise ConnectionError("No suggestions: the node failed both lookups")
-    name = (artist or "").casefold()
-    by_artist = [
-        song for song in songs or [] if (other := artist_of(song).casefold()) and (other in name or name in other)
-    ]
-    return Suggestions(artist=artist, by_artist=by_artist, similar=mix or [])
 
 
 async def suggestions(player: SquarePlayer) -> Suggestions | None:
     """
-    The song's YouTube radio and an artist search, loaded once per song.
+    Radio, related songs and artists, and the artist's top songs for the current song, loaded once per song.
 
-    Anything playing, queued, picked or played is left out on every read, by ID and by `_title_keys`, so a copy from
-    another source drops too.
+    What's playing, queued, picked or played is filtered on every read, by ID and title.
     """
     track = player.current
     if track is None or track.is_stream:
         return None
     if player.suggesting is None or player.suggesting[0] != track.identifier:
-        player.suggesting = (track.identifier, asyncio.create_task(_fetch(player, track)))
+        player.suggesting = (track.identifier, asyncio.create_task(_fetch(track)))
     key, task = player.suggesting
     try:
         found = await asyncio.shield(task)
@@ -98,13 +106,13 @@ async def suggestions(player: SquarePlayer) -> Suggestions | None:
     ids = {song.identifier for song in seen}
     titles = {key for song in seen for key in _title_keys(song)}
 
-    def fresh(songs: list[Playable], limit: int, taken: set[str]) -> list[Playable]:
-        kept: list[Playable] = []
+    def fresh(songs: list[catalog.Song], limit: int, taken: set[str]) -> list[catalog.Song]:
+        kept: list[catalog.Song] = []
         for song in songs:
-            keys = _title_keys(song)
-            if song.identifier in ids or song.identifier in taken or keys & titles:
+            keys = _song_keys(song)
+            if song.id in ids or song.id in taken or keys & titles:
                 continue
-            taken.add(song.identifier)
+            taken.add(song.id)
             titles.update(keys)
             kept.append(song)
             if len(kept) == limit:
@@ -113,7 +121,12 @@ async def suggestions(player: SquarePlayer) -> Suggestions | None:
 
     taken: set[str] = set()
     by_artist = fresh(found.by_artist, ARTIST_LIMIT, taken)
-    return Suggestions(artist=found.artist, by_artist=by_artist, similar=fresh(found.similar, SIMILAR_LIMIT, taken))
+    return Suggestions(
+        artist=found.artist,
+        by_artist=by_artist,
+        similar=fresh(found.similar, SIMILAR_LIMIT, taken),
+        artists=found.artists[:ARTISTS_LIMIT],
+    )
 
 
 async def new_picks(player: SquarePlayer, count: int) -> list[Playable]:

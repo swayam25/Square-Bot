@@ -56,8 +56,8 @@ class Music(
     relocate_lines = 10
     loop_modes = {
         "Disable": sonolink.QueueMode.NORMAL,
-        "Track": sonolink.QueueMode.LOOP,
         "Queue": sonolink.QueueMode.LOOP_ALL,
+        "Track": sonolink.QueueMode.LOOP,
     }
 
     def __init__(self, client: Client):

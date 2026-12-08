@@ -1,8 +1,9 @@
+import asyncio
 import discord
 import msgspec
 import sonolink
 from collections.abc import Awaitable
-from litestar import Request, Response, Router, get, post
+from litestar import Request, Response, Router, delete, get, post
 from litestar.di import Provide
 from litestar.exceptions import ServiceUnavailableException
 from litestar.openapi import ResponseSpec
@@ -10,30 +11,59 @@ from litestar.params import Parameter
 from square.api import resolve
 from square.api.auth import provide_member, provide_member_guild
 from square.api.schemas import (
+    LISTENER_LIMIT,
+    QUEUE_LIMIT,
+    CatalogAlbumPage,
+    CatalogArtistPage,
+    CatalogCharts,
+    CatalogExplore,
+    CatalogPlaylist,
+    CatalogPlaylistPage,
+    CatalogSearch,
     Loop,
     PlayerState,
     Problem,
+    QueuePage,
+    QueueRequesters,
     QueueState,
+    SavedQueue,
+    SavedTracks,
     Schema,
     SearchResults,
     SearchSource,
+    ServerSongs,
     Snowflake,
     SuggestedTracks,
     Track,
     VoiceStats,
+    catalog_album_out,
+    catalog_artist_out,
+    catalog_charts_out,
+    catalog_explore_out,
+    catalog_playlist_out,
+    catalog_playlists_out,
+    catalog_search_out,
     history_out,
     live_player,
     player_out,
     queue_out,
+    queue_page_out,
+    queue_requesters_out,
+    saved_queue_out,
+    saved_tracks_out,
     search_out,
+    server_song_out,
     suggestions_out,
     voice_out,
 )
 from square.core import Client
-from square.music import controls
+from square.db.funcs.plays import drop_saved_queue, fetch_plays, fetch_saved_queue, save_queue
+from square.music import catalog, controls, dj, leftover
+from square.music.catalog import CatalogError, SearchKind
 from square.music.controls import VOLUME_RANGE
 from square.music.errors import MusicError, QueueChanged
 from square.music.filters import EQ_PRESETS
+from square.music.leftover import SAVED_LIMIT
 from square.music.play import clean_query, is_link, search_tracks
 from square.music.suggest import suggestions
 from square.music.utils import music_log, split_log_text
@@ -143,6 +173,32 @@ async def music_queue(client: Client, guild: discord.Guild) -> QueueState:
     return queue_out(client, guild)
 
 
+@get("/queue/page", summary="A slice of the upcoming tracks, searched or narrowed to one member if asked")
+async def music_queue_page(
+    client: Client,
+    guild: discord.Guild,
+    offset: Annotated[int, Parameter(ge=0, le=100_000_000, description="How many matching tracks to skip")] = 0,
+    limit: Annotated[int, Parameter(ge=1, le=QUEUE_LIMIT)] = QUEUE_LIMIT,
+    q: Annotated[
+        str | None, Parameter(min_length=1, max_length=200, description="Matches the title, artist or who added it")
+    ] = None,
+    requester: Annotated[
+        str | None, Parameter(pattern=r"^\d{17,20}$", description="Only tracks this member added")
+    ] = None,
+) -> QueuePage:
+    return queue_page_out(client, guild, offset, limit, q, int(requester) if requester else None)
+
+
+@get("/queue/requesters", summary="Members with tracks in the queue, most tracks first")
+async def music_queue_requesters(
+    client: Client,
+    guild: discord.Guild,
+    q: Annotated[str | None, Parameter(min_length=1, max_length=100, description="Matches their name")] = None,
+    limit: Annotated[int, Parameter(ge=1, le=LISTENER_LIMIT)] = 20,
+) -> QueueRequesters:
+    return queue_requesters_out(client, guild, q, limit)
+
+
 @get("/history", summary="Tracks played this session, newest first")
 async def music_history(client: Client, guild: discord.Guild) -> list[Track]:
     return history_out(live_player(client, guild.id))
@@ -164,13 +220,130 @@ async def search_music(
     return search_out(result.result, 1 if link else SEARCH_LIMIT)
 
 
-@get("/suggestions", summary="Songs like the one playing that aren't queued, picked by autoplay or played yet")
+@get(
+    "/suggestions",
+    summary="Songs and artists like the one playing from YouTube Music, leaving out what's queued, picked or played",
+)
 async def music_suggestions(client: Client, guild: discord.Guild) -> SuggestedTracks:
     player = live_player(client, guild.id)
+    return suggestions_out(await _catalog(suggestions(player)) if player else None)
+
+
+CatalogId = Annotated[str, Parameter(pattern=r"^[\w-]{8,64}$", description="A YouTube Music ID")]
+
+
+async def _catalog[T](fetch: Awaitable[T]) -> T:
     try:
-        return suggestions_out(await suggestions(player) if player else None)
-    except ConnectionError:
-        raise ServiceUnavailableException("Suggestions aren't available right now") from None
+        return await fetch
+    except CatalogError:
+        raise ServiceUnavailableException("The music catalog didn't answer. Try again in a moment.") from None
+
+
+@get("/catalog/search", summary="Search YouTube Music for songs, videos, albums, artists or playlists")
+async def catalog_search(
+    guild: discord.Guild,  # Asked for so membership is checked
+    q: Annotated[str, Parameter(min_length=1, max_length=200, description="What to look for")],
+    kind: Annotated[
+        SearchKind, Parameter(query="type", description="One kind of result, or `all` for the best of each")
+    ] = "all",
+) -> CatalogSearch:
+    return catalog_search_out(await _catalog(catalog.search(q, kind)))
+
+
+@get("/catalog/artists/{artist_id:str}", summary="An artist's page on YouTube Music")
+async def catalog_artist(guild: discord.Guild, artist_id: CatalogId) -> CatalogArtistPage:
+    return catalog_artist_out(await _catalog(catalog.artist(artist_id)))
+
+
+@get("/catalog/albums/{album_id:str}", summary="An album and its tracks on YouTube Music")
+async def catalog_album(guild: discord.Guild, album_id: CatalogId) -> CatalogAlbumPage:
+    return catalog_album_out(await _catalog(catalog.album(album_id)))
+
+
+@get("/catalog/playlists/{playlist_id:str}", summary="A playlist and its first 100 tracks on YouTube Music")
+async def catalog_playlist(guild: discord.Guild, playlist_id: CatalogId) -> CatalogPlaylistPage:
+    return catalog_playlist_out(await _catalog(catalog.playlist(playlist_id)))
+
+
+@get("/catalog/explore", summary="New releases, trending songs and the moods and genres on YouTube Music")
+async def catalog_explore(guild: discord.Guild) -> CatalogExplore:
+    return catalog_explore_out(await _catalog(catalog.explore()))
+
+
+@get("/catalog/charts", summary="YouTube Music's charts for a country, or the whole world")
+async def catalog_charts(
+    guild: discord.Guild,
+    region: Annotated[
+        str, Parameter(pattern=r"^[A-Z]{2}$", description="A country code from `regions`, or ZZ for the whole world")
+    ] = catalog.GLOBAL,
+) -> CatalogCharts:
+    return catalog_charts_out(await _catalog(catalog.charts(region)))
+
+
+@get("/catalog/featured", summary="YouTube Music's own playlists for a mood or genre")
+async def catalog_featured(
+    guild: discord.Guild,
+    mood: Annotated[str, Parameter(min_length=1, max_length=100, description="A mood or genre from explore")],
+) -> list[CatalogPlaylist]:
+    return catalog_playlists_out(await _catalog(catalog.featured(mood)))
+
+
+SERVER_SONGS = 20
+SAVED_PREVIEW = 4
+SAVED_PAGE = 50
+
+
+@get("/saved-queue", summary="The songs left when the player last stopped on its own, kept for a week")
+async def saved_queue(guild: discord.Guild) -> SavedQueue | None:
+    saved = await fetch_saved_queue(guild.id)
+    return saved_queue_out(saved, SAVED_PREVIEW) if saved else None
+
+
+@get("/saved-queue/tracks", summary="A slice of the saved songs, in the order they were queued")
+async def saved_queue_tracks(
+    guild: discord.Guild,
+    offset: Annotated[int, Parameter(ge=0, le=SAVED_LIMIT, description="How many songs to skip")] = 0,
+    limit: Annotated[int, Parameter(ge=1, le=SAVED_PAGE)] = SAVED_PAGE,
+) -> SavedTracks | None:
+    saved = await fetch_saved_queue(guild.id)
+    return saved_tracks_out(saved, offset, limit) if saved else None
+
+
+@post("/saved-queue/resume", summary="Queue the saved songs again", status_code=200, responses=REFUSED)
+async def resume_saved_queue(client: Client, guild: discord.Guild, member: discord.Member) -> Done:
+    saved = await fetch_saved_queue(guild.id)
+    # Taken before queueing, so two members resuming at once can't queue it twice
+    if saved is None or not await drop_saved_queue(guild.id):
+        raise MusicError("Those songs were already resumed or cleared.")
+    try:
+        result = await controls.play(
+            client, guild, member, "", channel=None, loaded=leftover.as_playlist(client, saved)
+        )
+    except Exception:
+        await save_queue(guild.id, saved.tracks, saved.reason)
+        raise
+    icon, text = split_log_text(result.content)
+    await music_log(guild.id, f"{icon} {member.mention} {text}".strip(), color=result.color)
+    return _reply(guild, result.content)
+
+
+@delete("/saved-queue", summary="Throw the saved songs away", status_code=200, responses=REFUSED)
+async def clear_saved_queue(client: Client, guild: discord.Guild, member: discord.Member) -> Done:
+    if not dj.is_dj(member, live_player(client, guild.id)):
+        raise MusicError("Only a DJ can do that.")
+    if not await drop_saved_queue(guild.id):
+        raise MusicError("Those songs were already resumed or cleared.")
+    return Done(message="Cleared the saved songs.", note=None)
+
+
+@get("/server-songs", summary="What this server played last and plays most, kept across restarts")
+async def server_songs(guild: discord.Guild) -> ServerSongs:
+    recent, popular = await asyncio.gather(
+        fetch_plays(guild.id, "recent", SERVER_SONGS), fetch_plays(guild.id, "popular", SERVER_SONGS)
+    )
+    return ServerSongs(
+        recent=[server_song_out(row) for row in recent], popular=[server_song_out(row) for row in popular]
+    )
 
 
 @get("/voice", summary="Voice connection stats: ping history, the channel's bitrate and region, and the Lavalink node")
@@ -337,10 +510,24 @@ router = Router(
     route_handlers=[
         music_player,
         music_queue,
+        music_queue_page,
+        music_queue_requesters,
         music_history,
         search_music,
         voice_stats,
         music_suggestions,
+        catalog_search,
+        catalog_artist,
+        catalog_album,
+        catalog_playlist,
+        catalog_explore,
+        catalog_charts,
+        catalog_featured,
+        server_songs,
+        saved_queue,
+        saved_queue_tracks,
+        resume_saved_queue,
+        clear_saved_queue,
         play_query,
         replay_track,
         eq_presets,

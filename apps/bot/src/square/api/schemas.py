@@ -4,7 +4,9 @@ import html
 import inspect
 import msgspec
 import time
+from collections import Counter
 from discord.commands import ApplicationCommand, MessageCommand, SlashCommand, SlashCommandGroup, UserCommand
+from itertools import islice
 from msgspec import UNSET, UnsetType
 from sonolink import QueueMode
 from sonolink.models import Playable, Playlist
@@ -13,15 +15,16 @@ from square.cogs.moderation.warnings import MAX_REASON
 from square.cogs.tickets.snapshot import Transcript
 from square.core import Client
 from square.core.cog import Cog
+from square.db.schema import SavedQueueTable, SongPlayTable
 from square.logs.catalog import Event, Log
 from square.modules import Module
-from square.music import dj, store
+from square.music import catalog, dj, store
 from square.music.artwork import cover
 from square.music.core import SquarePlayer, get_player, requester_id
 from square.music.history import history_tracks
 from square.music.suggest import Suggestions
 from square.utils import check
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Literal, cast, get_args
 
 # Discord IDs go past JavaScript's safe integer range, so the API sends them as strings
 Snowflake = Annotated[str, msgspec.Meta(pattern=r"^\d{17,20}$", description="A Discord ID")]
@@ -268,10 +271,171 @@ class VoiceStats(Schema):
     endpoint: str | None
 
 
+class QueueEntry(Schema):
+    index: int  # Position in the whole queue, which actions on the track send back
+    track: Track
+
+
+class QueuePage(Schema):
+    entries: list[QueueEntry]
+    matched: int  # Every queued track that matches, or the whole queue without a search
+
+
+class QueueRequester(Schema):
+    person: Person
+    count: int
+
+
+class QueueRequesters(Schema):
+    people: list[QueueRequester]  # Most tracks first
+    total: int  # Everyone who matches, before the limit
+
+
+class CatalogRef(Schema):
+    id: str | None
+    name: str
+
+
+class CatalogSong(Track):
+    """A YouTube Music song, shaped like a queued track so the same rows draw it. `uri` is what plays it."""
+
+    artists: list[CatalogRef]
+    album: CatalogRef | None
+    explicit: bool
+    video: bool  # A music video or an upload rather than the audio track
+
+
+class CatalogAlbum(Schema):
+    id: str
+    title: str
+    kind: str  # "Album", "Single" or "EP"
+    artists: list[CatalogRef]
+    year: str | None
+    artwork_url: str | None
+    play_url: str | None  # Queues every track
+    explicit: bool
+
+
+class CatalogArtist(Schema):
+    id: str
+    name: str
+    artwork_url: str | None
+    subscribers: str | None  # Already worded by YouTube Music, like "5.77M"
+
+
 class SuggestedTracks(Schema):
-    artist: str | None
-    by_artist: list[Track]
-    similar: list[Track]
+    artist: CatalogRef | None
+    by_artist: list[CatalogSong]
+    similar: list[CatalogSong]
+    artists: list[CatalogArtist]
+
+
+class CatalogPlaylist(Schema):
+    id: str
+    title: str
+    author: str | None
+    track_count: int | None
+    artwork_url: str | None
+    play_url: str
+
+
+class CatalogTop(Schema):
+    """Search's best match. Exactly one field is set."""
+
+    song: CatalogSong | None
+    album: CatalogAlbum | None
+    artist: CatalogArtist | None
+    playlist: CatalogPlaylist | None
+
+
+class CatalogSearch(Schema):
+    top: CatalogTop | None  # Only when searching everything
+    songs: list[CatalogSong]
+    videos: list[CatalogSong]
+    albums: list[CatalogAlbum]
+    artists: list[CatalogArtist]
+    playlists: list[CatalogPlaylist]
+
+
+class CatalogArtistPage(Schema):
+    id: str
+    name: str
+    banner_url: str | None  # Wide, about 2.4:1
+    description: str | None
+    subscribers: str | None
+    audience: str | None  # Monthly audience
+    play_url: str | None  # Every song of theirs
+    songs: list[CatalogSong]
+    albums: list[CatalogAlbum]
+    singles: list[CatalogAlbum]
+    videos: list[CatalogSong]
+    related: list[CatalogArtist]
+
+
+class CatalogAlbumPage(Schema):
+    album: CatalogAlbum
+    description: str | None
+    duration: str | None  # Worded by YouTube Music, like "1 hour, 17 minutes"
+    track_count: int
+    tracks: list[CatalogSong]
+
+
+class CatalogPlaylistPage(Schema):
+    playlist: CatalogPlaylist
+    description: str | None
+    duration: str | None
+    tracks: list[CatalogSong]  # The first 100, while `play_url` queues them all
+
+
+class CatalogChartArtist(CatalogArtist):
+    rank: int | None
+    trend: Literal["up", "down", "neutral"] | None
+
+
+class CatalogCharts(Schema):
+    region: str
+    regions: list[str]  # ISO country codes, and ZZ for the whole world
+    top: CatalogPlaylist | None
+    top_songs: list[CatalogSong]  # The start of `top`
+    playlists: list[CatalogPlaylist]
+    artists: list[CatalogChartArtist]
+
+
+class CatalogMoodGroup(Schema):
+    title: str
+    moods: list[str]
+
+
+class CatalogExplore(Schema):
+    new_releases: list[CatalogAlbum]
+    trending: list[CatalogSong]
+    trending_play_url: str | None
+    moods: list[CatalogMoodGroup]
+
+
+class ServerSong(Track):
+    plays: int
+    last_played_at: int  # Unix ms
+
+
+class ServerSongs(Schema):
+    recent: list[ServerSong]
+    popular: list[ServerSong]
+
+
+SavedReason = Literal["inactivity", "empty", "disconnected"]
+
+
+class SavedQueue(Schema):
+    reason: SavedReason
+    saved_at: int  # Unix ms
+    total: int
+    preview: list[Track]  # The first few, for the card's covers and titles
+
+
+class SavedTracks(Schema):
+    tracks: list[Track]
+    total: int
 
 
 class Problem(Schema):
@@ -1384,6 +1548,51 @@ def queue_out(client: Client, guild: discord.Guild) -> QueueState:
     )
 
 
+def queue_page_out(
+    client: Client, guild: discord.Guild, offset: int, limit: int, q: str | None, requester: int | None
+) -> QueuePage:
+    if (player := live_player(client, guild.id)) is None:
+        return QueuePage(entries=[], matched=0)
+    queue = player.queue
+    if not q and requester is None:
+        tracks = islice(queue, offset, offset + limit)
+        return QueuePage(
+            entries=[QueueEntry(index=i, track=_track(player, t)) for i, t in enumerate(tracks, offset)],
+            matched=len(queue),
+        )
+    needle = q.casefold() if q else None
+    names: dict[int, str] = {}
+    entries: list[QueueEntry] = []
+    matched = 0
+    for index, track in enumerate(queue):
+        rid = requester_id(player, track)
+        if requester is not None and rid != requester:
+            continue
+        if needle:
+            if rid is not None and rid not in names:
+                names[rid] = (person.name if (person := _person(player, rid)) else "").casefold()
+            fields = (html.unescape(track.title).casefold(), track.author.casefold(), names.get(rid, "") if rid else "")
+            if not any(needle in field for field in fields):
+                continue
+        if offset <= matched < offset + limit:
+            entries.append(QueueEntry(index=index, track=_track(player, track)))
+        matched += 1
+    return QueuePage(entries=entries, matched=matched)
+
+
+def queue_requesters_out(client: Client, guild: discord.Guild, q: str | None, limit: int) -> QueueRequesters:
+    if (player := live_player(client, guild.id)) is None:
+        return QueueRequesters(people=[], total=0)
+    needle = q.casefold() if q else None
+    counts = Counter(rid for track in player.queue if (rid := requester_id(player, track)) is not None)
+    people = [
+        QueueRequester(person=person, count=count)
+        for rid, count in counts.most_common()
+        if (person := _person(player, rid)) and (not needle or needle in person.name.casefold())
+    ]
+    return QueueRequesters(people=people[:limit], total=len(people))
+
+
 def history_out(player: SquarePlayer | None) -> list[Track]:
     return [_track(player, track) for track in history_tracks(player)] if player else []
 
@@ -1410,11 +1619,200 @@ async def voice_out(player: SquarePlayer | None) -> VoiceStats:
 
 def suggestions_out(found: Suggestions | None) -> SuggestedTracks:
     if found is None:
-        return SuggestedTracks(artist=None, by_artist=[], similar=[])
+        return SuggestedTracks(artist=None, by_artist=[], similar=[], artists=[])
     return SuggestedTracks(
-        artist=found.artist,
-        by_artist=[_track(None, track) for track in found.by_artist],
-        similar=[_track(None, track) for track in found.similar],
+        artist=_ref(found.artist) if found.artist else None,
+        by_artist=[_catalog_song(song) for song in found.by_artist],
+        similar=[_catalog_song(song) for song in found.similar],
+        artists=[_catalog_artist(artist) for artist in found.artists],
+    )
+
+
+def _ref(ref: catalog.Ref) -> CatalogRef:
+    return CatalogRef(id=ref.id, name=ref.name)
+
+
+def _catalog_song(song: catalog.Song) -> CatalogSong:
+    return CatalogSong(
+        identifier=song.id,
+        title=song.title,
+        author=", ".join(artist.name for artist in song.artists),
+        uri=song.url,
+        artwork_url=song.artwork_url,
+        length_ms=song.length_ms,
+        is_stream=False,
+        source="youtube",
+        isrc=None,
+        requester=None,
+        artists=[_ref(artist) for artist in song.artists],
+        album=_ref(song.album) if song.album else None,
+        explicit=song.explicit,
+        video=song.video,
+    )
+
+
+def _catalog_album(album: catalog.Album) -> CatalogAlbum:
+    return CatalogAlbum(
+        id=album.id,
+        title=album.title,
+        kind=album.kind,
+        artists=[_ref(artist) for artist in album.artists],
+        year=album.year,
+        artwork_url=album.artwork_url,
+        play_url=catalog.list_url(album.playlist_id) if album.playlist_id else None,
+        explicit=album.explicit,
+    )
+
+
+def _catalog_artist(artist: catalog.Artist) -> CatalogArtist:
+    return CatalogArtist(id=artist.id, name=artist.name, artwork_url=artist.artwork_url, subscribers=artist.subscribers)
+
+
+def _catalog_playlist(playlist: catalog.PlaylistCard) -> CatalogPlaylist:
+    return CatalogPlaylist(
+        id=playlist.id,
+        title=playlist.title,
+        author=playlist.author,
+        track_count=playlist.track_count,
+        artwork_url=playlist.artwork_url,
+        play_url=catalog.list_url(playlist.id),
+    )
+
+
+def catalog_search_out(page: catalog.SearchPage) -> CatalogSearch:
+    top = page.top
+    return CatalogSearch(
+        top=CatalogTop(
+            song=_catalog_song(top.song) if top.song else None,
+            album=_catalog_album(top.album) if top.album else None,
+            artist=_catalog_artist(top.artist) if top.artist else None,
+            playlist=_catalog_playlist(top.playlist) if top.playlist else None,
+        )
+        if top
+        else None,
+        songs=[_catalog_song(song) for song in page.songs],
+        videos=[_catalog_song(song) for song in page.videos],
+        albums=[_catalog_album(album) for album in page.albums],
+        artists=[_catalog_artist(artist) for artist in page.artists],
+        playlists=[_catalog_playlist(playlist) for playlist in page.playlists],
+    )
+
+
+def catalog_artist_out(page: catalog.ArtistPage) -> CatalogArtistPage:
+    return CatalogArtistPage(
+        id=page.id,
+        name=page.name,
+        banner_url=page.banner_url,
+        description=page.description,
+        subscribers=page.subscribers,
+        audience=page.audience,
+        play_url=catalog.list_url(page.songs_playlist_id) if page.songs_playlist_id else None,
+        songs=[_catalog_song(song) for song in page.songs],
+        albums=[_catalog_album(album) for album in page.albums],
+        singles=[_catalog_album(album) for album in page.singles],
+        videos=[_catalog_song(song) for song in page.videos],
+        related=[_catalog_artist(artist) for artist in page.related],
+    )
+
+
+def catalog_album_out(page: catalog.AlbumPage) -> CatalogAlbumPage:
+    return CatalogAlbumPage(
+        album=_catalog_album(page.album),
+        description=page.description,
+        duration=page.duration,
+        track_count=page.track_count,
+        tracks=[_catalog_song(song) for song in page.tracks],
+    )
+
+
+def catalog_playlist_out(page: catalog.PlaylistPage) -> CatalogPlaylistPage:
+    return CatalogPlaylistPage(
+        playlist=_catalog_playlist(page.playlist),
+        description=page.description,
+        duration=page.duration,
+        tracks=[_catalog_song(song) for song in page.tracks],
+    )
+
+
+def catalog_charts_out(charts: catalog.Charts) -> CatalogCharts:
+    return CatalogCharts(
+        region=charts.region,
+        regions=charts.regions,
+        top=_catalog_playlist(charts.top) if charts.top else None,
+        top_songs=[_catalog_song(song) for song in charts.top_songs],
+        playlists=[_catalog_playlist(playlist) for playlist in charts.playlists],
+        artists=[
+            CatalogChartArtist(
+                id=entry.artist.id,
+                name=entry.artist.name,
+                artwork_url=entry.artist.artwork_url,
+                subscribers=entry.artist.subscribers,
+                rank=entry.rank,
+                trend=entry.trend,
+            )
+            for entry in charts.artists
+        ],
+    )
+
+
+def catalog_explore_out(page: catalog.Explore) -> CatalogExplore:
+    return CatalogExplore(
+        new_releases=[_catalog_album(album) for album in page.new_releases],
+        trending=[_catalog_song(song) for song in page.trending],
+        trending_play_url=catalog.list_url(page.trending_playlist_id) if page.trending_playlist_id else None,
+        moods=[CatalogMoodGroup(title=group.title, moods=group.moods) for group in page.moods],
+    )
+
+
+def catalog_playlists_out(playlists: list[catalog.PlaylistCard]) -> list[CatalogPlaylist]:
+    return [_catalog_playlist(playlist) for playlist in playlists]
+
+
+def server_song_out(row: SongPlayTable) -> ServerSong:
+    return ServerSong(
+        identifier=row.identifier,
+        title=row.title,
+        author=row.author,
+        uri=row.uri,
+        artwork_url=row.artwork_url,
+        length_ms=row.length_ms,
+        is_stream=row.is_stream,
+        source=row.source,
+        isrc=None,
+        requester=None,
+        plays=row.plays,
+        last_played_at=int(row.last_played_at.timestamp() * 1000),
+    )
+
+
+def _saved_track(raw: dict) -> Track:
+    info = raw.get("info") or {}
+    return Track(
+        identifier=info.get("identifier") or "",
+        title=info.get("title") or "",
+        author=info.get("author") or "",
+        uri=info.get("uri"),
+        artwork_url=info.get("artworkUrl"),
+        length_ms=info.get("length") or 0,
+        is_stream=bool(info.get("isStream")),
+        source=info.get("sourceName") or "",
+        isrc=info.get("isrc"),
+        requester=None,
+    )
+
+
+def saved_queue_out(saved: SavedQueueTable, preview: int) -> SavedQueue:
+    return SavedQueue(
+        reason=cast(SavedReason, saved.reason),
+        saved_at=int(saved.saved_at.timestamp() * 1000),
+        total=len(saved.tracks),
+        preview=[_saved_track(raw) for raw in saved.tracks[:preview]],
+    )
+
+
+def saved_tracks_out(saved: SavedQueueTable, offset: int, limit: int) -> SavedTracks:
+    return SavedTracks(
+        tracks=[_saved_track(raw) for raw in saved.tracks[offset : offset + limit]], total=len(saved.tracks)
     )
 
 

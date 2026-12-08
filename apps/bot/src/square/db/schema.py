@@ -44,6 +44,8 @@ class GuildTable(Model):
     automod_rules: fields.ReverseRelation[AutomodRuleTable]
     warnings: fields.ReverseRelation[WarningTable]
     warn_punishments: fields.ReverseRelation[WarnPunishmentTable]
+    song_plays: fields.ReverseRelation[SongPlayTable]
+    saved_queue: fields.BackwardOneToOneRelation[SavedQueueTable]
 
     class Meta:
         table = "guild"
@@ -298,10 +300,9 @@ class StarboardPostTable(Model):
 
 class StarboardVoteTable(Model):
     """
-    Reactions with a board emoji, bots included, so the stored count matches Discord's and drift shows.
+    Board-emoji reactions, bots included, so the count matches Discord's.
 
-    Only kept while a message is being voted on: the sweep drops old ones, and a later vote reads them back from
-    Discord when its count no longer matches.
+    Kept only while voting is active: the sweep drops old ones and a mismatch re-reads them.
     """
 
     id = fields.IntField(primary_key=True)
@@ -368,3 +369,41 @@ class WarnPunishmentTable(Model):
     class Meta:
         table = "warn_punishment"
         unique_together = (("guild", "warnings"),)
+
+
+class SongPlayTable(Model):
+    """One row per song a server has played, for the player's Jump back in and Popular shelves. No member is kept."""
+
+    id = fields.IntField(primary_key=True)
+    guild: fields.ForeignKeyRelation[GuildTable] = fields.ForeignKeyField(
+        "models.GuildTable", related_name="song_plays", on_delete=fields.CASCADE
+    )
+    identifier = fields.CharField(max_length=255)
+    source = fields.CharField(max_length=32)
+    title = fields.TextField()
+    author = fields.TextField()
+    uri = fields.TextField(null=True)
+    artwork_url = fields.TextField(null=True)
+    length_ms = fields.BigIntField(default=0)
+    is_stream = fields.BooleanField(default=False)
+    plays = fields.IntField(default=1)
+    last_played_at = fields.DatetimeField()
+
+    class Meta:
+        table = "song_play"
+        unique_together = (("guild", "identifier"),)
+
+
+class SavedQueueTable(Model):
+    """What was left playing when the player stopped on its own, one per server, so the web player can resume it."""
+
+    id = fields.IntField(primary_key=True)
+    guild: fields.OneToOneRelation[GuildTable] = fields.OneToOneField(
+        "models.GuildTable", related_name="saved_queue", on_delete=fields.CASCADE
+    )
+    tracks: list[dict] = fields.JSONField()  # Lavalink track objects, encoded string included, so no search is needed
+    reason = fields.CharField(max_length=16)  # inactivity, empty or disconnected
+    saved_at = fields.DatetimeField()
+
+    class Meta:
+        table = "saved_queue"
