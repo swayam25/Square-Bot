@@ -45,6 +45,11 @@
     }
 
     const title = $derived(`${plural(saved.total, "song")} left ${WHY[saved.reason]}`);
+    const tiles = $derived(saved.preview.length ? saved.preview.slice(0, 4) : [undefined]);
+    function span(index: number) {
+        if (tiles.length === 1) return "col-span-2 row-span-2";
+        if (tiles.length === 2 || (tiles.length === 3 && index === 0)) return "row-span-2";
+    }
     const shown = $derived(saved.preview.slice(0, 3).map((track) => track.title));
     const rest = $derived(saved.total - shown.length);
     // The shared clock ticks once a minute, so a save from the last few seconds can be newer than it
@@ -61,12 +66,12 @@
     <div
         aria-hidden="true"
         class={[
-            "grid size-24 shrink-0 grid-cols-2 overflow-clip rounded-2xl",
+            "grid size-24 shrink-0 grid-cols-2 grid-rows-2 overflow-clip rounded-2xl",
             onopen && "transition-transform duration-300 ease-out group-hover:scale-108 motion-reduce:transition-none",
         ]}
     >
-        {#each { length: 4 }, i (i)}
-            <Cover src={saved.preview[i]?.artworkUrl ?? saved.preview[0]?.artworkUrl} class="size-full" />
+        {#each tiles as track, i (i)}
+            <Cover src={track?.artworkUrl} class={["size-full", span(i)]} />
         {/each}
     </div>
     <div class="flex min-w-0 flex-1 flex-col gap-1">

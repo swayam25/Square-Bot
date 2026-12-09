@@ -58,7 +58,7 @@
 
 <div class="relative min-h-0 flex-1">
     <div bind:this={scroller} class={["@container size-full overflow-y-auto px-2 pt-1 pb-6 md:px-4", contain]}>
-        <div class="flex flex-col gap-4">
+        <div class="flex min-h-full flex-col gap-4">
             {#if nav.current}
                 {@const page = nav.current}
                 <Button variant="ghost" size="sm" class="w-fit max-w-full" onclick={() => nav.back()}>
