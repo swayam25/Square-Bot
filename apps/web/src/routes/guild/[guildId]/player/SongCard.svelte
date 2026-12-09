@@ -16,7 +16,7 @@
         onadded,
     }: {
         song: Track;
-        subtitle: string;
+        subtitle?: string;
         sender: Sender;
         playLock: string | null;
         queueLock: string | null;
@@ -44,7 +44,7 @@
     <span class="flex items-start gap-1">
         <span class="flex min-w-0 flex-1 flex-col">
             <span class="line-clamp-2 text-sm leading-snug font-semibold">{song.title}</span>
-            <span class="truncate text-xs text-gray-400">{subtitle}</span>
+            {#if subtitle}<span class="truncate text-xs text-gray-400">{subtitle}</span>{/if}
         </span>
         <Tooltip content={queueLock ?? "Add to the queue"}>
             <button

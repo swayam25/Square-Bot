@@ -14,6 +14,8 @@ from square.utils.emoji import Icon, emoji
 INACTIVITY_TIMEOUT = 60
 # 10 minutes of Lavalink's 5s player updates
 PING_SAMPLES = 120
+# Lavalink sends no updates while idle, so the deque can hold samples from hours ago
+PING_WINDOW_MS = 10 * 60 * 1000
 # Each refresh loads up to three YouTube radios, and spamming it could get Lavalink's IP rate limited
 PICKS_REFRESH_S = 10
 # Must stay under the web's 90s `PLAYLIST` deadline, or the dashboard gives up before the bot can answer

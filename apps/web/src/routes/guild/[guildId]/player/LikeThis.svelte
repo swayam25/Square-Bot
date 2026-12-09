@@ -95,7 +95,8 @@
                 <span class="text-xs font-semibold text-accent">Top pick for what's playing</span>
                 <span class="truncate font-display text-lg font-semibold @md:text-xl">{top.title}</span>
                 <span class="truncate text-sm text-gray-400">
-                    {top.author} · <span class="font-mono text-xs">{top.isStream ? "Live" : time(top.lengthMs)}</span>
+                    {top.author}{#if top.isStream || top.lengthMs}
+                        · <span class="font-mono text-xs">{top.isStream ? "Live" : time(top.lengthMs)}</span>{/if}
                 </span>
                 <div class="mt-2 flex gap-2">
                     <Tooltip content={playLock}>
@@ -149,7 +150,7 @@
         <Shelf id="by-artist-title" icon={MaterialSymbolsArtistRounded} title="More by {artist.name}" meta={found.byArtist.length} action={seeAll}>
             <ScrollRow as="ul" class="gap-3 px-2">
                 {#each found.byArtist as song (song.identifier)}
-                    <SongCard {song} subtitle={song.isStream ? "Live" : time(song.lengthMs)} {sender} {playLock} {queueLock} onadded={refresh} />
+                    <SongCard {song} {sender} {playLock} {queueLock} onadded={refresh} />
                 {/each}
             </ScrollRow>
         </Shelf>

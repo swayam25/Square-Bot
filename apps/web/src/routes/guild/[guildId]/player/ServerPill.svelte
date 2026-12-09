@@ -115,14 +115,14 @@
                 <div class="flex flex-col gap-2">
                     <div class="flex flex-col gap-3 rounded-2xl bg-white/5 p-3">
                         <div class="flex items-start justify-between gap-2">
-                            <span class="flex flex-col">
+                            <span class="flex min-w-0 flex-col">
                                 <span class="text-sm font-medium">Voice ping</span>
                                 <span class="text-xs text-gray-400">To Discord's voice server{minutes ? `, last ${minutes} min` : ""}</span>
                             </span>
                             {#if signal}
                                 <span
                                     class={[
-                                        "flex animate-fade-in items-center gap-1 font-mono text-sm font-semibold tabular-nums transition-colors duration-300",
+                                        "flex shrink-0 animate-fade-in items-center gap-1 font-mono text-sm font-semibold whitespace-nowrap tabular-nums transition-colors duration-300",
                                         signal.tone,
                                     ]}
                                 >

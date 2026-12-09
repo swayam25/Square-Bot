@@ -20,7 +20,7 @@ from square.logs.catalog import Event, Log
 from square.modules import Module
 from square.music import catalog, dj, store
 from square.music.artwork import cover
-from square.music.core import SquarePlayer, get_player, requester_id
+from square.music.core import PING_WINDOW_MS, SquarePlayer, get_player, requester_id
 from square.music.history import history_tracks
 from square.music.suggest import Suggestions
 from square.utils import check
@@ -1604,8 +1604,9 @@ async def voice_out(player: SquarePlayer | None) -> VoiceStats:
     if player is None:
         return VoiceStats(pings=[], bitrate=None, region=None, endpoint=None)
     channel = player.channel
+    since = round(time.time() * 1000) - PING_WINDOW_MS
     return VoiceStats(
-        pings=[PingSample(at=at, ms=ms) for at, ms in player.pings],
+        pings=[PingSample(at=at, ms=ms) for at, ms in player.pings if at >= since],
         bitrate=getattr(channel, "bitrate", None),
         region=getattr(getattr(channel, "rtc_region", None), "value", None),
         endpoint=await _endpoint(player),
