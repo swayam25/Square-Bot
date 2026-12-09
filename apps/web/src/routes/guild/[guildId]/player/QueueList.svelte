@@ -191,8 +191,9 @@
         act(menu);
     }
 
-    const action = "ripple flex size-8 items-center justify-center rounded-xl text-gray-300 transition-colors";
-    const neutral = [action, "hover:bg-gray-700 hover:text-gray-50"];
+    const action =
+        "ripple flex size-8 items-center justify-center rounded-xl text-gray-300 transition-[color,background-color,opacity] disabled:not-aria-busy:opacity-40";
+    const neutral = [action, "enabled:hover:bg-gray-700 enabled:hover:text-gray-50"];
 </script>
 
 <!-- A new search swaps the whole list in, rather than animating hundreds of rows out one by one -->
@@ -277,7 +278,7 @@
                                                 type="button"
                                                 aria-busy={busy.has(`remove:${key}`)}
                                                 disabled={pending || !!removeLock}
-                                                class={[action, "hover:bg-red-400/10 hover:text-red-400"]}
+                                                class={[action, "enabled:hover:bg-red-400/10 enabled:hover:text-red-400"]}
                                                 {@attach ripple}
                                                 onclick={() => run(`remove:${key}`, () => control(music.removeTrack(at), { announce: true }))}
                                             >
