@@ -12,10 +12,12 @@ class InviteUse(NamedTuple):
     uses: int
     max_uses: int
     inviter_id: int | None
+    vanity: bool = False
 
     @classmethod
-    def from_invite(cls, invite: discord.Invite) -> InviteUse:
-        return cls(invite.code, invite.uses or 0, invite.max_uses or 0, invite.inviter.id if invite.inviter else None)
+    def from_invite(cls, invite: discord.Invite, *, vanity: bool = False) -> InviteUse:
+        inviter_id = invite.inviter.id if invite.inviter else None
+        return cls(invite.code, invite.uses or 0, invite.max_uses or 0, inviter_id, vanity)
 
 
 _tracked: set[int] = set()
@@ -47,7 +49,7 @@ async def _fetch(guild: discord.Guild) -> dict[str, InviteUse] | None:
         invites = {invite.code: InviteUse.from_invite(invite) for invite in await guild.invites()}
         # `invites()` leaves out the vanity link, so its joins would show as unknown
         if "VANITY_URL" in guild.features and (vanity := await guild.vanity_invite()):
-            invites[vanity.code] = InviteUse.from_invite(vanity)
+            invites[vanity.code] = InviteUse.from_invite(vanity, vanity=True)
     except discord.HTTPException:
         _cache.pop(guild.id, None)
         return None

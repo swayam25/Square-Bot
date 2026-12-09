@@ -100,7 +100,7 @@ class Logs(Cog):
         if used and used.inviter_id:
             inviter = self.client.get_user(used.inviter_id)
             invited_by = person(inviter) if inviter else person_id(used.inviter_id)
-        elif used and used.code == member.guild.vanity_url_code:
+        elif used and used.vanity:
             invited_by = "Vanity link"
         else:
             invited_by = "Unknown" if not member.bot else None
