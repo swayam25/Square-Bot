@@ -257,7 +257,7 @@ class StarboardTable(Model):
     downvote_emojis: list[str] = fields.JSONField(default=list)
     threshold = fields.IntField(default=3)
     drop_below = fields.IntField(null=True)  # Posts whose score falls under this leave the board, None keeps them
-    self_vote = fields.BooleanField(default=False)
+    self_vote = fields.BooleanField(default=True)
     allow_bots = fields.BooleanField(default=True)
     channel_mode = fields.CharField(max_length=8, default="all")  # all, only or except
     channel_ids: list[int] = fields.JSONField(default=list)
