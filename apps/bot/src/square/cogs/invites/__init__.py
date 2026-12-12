@@ -7,6 +7,7 @@ from discord.ext import commands
 from square import imaging
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view, show_loading, success_view
 from square.db import cache
 from square.db.funcs.invites import (
@@ -31,7 +32,7 @@ LEADERBOARD_PAGE = 10
 
 
 class ResetAllView(DesignerView):
-    def __init__(self, ctx: discord.ApplicationContext):
+    def __init__(self, ctx: GuildContext):
         super().__init__(ctx=ctx, check_author_interaction=True, timeout=60)
         confirm = ui.Button(label="Reset every count", emoji=emoji.bin_white, style=discord.ButtonStyle.red)
         confirm.callback = self._confirm
@@ -76,7 +77,7 @@ class LeaderboardView(DesignerView):
     def __init__(
         self,
         client: Client,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         guild: discord.Guild,
         board: list[tuple[int, InviteCounts]],
         page: int = 1,
@@ -191,7 +192,7 @@ class Invites(
     invites = SlashCommandGroup(name="invites", description="Invite tracker commands.")
 
     @staticmethod
-    async def _managed_guild(ctx: discord.ApplicationContext) -> discord.Guild | None:
+    async def _managed_guild(ctx: GuildContext) -> discord.Guild | None:
         """The server, or None (after replying) when the member lacks Manage Server."""
         # Subcommands can't carry their own default permissions, so the stricter ones check here
         if (
@@ -205,7 +206,7 @@ class Invites(
 
     @invites.command(name="user")
     @option("user", description="Whose invites to show. Defaults to you.", required=False)
-    async def invites_user(self, ctx: discord.ApplicationContext, user: discord.Member | None = None):
+    async def invites_user(self, ctx: GuildContext, user: discord.Member | None = None):
         """Shows how many members someone has invited."""
         if not (guild := ctx.guild):
             return
@@ -244,7 +245,7 @@ class Invites(
 
     @invites.command(name="leaderboard")
     @option("page", description="The page to show.", min_value=1, required=False)
-    async def invites_leaderboard(self, ctx: discord.ApplicationContext, page: int = 1):
+    async def invites_leaderboard(self, ctx: GuildContext, page: int = 1):
         """Shows the server's top inviters."""
         if not (guild := ctx.guild):
             return
@@ -259,7 +260,7 @@ class Invites(
 
     @invites.command(name="who")
     @option("user", description="The user to look up.")
-    async def invites_who(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def invites_who(self, ctx: GuildContext, user: discord.Member):
         """Shows who invited a user."""
         if not (guild := ctx.guild):
             return
@@ -285,7 +286,7 @@ class Invites(
     @invites.command(name="bonus")
     @option("user", description="Who gets the bonus invites.")
     @option("amount", description="How many to add. Negative numbers take some away.", min_value=-1000, max_value=1000)
-    async def invites_bonus(self, ctx: discord.ApplicationContext, user: discord.Member, amount: int):
+    async def invites_bonus(self, ctx: GuildContext, user: discord.Member, amount: int):
         """Adds or removes bonus invites."""
         if not (guild := await self._managed_guild(ctx)):
             return
@@ -298,7 +299,7 @@ class Invites(
 
     @invites.command(name="reset")
     @option("user", description="Whose invites to reset. Leave empty for the whole server.", required=False)
-    async def invites_reset(self, ctx: discord.ApplicationContext, user: discord.Member | None = None):
+    async def invites_reset(self, ctx: GuildContext, user: discord.Member | None = None):
         """Resets invite counts for a user or the whole server."""
         if not (guild := await self._managed_guild(ctx)):
             return

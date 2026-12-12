@@ -54,7 +54,7 @@ async def forget_channel(channel_id: int) -> list[int]:
     ).values_list("id", flat=True)
     await GiveawayTable.filter(channel_id=channel_id, status__in=("scheduled", "running")).delete()
     await GiveawayTable.filter(channel_id=channel_id).update(message_id=None)
-    return stored
+    return stored  # type: ignore
 
 
 async def list_giveaways(
@@ -100,7 +100,7 @@ async def next_due(startable: set[int]) -> datetime | None:
     )
     ends = await GiveawayTable.filter(status="running").order_by("ends_at").limit(1).values_list("ends_at", flat=True)
     times = [*starts, *ends]
-    return min(times) if times else None
+    return min(times) if times else None  # type: ignore
 
 
 async def fetch_due(now: datetime, startable: set[int]) -> tuple[list[GiveawayTable], list[GiveawayTable]]:

@@ -10,10 +10,12 @@ from square import logs
 from square.cogs.moderation.common import role_refusal
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view
 from square.utils import bans, config, mod_dm
 from square.utils.emoji import emoji
 from square.utils.helpers import fmt_count, parse_duration, plural
+from typing import Any
 
 
 class MassModeration(Cog, name="Mass Moderation", description="Moderate your server in bulk.", order=2):
@@ -27,7 +29,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
     )
 
     @staticmethod
-    def _hierarchy_error(ctx: discord.ApplicationContext, member: discord.Member) -> str | None:
+    def _hierarchy_error(ctx: GuildContext, member: discord.Member) -> str | None:
         if member == ctx.author:
             return "You cannot use it on yourself."
         if member.top_role.position >= ctx.author.top_role.position:
@@ -36,17 +38,17 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
 
     async def _resolve(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         users: str,
         verb: str,
-        check: Callable[[discord.Member], str | None] | None = None,
-        convert: Callable[[str], Awaitable[discord.abc.User]] | None = None,
+        check: Callable[[Any], str | None] | None = None,
+        convert: Callable[[str], Awaitable[discord.User | discord.Member]] | None = None,
         missing: str = "User not found.",
     ) -> tuple[list, list[tuple]] | None:
         if len(users.split()) > 10:
             await ctx.respond(view=error_view(f"You can only mass {verb} upto 10 users."), ephemeral=True)
             return None
-        convert = convert or (lambda user: commands.MemberConverter().convert(ctx, user))
+        convert = convert or (lambda user: commands.MemberConverter().convert(ctx, user))  # type: ignore
         check = check or (lambda member: self._hierarchy_error(ctx, member))
         resolved: list = []
         errors: list[tuple] = []
@@ -88,10 +90,10 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
 
     async def _run(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         targets: list,
         errors: list[tuple],
-        action: Callable[[discord.abc.User], Awaitable],
+        action: Callable[[Any], Awaitable],
         title: str,
         summary: str,
         error_title: str,
@@ -124,7 +126,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
     @mass.command(name="kick")
     @option("users", description="Who to kick. Separate them with spaces.", required=True)
     @option("reason", description="Why they're kicked.", required=False)
-    async def mass_kick_users(self, ctx: discord.ApplicationContext, users: str, reason: str = None):
+    async def mass_kick_users(self, ctx: GuildContext, users: str, reason: str | None = None):
         """Kicks the mentioned users."""
         await ctx.defer()
         if resolved := await self._resolve(ctx, users, "kick"):
@@ -158,7 +160,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
     )
     @option("reason", description="Why they're banned.", required=False)
     async def mass_ban_users(
-        self, ctx: discord.ApplicationContext, users: str, delete_messages: str = "7d", reason: str = None
+        self, ctx: GuildContext, users: str, delete_messages: str = "7d", reason: str | None = None
     ):
         """Bans mentioned users."""
         await ctx.defer()
@@ -202,7 +204,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
         required=True,
     )
     @option("reason", description="Why they're unbanned.", required=False)
-    async def mass_unban_users(self, ctx: discord.ApplicationContext, users: str, reason: str = None):
+    async def mass_unban_users(self, ctx: GuildContext, users: str, reason: str | None = None):
         """Unbans the given users."""
         await ctx.defer()
         banned = await bans.banned_users(ctx.guild)
@@ -231,7 +233,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
     @option("users", description="Who to time out. Separate them with spaces.", required=True)
     @option("duration", description="How long it lasts, like 10min, 1d or 2w.")
     @option("reason", description="Why they're timed out.", required=False)
-    async def mass_timeout_users(self, ctx: discord.ApplicationContext, users: str, duration: str, reason: str = None):
+    async def mass_timeout_users(self, ctx: GuildContext, users: str, duration: str, reason: str | None = None):
         """Times out the mentioned users."""
         await ctx.defer()
         try:
@@ -271,7 +273,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
     @mass.command(name="untimeout")
     @option("users", description="Whose timeouts to remove. Separate them with spaces.", required=True)
     @option("reason", description="Why their timeouts are removed.", required=False)
-    async def mass_untimeout_users(self, ctx: discord.ApplicationContext, users: str, reason: str = None):
+    async def mass_untimeout_users(self, ctx: GuildContext, users: str, reason: str | None = None):
         """Removes the mentioned users' timeouts."""
         await ctx.defer()
 
@@ -299,7 +301,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
                 audit=discord.AuditLogAction.member_update,
             )
 
-    async def _mass_role(self, ctx: discord.ApplicationContext, users: str, roles: str, add: bool):
+    async def _mass_role(self, ctx: GuildContext, users: str, roles: str, add: bool):
         await ctx.defer()
         verb, past, prep = ("add", "added", "to") if add else ("remove", "removed", "from")
         if len(users.split()) > 10 or len(roles.split()) > 10:
@@ -309,7 +311,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
         errors: list[tuple] = []
         for role in roles.split():
             try:
-                _role = await commands.RoleConverter().convert(ctx, role)
+                _role = await commands.RoleConverter().convert(ctx, role)  # type: ignore
             except commands.BadArgument:
                 errors.append((f"`{role.replace('`', '')}`", "Role not found."))
                 continue
@@ -318,8 +320,8 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
             else:
                 _roles.append(_role)
         members: list[discord.Member] = []
-        if _roles:
-            members, user_errors = await self._resolve(ctx, users, f"{verb} roles")
+        if _roles and (resolved := await self._resolve(ctx, users, f"{verb} roles")):
+            members, user_errors = resolved
             errors += user_errors
         await self._run(
             ctx,
@@ -344,7 +346,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
         description="The roles to give. Separate them with spaces.",
         required=True,
     )
-    async def mass_role_add(self, ctx: discord.ApplicationContext, users: str, roles: str):
+    async def mass_role_add(self, ctx: GuildContext, users: str, roles: str):
         """Adds the mentioned roles to the mentioned users."""
         await self._mass_role(ctx, users, roles, add=True)
 
@@ -359,7 +361,7 @@ class MassModeration(Cog, name="Mass Moderation", description="Moderate your ser
         description="The roles to take away. Separate them with spaces.",
         required=True,
     )
-    async def mass_role_remove(self, ctx: discord.ApplicationContext, users: str, roles: str):
+    async def mass_role_remove(self, ctx: GuildContext, users: str, roles: str):
         """Removes the mentioned roles from the mentioned users."""
         await self._mass_role(ctx, users, roles, add=False)
 

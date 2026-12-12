@@ -5,6 +5,7 @@ from discord.commands import SlashCommandGroup, option
 from discord.ext import commands
 from discord.ui import ActionRow
 from square.core import Client
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view, success_view
 from square.db.funcs.guild import add_guild
 from square.forget import forget_guild
@@ -29,7 +30,7 @@ class GuildContainer(ui.Container):
 
 
 class GuildListView(DesignerView):
-    def __init__(self, client: Client, ctx: discord.ApplicationContext, page: int = 1):
+    def __init__(self, client: Client, ctx: GuildContext, page: int = 1):
         super().__init__(ctx=ctx, check_author_interaction=True)
         self.client = client
         self.page = page
@@ -48,7 +49,7 @@ class GuildListView(DesignerView):
             (emoji.end_white, "end"),
         ]:
             btn = ui.Button(emoji=btn_emoji, style=discord.ButtonStyle.grey)
-            btn.callback = lambda i, action=callback: self.interaction_callback(i, action)
+            btn.callback = lambda interaction, action=callback: self.interaction_callback(interaction, action)
             row.add_item(btn)
         self.add_item(row)
 
@@ -74,9 +75,7 @@ class Guilds:
     async def when_guild_joined(self, guild: discord.Guild):
         total, humans, bots = member_counts(guild)
         await add_guild(guild.id)
-        join_log_ch = self.client.get_channel(config.system_channel_id) or await self.client.fetch_channel(
-            config.system_channel_id
-        )
+        join_log_ch = self.client.get_partial_messageable(config.system_channel_id)
         view = DesignerView(
             ui.Container(
                 ui.TextDisplay("## Someone Added Me!"),
@@ -93,9 +92,7 @@ class Guilds:
     async def when_removed_from_guild(self, guild: discord.Guild):
         total, humans, bots = member_counts(guild)
         await forget_guild(self.client, guild)
-        leave_log_ch = self.client.get_channel(config.system_channel_id) or await self.client.fetch_channel(
-            config.system_channel_id
-        )
+        leave_log_ch = self.client.get_partial_messageable(config.system_channel_id)
         view = DesignerView(
             ui.Container(
                 ui.TextDisplay("## Someone Removed Me!"),
@@ -113,7 +110,7 @@ class Guilds:
 
     @guild.command(name="list")
     @check.is_owner()
-    async def list_guilds(self, ctx: discord.ApplicationContext):
+    async def list_guilds(self, ctx: GuildContext):
         """Shows all guilds."""
         guild_list_view = None
         if len(self.client.guilds) > 10:
@@ -133,7 +130,7 @@ class Guilds:
             guild.name for guild in self.client.guilds if not any(guild.id == g for g in config.owner_guild_ids)
         ],
     )
-    async def leave_guild(self, ctx: discord.ApplicationContext, guild: discord.Guild):
+    async def leave_guild(self, ctx: GuildContext, guild: discord.Guild):
         """Leaves a guild."""
         if any(guild.id == g for g in config.owner_guild_ids):
             view = error_view("I can't leave the owner guild.")
@@ -152,7 +149,7 @@ class Guilds:
             guild.name for guild in self.client.guilds if not any(guild.id == g for g in config.owner_guild_ids)
         ],
     )
-    async def guild_inv(self, ctx: discord.ApplicationContext, guild: discord.Guild):
+    async def guild_inv(self, ctx: GuildContext, guild: discord.Guild):
         """Creates an invite link for the guild."""
         if any(guild.id == g for g in config.owner_guild_ids):
             view = error_view("I can't create an invite link for the owner guild")

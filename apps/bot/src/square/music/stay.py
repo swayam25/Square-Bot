@@ -77,7 +77,7 @@ async def join(client: Client, guild_id: int) -> SquarePlayer | None:
 
     guild = client.get_guild(guild_id)
     channel = await resolve(guild) if guild else None
-    if channel is None:
+    if guild is None or channel is None:
         return None
     if not can_play_in(channel):
         raise StayError(f"Missing Connect or Speak in {channel.name}")
@@ -88,7 +88,7 @@ async def join(client: Client, guild_id: int) -> SquarePlayer | None:
                 await move(player, channel)
             return player
         await discard_stale(client, guild)
-        player = await channel.connect(cls=SquarePlayer)
+        player = await channel.connect(cls=SquarePlayer)  # type: ignore
         await clear_status(player)
         return player
 

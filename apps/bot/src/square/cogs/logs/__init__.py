@@ -277,7 +277,10 @@ class Logs(Cog):
             by = await self._waited_actor(guild, ("move", guild.id, after.channel.id))
         elif before.channel:
             by = await self._waited_actor(guild, ("disconnect", guild.id))
-        place = (after.channel or before.channel).id
+        channel = after.channel or before.channel
+        if channel is None:
+            return
+        place = channel.id
         if by:
             title = "Moved" if after.channel else "Disconnected"
             entry = Entry("voice_moderation", f"Member {title}", "orange", channel_id=place, member=member)
@@ -291,7 +294,7 @@ class Logs(Cog):
         if before.channel and after.channel:
             entry.add("voice_red", "From", before.channel.mention).add("voice", "To", after.channel.mention)
         else:
-            entry.add("voice", "Channel", (after.channel or before.channel).mention)
+            entry.add("voice", "Channel", channel.mention)
         emit(guild, entry.add("owner", "Moderator", by))
 
     @commands.Cog.listener()

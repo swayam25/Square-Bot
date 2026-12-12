@@ -6,7 +6,9 @@ from collections.abc import Awaitable
 from discord import ui
 from itertools import islice
 from pathlib import Path
+from sonolink.models import Playable
 from square.core import Client
+from square.core.context import GuildContext, guild_member
 from square.core.view import DesignerView
 from square.music import controls, dj, leftover, request, stay, store
 from square.music.artwork import cover
@@ -130,7 +132,7 @@ async def _render_card(client: Client, guild_id: int, force_new: bool) -> None:
             play_msg = None
     coros: list = [channel.send(view=view, **(idle_attachment() if not live else {}))]
     if play_msg:
-        coros.append(play_msg.delete())
+        coros.append(delete_quietly(play_msg))
     results = await asyncio.gather(*coros, return_exceptions=True)
     new_msg = results[0]
     if isinstance(new_msg, discord.Forbidden):
@@ -147,7 +149,7 @@ async def _render_card(client: Client, guild_id: int, force_new: bool) -> None:
 
 
 async def stage_autoplay(player: SquarePlayer) -> None:
-    if player.autoplay_on and await player._autoplay_handler.stage():
+    if player.autoplay_on and await player.autoplay_handler.stage():
         await render_player(player.client, player.guild.id)
 
 
@@ -289,14 +291,14 @@ async def stop_player(
     - A 24/7 guild stays connected via `idle_player`, unless `force`.
     - `reason` (stopped on its own) keeps the leftover songs. None keeps nothing.
     """
-    if getattr(player, "_square_stopped", False):
+    if player.stopped:
         return
     if reason:
         await leftover.save(player, reason)
     if not force and stay.channel_id(guild.id) is not None and guild.me.voice is not None:
         await idle_player(player, guild)
         return
-    player._square_stopped = True
+    player.stopped = True
     await clear_status(player)
     try:
         await player.disconnect(force=True)
@@ -306,13 +308,13 @@ async def stop_player(
 
 
 async def idle_player(player: SquarePlayer, guild: discord.Guild) -> None:
-    if getattr(player, "_square_idling", False):
+    if player.idling:
         return
-    player._square_idling = True
+    player.idling = True
     try:
         player.cancel_empty_timer()
         player.autoplay = sonolink.AutoPlayMode.DISABLED
-        player._autoplay_handler._seeds.clear()
+        player.autoplay_handler._seeds.clear()
         player.queue.shuffle_mode = sonolink.ShuffleMode.DEFAULT
         had_filters = bool(player.presets)
         player.presets.clear()
@@ -328,7 +330,7 @@ async def idle_player(player: SquarePlayer, guild: discord.Guild) -> None:
             pass
         await asyncio.gather(clear_status(player), clear_player(player.client, guild.id))
     finally:
-        player._square_idling = False
+        player.idling = False
 
 
 async def discard_stale(client: Client, guild: discord.Guild) -> None:
@@ -341,8 +343,8 @@ async def discard_stale(client: Client, guild: discord.Guild) -> None:
     stale = guild.voice_client
     if stale is None:
         return
-    stale._square_stopped = True
     if isinstance(stale, SquarePlayer):
+        stale.stopped = True
         await clear_status(stale)
     try:
         await stale.disconnect(force=True)
@@ -389,7 +391,7 @@ async def cancel_vote(guild_id: int) -> None:
 
 
 async def slash_log(
-    ctx: discord.ApplicationContext,
+    ctx: GuildContext,
     content: str,
     *,
     color: int | None = None,
@@ -403,21 +405,23 @@ async def slash_log(
 
 
 class MusicContainer(ui.Container):
-    def __init__(self, player: SquarePlayer):
+    def __init__(self, player: SquarePlayer, track: Playable):
         super().__init__()
-        rid = requester_id(player, player.current)
+        rid = requester_id(player, track)
         info = (
             f"{emoji.user} **Requested By**: {f'<@{rid}>' if rid else 'Unknown'}\n"
-            f"{emoji.mic} **Artist**: {get_source(player.current.source_name)['emoji']} {player.current.author}"
+            f"{emoji.mic} **Artist**: {get_source(track.source_name)['emoji']} {track.author}"
         )
-        texts = [ui.TextDisplay(f"## [{link_text(player.current.title)}]({player.current.uri})"), ui.TextDisplay(info)]
-        artwork = cover(player.current)
+        texts: list[ui.ViewItem] = [
+            ui.TextDisplay(f"## [{link_text(track.title)}]({track.uri})"),
+            ui.TextDisplay(info),
+        ]
+        artwork = cover(track)
         self.items = [ui.Section(*texts, accessory=ui.Thumbnail(url=artwork))] if artwork else texts
-        self.items.append(ui.TextDisplay(self.progress_bar(player)))
+        self.items.append(ui.TextDisplay(self.progress_bar(player, track)))
 
     @staticmethod
-    def progress_bar(player: SquarePlayer, bar_length: int = 10) -> str:
-        track = player.current
+    def progress_bar(player: SquarePlayer, track: Playable, bar_length: int = 10) -> str:
         length = track.length
         last = bar_length - 1
         head = last if track.is_stream else round(last * min(player.position / length, 1)) if length else 0
@@ -450,7 +454,7 @@ class UpNextContainer(ui.Container):
                     style=discord.ButtonStyle.grey,
                     custom_id=f"up_next_play_{index}",
                 )
-                btn.callback = lambda i, ident=track.identifier: view.play_now_callback(i, ident)
+                btn.callback = lambda interaction, ident=track.identifier: view.play_now_callback(interaction, ident)
                 self.add_item(
                     ui.Section(
                         ui.TextDisplay(
@@ -529,13 +533,17 @@ class MusicView(DesignerView):
         self.build()
 
     @property
+    def track(self) -> Playable | None:
+        return self.player.current if self.player and self.player.connected else None
+
+    @property
     def live(self) -> bool:
-        return bool(self.player and self.player.connected and self.player.current)
+        return self.track is not None
 
     def build(self):
         self.clear_items()
-        if self.live:
-            self.add_item(MusicContainer(self.player))
+        if self.player and (track := self.track):
+            self.add_item(MusicContainer(self.player, track))
             if request.setup_mode(self.guild_id):
                 self.add_item(UpNextContainer(self.player, self))
         else:
@@ -553,8 +561,9 @@ class MusicView(DesignerView):
                 row.add_item(btn)
 
     def _rows(self) -> list[list[tuple[Icon, str, bool]]]:
-        player = self.player if self.live else None
-        is_stream = bool(player and player.current.is_stream)
+        track = self.track
+        player = self.player if track else None
+        is_stream = bool(track and track.is_stream)
         queue_mode = player.queue_mode if player else sonolink.QueueMode.NORMAL
         shuffled = bool(player and player.shuffled)
         autoplay_on = bool(player and player.autoplay_on)
@@ -586,66 +595,72 @@ class MusicView(DesignerView):
 
     async def pause_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.set_paused(interaction.guild, interaction.user))
+        await self._control(interaction, controls.set_paused(*guild_member(interaction)))
 
     async def stop_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.stop(interaction.guild, interaction.user))
+        await self._control(interaction, controls.stop(*guild_member(interaction)))
 
     async def skip_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(
-            interaction, controls.skip(interaction.guild, interaction.user, channel=interaction.channel), confirm=True
-        )
+        channel = interaction.channel if isinstance(interaction.channel, discord.abc.Messageable) else None
+        await self._control(interaction, controls.skip(*guild_member(interaction), channel=channel), confirm=True)
 
     async def previous_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.previous(interaction.guild, interaction.user))
+        await self._control(interaction, controls.previous(*guild_member(interaction)))
 
     async def rewind_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.seek_by(interaction.guild, interaction.user, -_SEEK_STEP_MS))
+        await self._control(interaction, controls.seek_by(*guild_member(interaction), -_SEEK_STEP_MS))
 
     async def forward_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.seek_by(interaction.guild, interaction.user, _SEEK_STEP_MS))
+        await self._control(interaction, controls.seek_by(*guild_member(interaction), _SEEK_STEP_MS))
 
     async def queue_callback(self, interaction: discord.Interaction):
-        await interaction.response.send_message(view=QueueListView(self.client, interaction), ephemeral=True)
+        guild, member = guild_member(interaction)
+        try:
+            player = controls.require_player(guild, member, need_track=False)
+        except MusicError as exc:
+            await reply(interaction, f"{emoji.error} {exc}", color=config.color.red)
+            return
+        await interaction.response.send_message(view=QueueListView(self.client, guild, player), ephemeral=True)
 
     async def play_now_callback(self, interaction: discord.Interaction, identifier: str) -> None:
         await interaction.response.defer()
-        queue = self.player.queue
+        guild, member = guild_member(interaction)
+        queue = self.player.queue if self.player else []
         # By identifier: `/queue` can reorder without repainting, so a stale index would skip the wrong track.
         index = next((i for i in range(len(queue)) if queue[i].identifier == identifier), None)
         if index is None:
-            await render_player(self.client, interaction.guild_id)
+            await render_player(self.client, guild.id)
             return
-        await self._control(interaction, controls.jump(interaction.guild, interaction.user, index, identifier))
+        await self._control(interaction, controls.jump(guild, member, index, identifier))
 
     async def loop_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        mode = controls.next_loop(self.player)
-        await self._control(interaction, controls.set_loop(interaction.guild, interaction.user, mode))
+        mode = controls.next_loop(self.player) if self.player else sonolink.QueueMode.NORMAL
+        await self._control(interaction, controls.set_loop(*guild_member(interaction), mode))
 
     async def shuffle_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.set_shuffle(interaction.guild, interaction.user))
+        await self._control(interaction, controls.set_shuffle(*guild_member(interaction)))
 
     async def autoplay_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        await self._control(interaction, controls.set_autoplay(interaction.guild, interaction.user))
+        await self._control(interaction, controls.set_autoplay(*guild_member(interaction)))
 
 
 class VoteSkipView(DesignerView):
-    def __init__(self, client: Client, player: SquarePlayer, starter: discord.Member):
+    def __init__(self, client: Client, player: SquarePlayer, starter: discord.Member, track: Playable):
         # Our own deadline: pycord refreshes the view timeout on every press, even rejected ones, so mashing would
         # extend it.
         super().__init__(timeout=None)
         self.client = client
         self.player = player
         self.guild_id = player.guild.id
-        self.track = player.current
+        self.track = track
         self.starter = starter
         self.voters: set[int] = {starter.id}
         self.msg: discord.Message | None = None
@@ -732,14 +747,15 @@ class VoteSkipView(DesignerView):
 
     async def vote_callback(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        if dj.is_dj(interaction.user, self.player):
+        _, member = guild_member(interaction)
+        if dj.is_dj(member, self.player):
             await self.resolve()
             return
-        if interaction.user not in dj.listeners(self.player):
+        if member not in dj.listeners(self.player):
             await reply(interaction, f"{emoji.error} Undeafen to vote on a skip.", color=config.color.red)
             return
         try:
-            await reply(interaction, await self.add_vote(interaction.user), color=config.color.green)
+            await reply(interaction, await self.add_vote(member), color=config.color.green)
         except MusicError as exc:
             await reply(interaction, f"{emoji.error} {exc}", color=config.color.red)
 

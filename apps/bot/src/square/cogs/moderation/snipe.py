@@ -3,6 +3,7 @@ import io
 from discord import ui
 from discord.commands import option, slash_command
 from square import logs
+from square.core.context import GuildContext
 from square.core.view import DesignerView, button, dashboard_row, error_view, show_loading
 from square.logs import memory, snipe_files
 from square.logs.card import Upload, media
@@ -23,7 +24,7 @@ SNIPE_CHANNELS = [
 class SnipeView(DesignerView):
     def __init__(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         channel: discord.abc.GuildChannel | discord.Thread,
         found: list[memory.Snipe],
     ):
@@ -90,9 +91,13 @@ class SnipeView(DesignerView):
             self.add_item(
                 ui.ActionRow(
                     button(
-                        lambda i: self._go(i, last if self.index == 0 else self.index - 1), emoji=emoji.previous_white
+                        lambda interaction: self._go(interaction, last if self.index == 0 else self.index - 1),
+                        emoji=emoji.previous_white,
                     ),
-                    button(lambda i: self._go(i, 0 if self.index == last else self.index + 1), emoji=emoji.next_white),
+                    button(
+                        lambda interaction: self._go(interaction, 0 if self.index == last else self.index + 1),
+                        emoji=emoji.next_white,
+                    ),
                 )
             )
         return self, [upload.file for upload in uploads.values()]
@@ -116,13 +121,17 @@ class Snipe:
     )
     async def snipe(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         user: discord.User | None = None,
         channel: discord.abc.GuildChannel | discord.Thread | None = None,
     ):
         """Shows recently deleted messages."""
         guild = ctx.guild
-        channel = channel or ctx.channel
+        here = ctx.channel if isinstance(ctx.channel, discord.abc.GuildChannel | discord.Thread) else None
+        channel = channel or here
+        if channel is None:
+            await ctx.respond(view=error_view("This channel can't be sniped."), ephemeral=True)
+            return
         if not memory.active(guild.id):
             view = error_view("Snipe needs the **Messages** log on. Turn it on from the dashboard.")
             view.add_item(dashboard_row(guild.id, "/logs"))

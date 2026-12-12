@@ -34,7 +34,9 @@ def _path(name: str) -> str:
 @cache
 def _coverage(name: str) -> frozenset[int]:
     with TTFont(_path(name), lazy=True) as font:
-        return frozenset(font.getBestCmap())
+        if (cmap := font.getBestCmap()) is None:
+            raise ValueError(f"{name} has no Unicode character map")
+        return frozenset(cmap)
 
 
 @cache
@@ -44,12 +46,13 @@ def font(name: str, px: int, weight: int = 400) -> ImageFont.FreeTypeFont:
         axes = loaded.get_variation_axes()
     except OSError:
         return loaded
-    loaded.set_variation_by_axes(
-        [
-            max(axis["minimum"], min(axis["maximum"], weight)) if axis["name"] == b"Weight" else axis["default"]
-            for axis in axes
-        ]
-    )
+    values: list[float] = []
+    for axis in axes:
+        low, default, high = axis["minimum"], axis["default"], axis["maximum"]
+        if low is None or default is None or high is None:
+            raise ValueError(f"{name} has a variation axis without a range")
+        values.append(max(low, min(high, weight)) if axis.get("name") == b"Weight" else default)
+    loaded.set_variation_by_axes(values)
     return loaded
 
 

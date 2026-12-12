@@ -67,7 +67,7 @@ def _logs(guild: discord.Guild) -> LogSettings:
                 if key in LogChannels.__struct_fields__ and guild.get_channel(channel_id)
             }
         ),
-        disabled_events=[event for event in settings.log_disabled_events if event in EVENTS],  # type: ignore[misc]
+        disabled_events=[event for event in settings.log_disabled_events if event in EVENTS],
         ignored_channel_ids=[
             str(channel_id)
             for channel_id in settings.log_ignored_channel_ids
@@ -174,10 +174,9 @@ async def set_up_logs(client: Client, guild: discord.Guild, member: discord.Memb
             made.append(category)
             channels: dict[Log, discord.TextChannel | None] = {}
             for log in Log:
-                channels[log] = await category.create_text_channel(
-                    _SETUP_NAMES[log], overwrites=overwrites, reason=reason
-                )
-                made.append(channels[log])
+                channel = await category.create_text_channel(_SETUP_NAMES[log], overwrites=overwrites, reason=reason)
+                channels[log] = channel
+                made.append(channel)
         except discord.HTTPException as exc:
             for channel in reversed(made):
                 with suppress(discord.HTTPException):
@@ -243,7 +242,9 @@ def _music(guild: discord.Guild) -> MusicSettings:
     )
 
 
-async def _remove_request_channel(client: Client, guild: discord.Guild, actor: discord.abc.User) -> str | None:
+async def _remove_request_channel(
+    client: Client, guild: discord.Guild, actor: discord.User | discord.Member
+) -> str | None:
     channel_id = request.channel_id(guild.id)
     if channel_id is None:
         return None
@@ -273,7 +274,7 @@ async def _clear_stay_channel(client: Client, guild: discord.Guild) -> None:
         await stop_player(player, guild, force=True)
 
 
-async def _reset_music(client: Client, guild: discord.Guild, actor: discord.abc.User) -> str | None:
+async def _reset_music(client: Client, guild: discord.Guild, actor: discord.User | discord.Member) -> str | None:
     note = await _remove_request_channel(client, guild, actor)
     await _clear_stay_channel(client, guild)
     await dj_db.remove_dj(guild.id)
@@ -389,7 +390,7 @@ def _tickets(guild: discord.Guild) -> TicketSettings:
     )
 
 
-async def _remove_ticket_panel(guild: discord.Guild, actor: discord.abc.User) -> str | None:
+async def _remove_ticket_panel(guild: discord.Guild, actor: discord.User | discord.Member) -> str | None:
     channel, message_id = _ticket_panel_channel(guild), cache.get(guild.id).ticket_panel_message_id
     # Unbind first, so the deletes below don't look like someone removing the panel
     await unbind_panel(guild.id)
@@ -410,7 +411,7 @@ async def _remove_ticket_panel(guild: discord.Guild, actor: discord.abc.User) ->
     return f"I removed the panel but kept {channel.mention}, since it has other messages."
 
 
-async def _reset_tickets(guild: discord.Guild, actor: discord.abc.User) -> str | None:
+async def _reset_tickets(guild: discord.Guild, actor: discord.User | discord.Member) -> str | None:
     note = await _remove_ticket_panel(guild, actor)
     await tickets_db.reset_ticket_settings(guild.id)
     return note

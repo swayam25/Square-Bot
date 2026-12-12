@@ -14,9 +14,11 @@
     },
 
     "python.defaultInterpreterPath": "${workspaceFolder}/apps/bot/.venv/bin/python",
-    "python.analysis.extraPaths": ["${workspaceFolder}/apps/bot/src"],
+    "python.languageServer": "None",
     "ruff.importStrategy": "fromEnvironment",
     "ruff.interpreter": ["${workspaceFolder}/apps/bot/.venv/bin/python"],
+    "ty.importStrategy": "fromEnvironment",
+    "ty.interpreter": "${workspaceFolder}/apps/bot/.venv/bin/python",
 
     "eslint.workingDirectories": [{ "mode": "auto" }],
     "eslint.validate": ["javascript", "typescript", "svelte"],

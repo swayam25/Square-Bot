@@ -186,12 +186,13 @@ def _kind(content_type: str | None) -> Literal["image", "video", "audio", "file"
     return "file"
 
 
-def _emoji(emoji: discord.PartialEmoji | discord.Emoji | str | None) -> TranscriptEmoji | None:
+def _emoji(emoji: discord.PartialEmoji | discord.GuildEmoji | discord.AppEmoji | str | None) -> TranscriptEmoji | None:
     if emoji is None:
         return None
     if isinstance(emoji, str):
         return TranscriptEmoji(name=emoji)
-    return TranscriptEmoji(name=emoji.name, id=str(emoji.id) if emoji.id else "", animated=bool(emoji.animated))
+    # Discord can send a reaction's custom emoji without a name
+    return TranscriptEmoji(name=emoji.name or "", id=str(emoji.id) if emoji.id else "", animated=bool(emoji.animated))
 
 
 def _preview(content: str) -> str:
@@ -409,7 +410,7 @@ class _Builder:
             if user := self.guild.get_member(user_id) or self.mentioned.get(user_id):
                 self.user(user)
         roles = {
-            str(role.id): TranscriptRole(name=role.name, color=_hex(role.color))
+            str(role.id): TranscriptRole(name=role.name, color=_hex(role.colors.primary))
             for role_id in {int(found) for found in _ROLE.findall(everything)}
             if (role := self.guild.get_role(role_id))
         }

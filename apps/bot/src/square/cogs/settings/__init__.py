@@ -3,6 +3,7 @@ from discord import ui
 from discord.commands import slash_command
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView
 from square.utils import config
 from square.utils.emoji import emoji
@@ -14,9 +15,8 @@ class Settings(Cog, name="Settings", description="Server settings live on the da
 
     @slash_command(name="settings")
     @discord.default_permissions(manage_guild=True)
-    async def settings(self, ctx: discord.ApplicationContext):
+    async def settings(self, ctx: GuildContext):
         """Links to this server's settings on the dashboard."""
-        assert ctx.guild is not None
         view = DesignerView(
             ui.Container(
                 ui.TextDisplay(

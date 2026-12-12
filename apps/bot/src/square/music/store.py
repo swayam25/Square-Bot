@@ -4,15 +4,16 @@ import html
 import time
 from dataclasses import dataclass
 from square.core.view import DesignerView
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, overload
+
+if TYPE_CHECKING:
+    from square.music.player import VoteSkipView
 
 
 @dataclass
 class Types:
-    PlayerChannel = (
-        discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.ForumChannel | discord.Thread
-    )
-    PlayerMessage = discord.Message
+    PlayerChannel = discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.Thread
+    PlayerMessage = discord.Message | discord.PartialMessage
 
 
 store: dict[
@@ -57,12 +58,18 @@ def play_ch(
             store[guild_id]["play_ch"] = channel
 
 
+@overload
+def play_msg(guild_id: int) -> tuple[Types.PlayerMessage | None, DesignerView | None]: ...
+@overload
+def play_msg(guild_id: int, msg: Types.PlayerMessage, view: DesignerView | None, mode: Literal["set"]) -> None: ...
+@overload
+def play_msg(guild_id: int, *, mode: Literal["clear"]) -> None: ...
 def play_msg(
     guild_id: int,
     msg: Types.PlayerMessage | None = None,
     view: DesignerView | None = None,
     mode: Literal["get", "set", "clear"] = "get",
-) -> tuple[Types.PlayerMessage, DesignerView] | None:
+) -> tuple[Types.PlayerMessage | None, DesignerView | None] | None:
     match mode:
         case "get":
             guild = store.get(guild_id, {})
@@ -94,8 +101,8 @@ def render_task(
 
 
 def skip_vote(
-    guild_id: int, vote: DesignerView | None = None, mode: Literal["get", "set", "clear"] = "get"
-) -> DesignerView | None:
+    guild_id: int, vote: VoteSkipView | None = None, mode: Literal["get", "set", "clear"] = "get"
+) -> VoteSkipView | None:
     match mode:
         case "get":
             return store.get(guild_id, {}).get("skip_vote", None)

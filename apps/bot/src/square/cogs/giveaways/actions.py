@@ -237,7 +237,7 @@ async def reroll(client: Client, giveaway: GiveawayTable, replace: list[int] | N
 async def _announce(client: Client, giveaway: GiveawayTable, winners: list[int], *, reroll: bool = False) -> None:
     if message := await _message(client, giveaway):
         try:
-            await message.reply(
+            await message.reply(  # type: ignore
                 view=cards.winners_card(giveaway, winners, reroll=reroll),
                 allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False, replied_user=False),
             )
@@ -261,7 +261,7 @@ async def remove(client: Client, giveaway: GiveawayTable) -> None:
         await files.drop(giveaway.guild.guild_id, giveaway.id)
     if message:
         try:
-            await message.delete()
+            await message.delete()  # type: ignore
         except discord.HTTPException:
             pass
 

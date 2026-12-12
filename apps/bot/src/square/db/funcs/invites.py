@@ -178,4 +178,4 @@ async def invite_times_since(guild_id: int, since: datetime) -> tuple[list[datet
     joins = InviteJoinTable.filter(guild__guild_id=guild_id)
     invited = await joins.filter(joined_at__gte=since, inviter_id__isnull=False).values_list("joined_at", flat=True)
     left = await joins.filter(left_at__gte=since).values_list("left_at", flat=True)
-    return list(invited), list(left)
+    return list(invited), list(left)  # type: ignore

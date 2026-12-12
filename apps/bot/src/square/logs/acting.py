@@ -7,7 +7,9 @@ FRESH_SECONDS = 60
 _acting: dict[tuple[int, discord.AuditLogAction, int], tuple[str, float]] = {}
 
 
-def acting(guild_id: int, action: discord.AuditLogAction, target_id: int, moderator: discord.abc.User | str) -> None:
+def acting(
+    guild_id: int, action: discord.AuditLogAction, target_id: int, moderator: discord.User | discord.Member | str
+) -> None:
     """
     Remembers who asked Square to do something, so its audit log entry names them instead of Square.
 

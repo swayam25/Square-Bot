@@ -28,7 +28,7 @@ def active_boards(guild_id: int) -> list[StarboardTable]:
     return [board for board in starboard_db.boards(guild_id) if board.enabled]
 
 
-def _parent(channel: discord.abc.GuildChannel | discord.Thread) -> discord.abc.GuildChannel:
+def _parent(channel: discord.abc.GuildChannel | discord.Thread) -> discord.abc.GuildChannel | discord.Thread:
     return channel.parent if isinstance(channel, discord.Thread) and channel.parent else channel
 
 

@@ -9,6 +9,7 @@ from discord.commands import message_command, option, slash_command, user_comman
 from square import logs
 from square.cogs.moderation.common import answer, dms_closed, field, prompt, result_view
 from square.core import Client
+from square.core.context import GuildContext, guild_member
 from square.core.view import DesignerView, button, error_view, not_in_server, show_loading, success_view
 from square.db.funcs import automod as automod_db
 from square.db.schema import WarningTable, WarnPunishmentTable
@@ -58,7 +59,7 @@ async def _punish(
             case "kick":
                 await member.kick(reason=reason)
             case "ban":
-                await guild.ban(member, reason=reason, delete_message_seconds=0)
+                await guild.ban(member, reason=reason, delete_message_seconds=0)  # type: ignore
     except discord.Forbidden, discord.NotFound:
         return False
     return True
@@ -146,7 +147,7 @@ class WarningsList(DesignerView):
                         f"-# {emoji.bottom_right_orange} {reason}"
                     ),
                     accessory=button(
-                        lambda i, warning_id=warning.id: self._remove(i, warning_id),
+                        lambda interaction, warning_id=warning.id: self._remove(interaction, warning_id),
                         emoji=emoji.bin_white,
                         disabled=self.confirming,
                     ),
@@ -159,7 +160,9 @@ class WarningsList(DesignerView):
         if self.confirming:
             self.add_item(
                 ui.ActionRow(
-                    button(lambda i: self._confirm(i, False), label="Cancel", emoji=emoji.close_white),
+                    button(
+                        lambda interaction: self._confirm(interaction, False), label="Cancel", emoji=emoji.close_white
+                    ),
                     button(
                         self._clear,
                         label=f"Yes, clear {fmt_count(total)} {plural(total, 'warning')}",
@@ -170,14 +173,17 @@ class WarningsList(DesignerView):
             )
             return True
         clear = button(
-            lambda i: self._confirm(i, True), label="Clear all", emoji=emoji.bin_white, style=discord.ButtonStyle.red
+            lambda interaction: self._confirm(interaction, True),
+            label="Clear all",
+            emoji=emoji.bin_white,
+            style=discord.ButtonStyle.red,
         )
         if pages == 1:
             self.add_item(ui.ActionRow(clear))
             return True
         last = pages - 1
         arrows = [
-            button(lambda i, page=page: self._go(i, page), emoji=icon)
+            button(lambda interaction, page=page: self._go(interaction, page), emoji=icon)
             for icon, page in (
                 (emoji.start_white, 0),
                 (emoji.previous_white, last if self.page == 0 else self.page - 1),
@@ -201,7 +207,7 @@ class WarningsList(DesignerView):
         if not await show_loading(self, interaction):
             return
         if await automod_db.remove_warning(self.guild.id, self.user.id, warning_id):
-            log_removed(self.guild, self.user, interaction.user, 1)
+            log_removed(self.guild, self.user, guild_member(interaction)[1], 1)
         await self._redraw(interaction)
 
     async def _confirm(self, interaction: discord.Interaction, confirming: bool) -> None:
@@ -215,7 +221,7 @@ class WarningsList(DesignerView):
             return
         count = await automod_db.clear_warnings(self.guild.id, self.user.id)
         if count:
-            log_removed(self.guild, self.user, interaction.user, count)
+            log_removed(self.guild, self.user, guild_member(interaction)[1], count)
         await interaction.edit_original_response(
             view=success_view(
                 f"Cleared {fmt_count(count)} {plural(count, 'warning')} from {self.user.mention} (`{self.user.name}`)."
@@ -225,7 +231,9 @@ class WarningsList(DesignerView):
         )
 
 
-def log_removed(guild: discord.Guild, user: discord.abc.User, moderator: discord.abc.User, count: int) -> None:
+def log_removed(
+    guild: discord.Guild, user: discord.User | discord.Member, moderator: discord.User | discord.Member, count: int
+) -> None:
     entry = logs.Entry("warnings", "Warnings Removed" if count > 1 else "Warning Removed", "green")
     entry.thumbnail = user.display_avatar.url
     entry.add("user", "Member", logs.person(user)).add("id", "ID", f"`{user.id}`")
@@ -248,11 +256,12 @@ class Warnings:
     client: Client
 
     async def _warn(self, interaction: discord.Interaction, user: discord.Member, reason: str) -> None:
-        if problem := refusal(interaction.user, user):
+        guild, moderator = guild_member(interaction)
+        if problem := refusal(moderator, user):
             await interaction.respond(view=error_view(problem), ephemeral=True)
             return
         await interaction.response.defer()
-        warned = await warn(self.client, interaction.guild, user, reason, interaction.user)
+        warned = await warn(self.client, guild, user, reason, moderator)
         lines = [
             f"{emoji.note_green} **Reason**: {reason or 'No reason given'}",
             f"{emoji.warning_green} **Warnings**: {fmt_count(warned.total)}",
@@ -273,20 +282,23 @@ class Warnings:
     @discord.default_permissions(moderate_members=True)
     @option("user", description="Who to warn.")
     @option("reason", description="Why they're warned.", required=False, max_length=MAX_REASON)
-    async def warn_user(self, ctx: discord.ApplicationContext, user: discord.Member, reason: str = ""):
+    async def warn_user(self, ctx: GuildContext, user: discord.Member, reason: str = ""):
         """Warns the mentioned user. Enough warnings set off the punishments from the dashboard."""
         if not await not_in_server(ctx, user):
             await self._warn(ctx.interaction, user, reason)
 
-    async def _ask_warn(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User) -> None:
+    async def _ask_warn(self, ctx: GuildContext, user: discord.Member | discord.User) -> None:
+        if not isinstance(user, discord.Member):
+            await not_in_server(ctx, user)
+            return
         reason = field(long=True, max_length=MAX_REASON)
         await prompt(
             ctx,
             user,
             f"Warn {user.name}",
             {"Reason": reason},
-            lambda i: self._warn(i, user, answer(reason) or ""),
-            refuse=refusal,
+            lambda interaction: self._warn(interaction, user, answer(reason) or ""),
+            refuse=lambda moderator, _: refusal(moderator, user),
         )
 
     @user_command(
@@ -294,7 +306,7 @@ class Warnings:
         default_member_permissions=discord.Permissions(moderate_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def warn_app(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def warn_app(self, ctx: GuildContext, user: discord.Member):
         """Warns a member, asking for a reason first."""
         await self._ask_warn(ctx, user)
 
@@ -303,14 +315,14 @@ class Warnings:
         default_member_permissions=discord.Permissions(moderate_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def warn_author(self, ctx: discord.ApplicationContext, message: discord.Message):
+    async def warn_author(self, ctx: GuildContext, message: discord.Message):
         """Warns the message's author, asking for a reason first."""
         await self._ask_warn(ctx, message.author)
 
     @slash_command(name="warnings")
     @discord.default_permissions(moderate_members=True)
     @option("user", description="Whose warnings to show.")
-    async def warnings(self, ctx: discord.ApplicationContext, user: discord.User):
+    async def warnings(self, ctx: GuildContext, user: discord.User):
         """Shows a user's warnings, with buttons to remove one or clear them all."""
         view = WarningsList(ctx.guild, user)
         if not await view.build():

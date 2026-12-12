@@ -1,8 +1,9 @@
 from collections.abc import Awaitable, Callable
 from discord import AllowedMentions, ApplicationContext, ButtonStyle, Interaction, Member, User
-from discord.ui import ActionRow, Button, Container, DesignerModal, Item, Label, TextDisplay
+from discord.ext import commands
+from discord.ui import ActionRow, Button, Container, DesignerModal, Label, TextDisplay
 from discord.ui import DesignerView as BaseDesignerView
-from discord.ui.view import V
+from discord.ui.view import V, ViewItem
 from square.modules import Module, ModuleOff
 from square.utils import config
 from square.utils.emoji import emoji
@@ -13,11 +14,11 @@ Callback = Callable[[Interaction], Awaitable[None]]
 class DesignerView(BaseDesignerView):
     def __init__(
         self,
-        *items: Item[V],
+        *items: ViewItem[V],
         timeout: float | None = 180.0,
         disable_on_timeout: bool = True,
         allowed_mentions: AllowedMentions | None = None,
-        ctx: ApplicationContext | None = None,
+        ctx: ApplicationContext | commands.Context | None = None,
         check_author_interaction: bool = False,
         store: bool = True,
     ):
@@ -31,20 +32,17 @@ class DesignerView(BaseDesignerView):
             raise ValueError("Context is required for author interaction check.")
 
     async def interaction_check(self, interaction: Interaction) -> bool:
-        if self.check_author_interaction:
-            if interaction.user != self.ctx.author:
-                view = DesignerView(
-                    Container(
-                        TextDisplay(f"{emoji.error} You are not the author of this command."),
-                        color=config.color.red,
-                    ),
-                    disable_on_timeout=False,
-                )
-                await interaction.response.send_message(view=view, ephemeral=True)
-                return False
-            else:
-                return True
-        return True
+        if not self.check_author_interaction or self.ctx is None or interaction.user == self.ctx.author:
+            return True
+        view = DesignerView(
+            Container(
+                TextDisplay(f"{emoji.error} You are not the author of this command."),
+                color=config.color.red,
+            ),
+            disable_on_timeout=False,
+        )
+        await interaction.response.send_message(view=view, ephemeral=True)
+        return False
 
     async def on_timeout(self) -> None:
         if self.disable_on_timeout:
@@ -68,7 +66,10 @@ async def show_loading(
     - `custom_id` names the button when `interaction` can't, e.g. a modal submit.
     - False when the view was already loading: the press is answered, so stop.
     """
-    pressed = view.get_item(custom_id or (interaction.data or {}).get("custom_id"))
+    custom_id = custom_id or interaction.custom_id
+    pressed = view.get_item(custom_id) if custom_id else None
+    if not isinstance(pressed, Button):
+        pressed = None
     if pressed and pressed.disabled:
         await interaction.response.defer()
         return False
@@ -116,11 +117,11 @@ async def not_in_server(ctx: ApplicationContext, user: Member | User) -> bool:
 
 def button(callback: Callback, **kwargs) -> Button:
     btn = Button(style=kwargs.pop("style", ButtonStyle.grey), **kwargs)
-    btn.callback = callback
+    btn.callback = callback  # type: ignore
     return btn
 
 
 def modal(title: str, *labels: Label, on_submit: Callback) -> DesignerModal:
     form = DesignerModal(*labels, title=title, timeout=600)
-    form.callback = on_submit
+    form.callback = on_submit  # type: ignore
     return form

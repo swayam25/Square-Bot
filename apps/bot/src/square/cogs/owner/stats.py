@@ -9,8 +9,10 @@ from babel.dates import format_timedelta
 from collections import defaultdict, deque
 from discord import ui
 from importlib.metadata import version
+from sonolink.rest.schemas import StatsResponse
 from square.cogs.owner.term import Term
 from square.core import Client
+from square.core.context import GuildContext
 from square.core.view import DesignerView, show_loading
 from square.music.core import fetch_node_info
 from square.utils.emoji import emoji
@@ -18,8 +20,8 @@ from square.utils.helpers import fmt_count, fmt_memory, plural
 from typing import Literal
 
 
-def _has_stats(node: sonolink.Node) -> bool:
-    return bool(node.is_connected and node.stats is not None)
+def _stats(node: sonolink.Node) -> StatsResponse | None:
+    return node.stats if node.is_connected else None
 
 
 class StatsView(DesignerView):
@@ -32,7 +34,7 @@ class StatsView(DesignerView):
     AUTO_REFRESH_INTERVAL = 2
     VIEW_TIMEOUT = 120
 
-    def __init__(self, client: Client, ctx: discord.ApplicationContext):
+    def __init__(self, client: Client, ctx: GuildContext):
         super().__init__(ctx=ctx, check_author_interaction=True, timeout=self.VIEW_TIMEOUT)
         self.client = client
         self.history: defaultdict[str, deque[float]] = defaultdict(lambda: deque(maxlen=self.HISTORY_LEN))
@@ -157,8 +159,9 @@ class StatsView(DesignerView):
             self.history.clear()
         await self.build()
         await interaction.edit(view=self)
-        if self.auto:
-            self.auto_task = asyncio.create_task(self._auto_loop(interaction.message))
+        # The message, not the interaction, since an interaction token expires after 15 minutes
+        if self.auto and (message := interaction.message):
+            self.auto_task = asyncio.create_task(self._auto_loop(message))
 
     def _cancel_auto(self) -> None:
         if self.auto_task:
@@ -229,7 +232,8 @@ class StatsView(DesignerView):
     def _host_block(self, host_cpu: float) -> list[str]:
         mem = psutil.virtual_memory()
         disk = psutil.disk_usage("/")
-        freq = psutil.cpu_freq()
+        # psutil only has `cpu_freq` on platforms that report a clock
+        freq = psutil.cpu_freq() if hasattr(psutil, "cpu_freq") else None
         cores = psutil.cpu_count(logical=False) or 0
         threads = psutil.cpu_count() or 0
         grid = Term.grid(
@@ -260,14 +264,14 @@ class StatsView(DesignerView):
             return ["LAVALINK", "  No nodes are configured."]
         rows = []
         for i, node in enumerate(nodes, start=1):
-            stats = _has_stats(node)
+            stats = _stats(node)
             rows.append(
                 [
                     f"{i}",
                     node.id,
                     "ONLINE" if node.is_connected else "OFFLINE",
-                    f"{node.stats.players}" if stats else "-",
-                    f"{node.stats.playing_players}" if stats else "-",
+                    f"{stats.players}" if stats else "-",
+                    f"{stats.playing_players}" if stats else "-",
                 ]
             )
         online_count = sum(1 for n in nodes if n.is_connected)
@@ -297,10 +301,9 @@ class StatsView(DesignerView):
                 rows += [("Plugins" if i == 0 else "", f"{p.name} v{p.version}") for i, p in enumerate(info.plugins)]
             else:
                 rows.append(("Plugins", "none"))
-        if not _has_stats(node):
+        if (stats := _stats(node)) is None:
             return [title, *Term.kv(rows, cols=1), "", "  Awaiting first stats frame."]
 
-        stats = node.stats
         rows += [
             ("Uptime", format_timedelta(datetime.timedelta(milliseconds=stats.uptime), locale="en")),
             ("Players", fmt_count(stats.players)),

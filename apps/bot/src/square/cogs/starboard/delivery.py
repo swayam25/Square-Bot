@@ -9,6 +9,7 @@ from square.cogs.starboard.source import File, Source
 from square.core import Client
 from square.db.schema import StarboardPostTable, StarboardTable
 from square.utils import fetch, webhook
+from typing import Any
 from urllib.parse import urlsplit
 
 log = logging.getLogger(__name__)
@@ -134,7 +135,7 @@ async def edit(
     fresh = not kept.keys() <= {file.id for file in Source(message).files}
     downloads = await download(message) if fresh else []
     uploads = _uploads(downloads) if fresh else kept
-    replace = {"files": [found.file() for found in downloads], "attachments": []} if fresh else {}
+    replace: dict[str, Any] = {"files": [found.file() for found in downloads], "attachments": []} if fresh else {}
     try:
         if post.webhook_id:
             hook = await _webhook(client, channel)
@@ -174,6 +175,6 @@ async def delete(client: Client, board: StarboardTable, post_id: int, webhook_id
         except discord.HTTPException:
             pass
     try:
-        await channel.get_partial_message(post_id).delete()
+        await channel.get_partial_message(post_id).delete()  # type: ignore
     except discord.HTTPException:
         pass

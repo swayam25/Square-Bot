@@ -22,6 +22,7 @@ from square.api.schemas import (
     EntrantBonus,
     EntrantPage,
     EntrantRemove,
+    EntryButtonStyle,
     Giveaway,
     GiveawayCreate,
     GiveawayPage,
@@ -38,7 +39,7 @@ from square.db.funcs import giveaways as giveaways_db
 from square.db.schema import GiveawayTable
 from square.modules import Module
 from square.utils import storage
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 PAGE_SIZE = 25
 MIN_LENGTH = timedelta(seconds=10)
@@ -168,7 +169,7 @@ async def _out(client: Client, guild: discord.Guild, giveaway: GiveawayTable) ->
         image_src=await _image_src(client, giveaway),
         button_label=giveaway.button_label,
         button_emoji=giveaway.button_emoji,
-        button_style=giveaway.button_style,  # type: ignore[arg-type]
+        button_style=cast(EntryButtonStyle, giveaway.button_style),
         created_at=_ms(giveaway.created_at),
     )
 
@@ -357,8 +358,8 @@ async def update_giveaway(
         raise SettingError("A running giveaway can't move to another channel or start time.")
 
     changes: dict[str, Any] = {}
-    if "channel_id" in sent:
-        changes["channel_id"] = _channel(guild, data.channel_id).id  # type: ignore[arg-type]
+    if data.channel_id is not UNSET:
+        changes["channel_id"] = _channel(guild, data.channel_id).id
     if sent & {"prize", "description"}:
         prize, description = _text(
             data.prize if data.prize is not UNSET else giveaway.prize,
@@ -372,26 +373,26 @@ async def update_giveaway(
         if giveaway.status == "scheduled":
             changes["starts_at"] = starts
         changes["ends_at"] = ends
-    if "host_id" in sent:
-        changes["host_id"] = int(data.host_id)  # type: ignore[arg-type]
+    if data.host_id is not UNSET:
+        changes["host_id"] = int(data.host_id)
     if "winner_count" in sent:
         changes["winner_count"] = data.winner_count
-    if "required_role_ids" in sent:
-        changes["required_role_ids"] = _role_ids(guild, data.required_role_ids)  # type: ignore[arg-type]
-    if "blocked_role_ids" in sent:
-        changes["blocked_role_ids"] = _role_ids(guild, data.blocked_role_ids)  # type: ignore[arg-type]
-    if "bonus_roles" in sent:
-        changes["bonus_roles"] = _bonus_roles(guild, data.bonus_roles)  # type: ignore[arg-type]
-    if "ping_role_id" in sent:
-        changes["ping_role_id"] = _ping_role(guild, member, data.ping_role_id)  # type: ignore[arg-type]
-    if "winner_role_id" in sent:
-        changes["winner_role_id"] = _winner_role(guild, data.winner_role_id)  # type: ignore[arg-type]
-    if "min_invites" in sent:
-        changes["min_invites"] = _min_invites(guild, data.min_invites)  # type: ignore[arg-type]
-    if "button_emoji" in sent:
-        changes["button_emoji"] = resolve.emoji(client, data.button_emoji)  # type: ignore[arg-type]
-    if "button_label" in sent:
-        changes["button_label"] = data.button_label.strip()  # type: ignore[union-attr]
+    if data.required_role_ids is not UNSET:
+        changes["required_role_ids"] = _role_ids(guild, data.required_role_ids)
+    if data.blocked_role_ids is not UNSET:
+        changes["blocked_role_ids"] = _role_ids(guild, data.blocked_role_ids)
+    if data.bonus_roles is not UNSET:
+        changes["bonus_roles"] = _bonus_roles(guild, data.bonus_roles)
+    if data.ping_role_id is not UNSET:
+        changes["ping_role_id"] = _ping_role(guild, member, data.ping_role_id)
+    if data.winner_role_id is not UNSET:
+        changes["winner_role_id"] = _winner_role(guild, data.winner_role_id)
+    if data.min_invites is not UNSET:
+        changes["min_invites"] = _min_invites(guild, data.min_invites)
+    if data.button_emoji is not UNSET:
+        changes["button_emoji"] = resolve.emoji(client, data.button_emoji)
+    if data.button_label is not UNSET:
+        changes["button_label"] = data.button_label.strip()
     for name in ("require_all_roles", "min_account_days", "min_member_days", "color", "button_style"):
         if name in sent:
             changes[name] = getattr(data, name)

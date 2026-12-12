@@ -9,6 +9,7 @@ from discord.ext import commands, tasks
 from square.cogs.tickets import actions, cards, files, panel
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import (
     DesignerView,
     error_view,
@@ -224,11 +225,11 @@ class Tickets(
     ) -> None:
         picker = ui.Select(discord.ComponentType.user_select, min_values=1, max_values=5)
 
-        async def submit(submitted: discord.Interaction) -> None:
+        async def submit(interaction: discord.Interaction) -> None:
             members = [user for user in picker.values or [] if isinstance(user, discord.Member)]
             run = actions.add_members if action == "add" else actions.remove_members
             result = await run(ticket, channel, members, by)
-            await submitted.response.send_message(view=success_view(result))
+            await interaction.response.send_message(view=success_view(result))
 
         verb = "Add to" if action == "add" else "Remove from"
         await interaction.response.send_modal(
@@ -238,22 +239,22 @@ class Tickets(
     async def _open_from_panel(self, interaction: discord.Interaction) -> None:
         reason = ui.InputText(style=discord.InputTextStyle.long, max_length=500, required=False)
 
-        async def submit(submitted: discord.Interaction) -> None:
-            if not submitted.guild or not isinstance(submitted.user, discord.Member):
+        async def submit(interaction: discord.Interaction) -> None:
+            if not interaction.guild or not isinstance(interaction.user, discord.Member):
                 return
-            await submitted.response.defer(ephemeral=True)
+            await interaction.response.defer(ephemeral=True)
             result = await actions.open_ticket(
-                self.client, submitted.guild, submitted.user, (reason.value or "").strip() or "No reason given"
+                self.client, interaction.guild, interaction.user, (reason.value or "").strip() or "No reason given"
             )
             view = error_view(result) if isinstance(result, str) else success_view(f"Opened {result.mention}.")
-            await submitted.followup.send(view=view, ephemeral=True)
+            await interaction.followup.send(view=view, ephemeral=True)
 
         label = ui.Label("Reason", reason, description="What do you need help with?")
         await interaction.response.send_modal(modal("Open a ticket", label, on_submit=submit))
 
     @ticket.command(name="create")
     @option("reason", description="What do you need help with?", required=False)
-    async def create_ticket(self, ctx: discord.ApplicationContext, reason: str = "No reason given"):
+    async def create_ticket(self, ctx: GuildContext, reason: str = "No reason given"):
         """Opens a ticket."""
         if not ctx.guild or not isinstance(ctx.author, discord.Member):
             return
@@ -263,7 +264,7 @@ class Tickets(
         await ctx.respond(view=view, ephemeral=True)
 
     async def _ticket_here(
-        self, ctx: discord.ApplicationContext, *, staff: bool, closed: str | None = None, still_open: str | None = None
+        self, ctx: GuildContext, *, staff: bool, closed: str | None = None, still_open: str | None = None
     ) -> tuple[discord.Guild, discord.Member, discord.TextChannel, TicketTable] | None:
         """
         The ticket this command runs in, checking who may use it. Replies and returns None when refused.
@@ -285,7 +286,7 @@ class Tickets(
         return guild, member, channel, ticket
 
     @ticket.command(name="close")
-    async def close_ticket(self, ctx: discord.ApplicationContext):
+    async def close_ticket(self, ctx: GuildContext):
         """Closes this ticket and saves its transcript."""
         if not (found := await self._ticket_here(ctx, staff=False, still_open="This ticket is already closed.")):
             return
@@ -301,7 +302,7 @@ class Tickets(
         await ctx.respond(view=success_view(f"Closed ticket {cards.label(ticket)}."), ephemeral=True)
 
     @ticket.command(name="reopen")
-    async def reopen_ticket(self, ctx: discord.ApplicationContext):
+    async def reopen_ticket(self, ctx: GuildContext):
         """Reopens this closed ticket."""
         if not (found := await self._ticket_here(ctx, staff=True, closed="This ticket is already open.")):
             return
@@ -317,7 +318,7 @@ class Tickets(
         await ctx.respond(view=success_view(f"Reopened ticket {cards.label(ticket)}."), ephemeral=True)
 
     @ticket.command(name="delete")
-    async def delete_ticket(self, ctx: discord.ApplicationContext):
+    async def delete_ticket(self, ctx: GuildContext):
         """Deletes this closed ticket and its channel."""
         if found := await self._ticket_here(ctx, staff=True, closed="Close the ticket before deleting it."):
             ticket = found[3]
@@ -326,7 +327,7 @@ class Tickets(
             )
 
     @ticket.command(name="claim")
-    async def claim_ticket(self, ctx: discord.ApplicationContext):
+    async def claim_ticket(self, ctx: GuildContext):
         """Claims this ticket, taking it over if someone else has."""
         if not (found := await self._ticket_here(ctx, staff=True, still_open="Closed tickets can't be claimed.")):
             return
@@ -337,7 +338,7 @@ class Tickets(
         await ctx.respond(view=success_view(await actions.claim(self.client, guild, ticket, member)), ephemeral=True)
 
     @ticket.command(name="unclaim")
-    async def unclaim_ticket(self, ctx: discord.ApplicationContext):
+    async def unclaim_ticket(self, ctx: GuildContext):
         """Releases your claim on this ticket."""
         if not (found := await self._ticket_here(ctx, staff=True, still_open="Closed tickets can't be unclaimed.")):
             return
@@ -356,7 +357,7 @@ class Tickets(
 
     @ticket.command(name="add")
     @option("user", description="Who to add to this ticket.")
-    async def add_to_ticket(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def add_to_ticket(self, ctx: GuildContext, user: discord.Member):
         """Adds a user to this ticket."""
         if await not_in_server(ctx, user):
             return
@@ -366,7 +367,7 @@ class Tickets(
 
     @ticket.command(name="remove")
     @option("user", description="Who to remove from this ticket.")
-    async def remove_from_ticket(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def remove_from_ticket(self, ctx: GuildContext, user: discord.Member):
         """Removes a user from this ticket."""
         if await not_in_server(ctx, user):
             return

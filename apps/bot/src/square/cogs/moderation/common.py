@@ -1,7 +1,8 @@
 import discord
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from discord import ui
-from square.core.view import DesignerView, error_view, modal, not_in_server
+from square.core.context import GuildContext
+from square.core.view import Callback, DesignerView, error_view, modal, not_in_server
 from square.utils import config
 
 Refusal = Callable[[discord.Member, discord.Member | discord.User], str | None]
@@ -30,7 +31,7 @@ def dms_closed(messaged: bool) -> str:
     return "" if messaged else "\n-# They have DMs closed, so they weren't told."
 
 
-def result_view(title: str, user: discord.abc.User, text: str) -> DesignerView:
+def result_view(title: str, user: discord.User | discord.Member, text: str) -> DesignerView:
     return DesignerView(
         ui.Container(
             ui.Section(
@@ -53,11 +54,11 @@ def answer(item: ui.InputText) -> str | None:
 
 
 async def prompt(
-    ctx: discord.ApplicationContext,
+    ctx: GuildContext,
     user: discord.Member | discord.User,
     title: str,
     fields: dict[str, ui.InputText],
-    run: Callable[[discord.Interaction], Awaitable[None]],
+    run: Callback,
     *,
     refuse: Refusal = outranked,
     members_only: bool = True,

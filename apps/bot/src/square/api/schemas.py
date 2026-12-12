@@ -31,7 +31,7 @@ Snowflake = Annotated[str, msgspec.Meta(pattern=r"^\d{17,20}$", description="A D
 Bitfield = Annotated[str, msgspec.Meta(pattern=r"^\d+$", description="Discord permission bits as a decimal string")]
 
 ChannelKind = Literal["text", "news", "voice", "stage_voice", "category", "forum", "media"]
-_CHANNEL_KINDS: frozenset[str] = frozenset(get_args(ChannelKind))
+_CHANNEL_KINDS: tuple[ChannelKind, ...] = get_args(ChannelKind)
 Loop = Literal["off", "track", "queue"]
 SearchSource = Literal["youtube_music", "youtube", "spotify", "apple_music"]
 _LOOP: dict[QueueMode, Loop] = {QueueMode.NORMAL: "off", QueueMode.LOOP: "track", QueueMode.LOOP_ALL: "queue"}
@@ -1222,7 +1222,7 @@ for _struct in (ModuleSettings, ModulePatch):
         raise RuntimeError(f"{_struct.__name__} must have exactly one field per Module")
 
 
-def id_of(item: discord.abc.Snowflake | None) -> str | None:
+def id_of(item: discord.abc.Snowflake | discord.abc.GuildChannel | None) -> str | None:
     return None if item is None else str(item.id)
 
 
@@ -1237,7 +1237,7 @@ def guild_out(guild: discord.Guild, member: discord.Member) -> Guild:
     )
 
 
-def _listed_channels(guild: discord.Guild) -> list[tuple[discord.abc.GuildChannel, str]]:
+def _listed_channels(guild: discord.Guild) -> list[tuple[discord.abc.GuildChannel, ChannelKind]]:
     return [(channel, kind) for channel in guild.channels if (kind := str(channel.type)) in _CHANNEL_KINDS]
 
 
@@ -1266,8 +1266,8 @@ def bot_permissions_out(guild: discord.Guild) -> BotPermissions:
 
 def _option_out(option: discord.Option) -> CommandOption:
     return CommandOption(
-        name=option.name,
-        type=option.input_type.name,
+        name=option.name,  # type: ignore
+        type=option.input_type.name,  # type: ignore
         description=option.description,
         required=option.required,
         choices=[choice.name for choice in option.choices],
@@ -1365,7 +1365,7 @@ def roles_out(guild: discord.Guild) -> list[Role]:
         Role(
             id=str(role.id),
             name=role.name,
-            color=str(role.color) if role.color.value else None,
+            color=str(role.colors.primary) if role.colors.primary.value else None,
             icon_url=role.icon.replace(size=64, static_format="webp").url if role.icon else None,
             emoji=role.unicode_emoji,
             position=role.position,
@@ -1805,7 +1805,7 @@ def saved_tracks_out(saved: SavedQueueTable, offset: int, limit: int) -> SavedTr
     )
 
 
-def search_out(data: object, limit: int) -> SearchResults:
+def search_out(data: Playlist | Playable | list[Playable], limit: int) -> SearchResults:
     if isinstance(data, Playlist):
         return SearchResults(
             playlist=PlaylistInfo(
@@ -1815,5 +1815,5 @@ def search_out(data: object, limit: int) -> SearchResults:
             ),
             tracks=[_track(None, track) for track in data.tracks[:PLAYLIST_LIMIT]],
         )
-    found = data if isinstance(data, list) else [data] if data else []
+    found = data if isinstance(data, list) else [data]
     return SearchResults(playlist=None, tracks=[_track(None, track) for track in found[:limit]])

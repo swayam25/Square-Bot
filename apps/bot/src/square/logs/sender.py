@@ -107,6 +107,8 @@ def _take(box: _Outbox, max_bytes: int) -> list[Entry]:
 
 def _unique(file: discord.File, taken: set[str]) -> None:
     """Cards batched into one message can carry files with the same name, which `attachment://` can't tell apart."""
+    if file.filename is None:
+        raise ValueError("A log file needs a name for `attachment://` to point at it")
     name, number = file.filename, 1
     while name in taken:
         name, number = f"{number}_{file.filename}", number + 1
@@ -117,7 +119,7 @@ def _unique(file: discord.File, taken: set[str]) -> None:
 async def _send_batch(guild: discord.Guild, box: _Outbox) -> None:
     batch = _take(box, guild.filesize_limit)
     dropped, box.dropped = box.dropped, 0
-    items: list[discord.ui.Item] = []
+    items: list[discord.ui.ViewItem] = []
     files: list[discord.File] = []
     taken: set[str] = set()
     for index, entry in enumerate(batch):
@@ -149,7 +151,7 @@ async def _flush(channel_id: int, box: _Outbox) -> None:
     _outboxes.pop((channel_id, box.log), None)
 
 
-async def _destination(guild: discord.Guild, log: Log) -> discord.abc.Messageable | None:
+async def _destination(guild: discord.Guild, log: Log) -> discord.TextChannel | discord.Thread | None:
     channel_id = cache.log_channel(guild.id, log)
     if channel_id is None or _client is None:
         return None
@@ -164,10 +166,11 @@ async def _destination(guild: discord.Guild, log: Log) -> discord.abc.Messageabl
             return None
         except discord.HTTPException:
             return None
-    return channel if isinstance(channel, discord.abc.Messageable) else None
+    # Webhooks only post to text channels and their threads
+    return channel if isinstance(channel, discord.TextChannel | discord.Thread) else None
 
 
-async def _hook(channel: discord.abc.Messageable) -> tuple[discord.Webhook, discord.abc.Snowflake] | None:
+async def _hook(channel: discord.TextChannel | discord.Thread) -> tuple[discord.Webhook, discord.abc.Snowflake] | None:
     thread, target = discord.utils.MISSING, channel
     if isinstance(channel, discord.Thread):
         thread, target = channel, channel.parent

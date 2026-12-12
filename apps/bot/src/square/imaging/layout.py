@@ -257,8 +257,8 @@ class Row(Node):
         naturals = [child.natural_width() for child in self.children]
         fixed = sum(w for w in naturals if w is not None) + self.gap * max(len(naturals) - 1, 0)
         if fixed > width and any(w is not None for w in naturals):
-            widest = max((i for i, w in enumerate(naturals) if w is not None), key=lambda i: naturals[i])
-            naturals[widest] = max(naturals[widest] - (fixed - width), 0)
+            widest, natural = max(((i, w) for i, w in enumerate(naturals) if w is not None), key=lambda pair: pair[1])
+            naturals[widest] = max(natural - (fixed - width), 0)
             fixed = width
         flexible = naturals.count(None)
         share = max(width - fixed, 0) / flexible if flexible else 0

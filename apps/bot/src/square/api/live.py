@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from litestar import WebSocket, websocket
 from litestar.exceptions import NotFoundException, PermissionDeniedException, WebSocketDisconnect
-from square.api.auth import provide_member_guild
+from square.api.auth import provide_member, provide_member_guild
 from square.api.schemas import (
     PlayerState,
     QueueState,
@@ -74,6 +74,7 @@ class _Connection:
         # Access is checked on every push, so leaving the server ends the stream instead of leaking updates.
         try:
             guild = provide_member_guild(self.client, str(sub.guild_id), sub.actor)
+            member = provide_member(guild, sub.actor)
         except NotFoundException:
             await self._end(sub_id, "not_found")
             return
@@ -82,7 +83,7 @@ class _Connection:
             return
         data, key = (shared or _Shared()).get(self.client, guild, sub.topic)
         if isinstance(data, PlayerState):
-            data = player_for(self.client, guild, guild.get_member(sub.actor), data)
+            data = player_for(self.client, guild, member, data)
             key += _encoder.encode(data.viewer)
         if key == sub.last:
             return

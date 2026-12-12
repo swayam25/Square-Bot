@@ -7,6 +7,7 @@ from discord.commands import SlashCommandGroup, option, slash_command
 from discord.ext import commands
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view
 from square.utils import check, config
 from square.utils.emoji import emoji
@@ -29,10 +30,11 @@ class UserInfo:
 
     async def get_user_info(self, type: Literal["main", "server"] = "server") -> tuple[list[str], list[ui.Button]]:
         # A user install runs in servers I'm not in, where only the global profile can be fetched
-        if isinstance(self.user, discord.User) or not self.client.get_guild(self.ctx.guild.id):
+        guild = self.client.get_guild(self.ctx.guild.id) if self.ctx.guild else None
+        if isinstance(self.user, discord.User) or guild is None:
             self.user = await self.client.fetch_user(self.user.id)
         else:
-            self.user = await self.ctx.guild.fetch_member(self.user.id)
+            self.user = await guild.fetch_member(self.user.id)
 
         info_lines = [
             f"{emoji.mention} {self.user.mention} (`{self.user.name}`) {(emoji.crown if self.user.guild.owner_id == self.user.id else '') if isinstance(self.user, discord.Member) else ''}",
@@ -97,28 +99,17 @@ class UserInfo:
                 )
             )
 
-        if self.user.avatar or (isinstance(self.user, discord.Member) and self.user.guild_avatar):
+        member = self.user if isinstance(self.user, discord.Member) else None
+        avatar = member.guild_avatar if member and member.guild_avatar and type == "server" else self.user.avatar
+        if avatar:
             url_buttons.append(
-                ui.Button(
-                    label="Avatar URL",
-                    emoji=emoji.img_white,
-                    style=discord.ButtonStyle.link,
-                    url=self.user.guild_avatar.url
-                    if (isinstance(self.user, discord.Member) and self.user.guild_avatar) and type == "server"
-                    else self.user.avatar.url,
-                )
+                ui.Button(label="Avatar URL", emoji=emoji.img_white, style=discord.ButtonStyle.link, url=avatar.url)
             )
 
-        if self.user.banner or (isinstance(self.user, discord.Member) and self.user.guild_banner):
+        banner = member.guild_banner if member and member.guild_banner and type == "server" else self.user.banner
+        if banner:
             url_buttons.append(
-                ui.Button(
-                    label="Banner URL",
-                    emoji=emoji.img_white,
-                    style=discord.ButtonStyle.link,
-                    url=self.user.guild_banner.url
-                    if (isinstance(self.user, discord.Member) and self.user.guild_banner) and type == "server"
-                    else self.user.banner.url,
-                )
+                ui.Button(label="Banner URL", emoji=emoji.img_white, style=discord.ButtonStyle.link, url=banner.url)
             )
 
         return info_lines, url_buttons
@@ -181,7 +172,7 @@ class InfoView(DesignerView):
             row.add_item(btn)
 
         if isinstance(self.user_info.user, discord.Member) and (
-            (self.user_info.user.id != self.ctx.guild.owner_id)
+            (self.user_info.user.id != self.user_info.user.guild.owner_id)
             and not self.user_info.user.guild_permissions.administrator
         ):
             perm_btn = ui.Button(
@@ -280,7 +271,7 @@ class InfoView(DesignerView):
                 (emoji.previous_white, "previous"),
             ]:
                 btn = ui.Button(emoji=btn_emoji, style=discord.ButtonStyle.grey)
-                btn.callback = lambda i, a=action: self._handle_pagination(i, a, total_pages)
+                btn.callback = lambda interaction, a=action: self._handle_pagination(interaction, a, total_pages)
                 left_buttons.append(btn)
             for btn in left_buttons:
                 row.add_item(btn)
@@ -301,7 +292,7 @@ class InfoView(DesignerView):
                 (emoji.end_white, "end"),
             ]:
                 btn = ui.Button(emoji=btn_emoji, style=discord.ButtonStyle.grey)
-                btn.callback = lambda i, a=action: self._handle_pagination(i, a, total_pages)
+                btn.callback = lambda interaction, a=action: self._handle_pagination(interaction, a, total_pages)
                 right_buttons.append(btn)
             for btn in right_buttons:
                 row.add_item(btn)
@@ -378,19 +369,18 @@ class Info(Cog, name="Info", description="Look up users, servers, emojis and the
 
     @slash_command(name="avatar", **check.ANYWHERE)
     @option("user", description="Whose avatar to show. Defaults to you.", required=False)
-    async def avatar(self, ctx: discord.ApplicationContext, user: discord.Member = None):
+    async def avatar(self, ctx: discord.ApplicationContext, user: discord.Member | None = None):
         """Shows a user's avatar."""
-        if not user:
-            user = ctx.author
-        guild_avatar = user.guild_avatar if isinstance(user, discord.Member) else None
+        target = user or ctx.author
+        guild_avatar = target.guild_avatar if isinstance(target, discord.Member) else None
 
         async def profile_btn_callback(interaction: discord.Interaction):
             await interaction.response.edit_message(
-                view=await get_view("main" if interaction.data["custom_id"] == "server_profile_btn" else "server")
+                view=await get_view("main" if interaction.custom_id == "server_profile_btn" else "server")
             )
 
         async def get_view(type: Literal["main", "server"] = "server"):
-            avatar = guild_avatar if guild_avatar and type == "server" else (user.avatar or user.default_avatar)
+            avatar = guild_avatar if guild_avatar and type == "server" else (target.avatar or target.default_avatar)
             profile_btn = ui.Button(
                 emoji=emoji.profile_white,
                 label=f"View {'Main' if type == 'server' else 'Server'} Avatar",
@@ -410,7 +400,7 @@ class Info(Cog, name="Info", description="Look up users, servers, emojis and the
                 ]
             )
             container = ui.Container(
-                ui.TextDisplay(f"## {user.display_name}'s Avatar"),
+                ui.TextDisplay(f"## {target.display_name}'s Avatar"),
                 ui.MediaGallery(discord.MediaGalleryItem(url=avatar.url)),
                 *([links] if guild_avatar else []),
             )
@@ -437,12 +427,12 @@ class Info(Cog, name="Info", description="Look up users, servers, emojis and the
 
     @info.command(name="server")
     @commands.check(check.bot_in_server)
-    async def server_info(self, ctx: discord.ApplicationContext):
+    async def server_info(self, ctx: GuildContext):
         """Shows info about this server."""
         animated_emojis = len([e for e in ctx.guild.emojis if e.animated])
         static_emojis = len(ctx.guild.emojis) - animated_emojis
 
-        bot_roles = len([role for role in ctx.guild.roles if role.is_bot_managed()])
+        bot_roles = len([role for role in ctx.guild.roles if role.type is discord.RoleType.APPLICATION])
         user_roles = len(ctx.guild.roles) - bot_roles
         total, humans, bots = member_counts(ctx.guild)
 
@@ -489,7 +479,7 @@ class Info(Cog, name="Info", description="Look up users, servers, emojis and the
     @info.command(name="emoji")
     @commands.check(check.bot_in_server)
     @option("icon", description="The emoji to look up.")
-    async def emoji_info(self, ctx: discord.ApplicationContext, icon: discord.Emoji):
+    async def emoji_info(self, ctx: GuildContext, icon: discord.Emoji):
         """Shows info about an emoji."""
         try:
             _emoji = await ctx.guild.fetch_emoji(icon.id)

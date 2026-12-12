@@ -7,6 +7,7 @@ from discord.ext import commands
 from square.cogs.giveaways import actions, cards, files
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view, module_off_view, success_view
 from square.db import cache
 from square.db.funcs import giveaways as giveaways_db
@@ -169,8 +170,7 @@ class Giveaways(
     async def any_choices(self, ctx: discord.AutocompleteContext):
         return await self._autocomplete(ctx, giveaways_db.STATUSES)
 
-    async def _pick(self, ctx: discord.ApplicationContext, value: str) -> GiveawayTable | None:
-        assert ctx.guild is not None
+    async def _pick(self, ctx: GuildContext, value: str) -> GiveawayTable | None:
         giveaway = await giveaways_db.fetch_giveaway(ctx.guild.id, int(value)) if value.isdigit() else None
         if giveaway is None:
             found = await giveaways_db.search_giveaways(ctx.guild.id, giveaways_db.STATUSES, value.strip(), 1)
@@ -187,7 +187,7 @@ class Giveaways(
     @option("description", description="A few words about the prize.", max_length=1000, default=None)
     async def start_giveaway(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         prize: str,
         duration: str,
         winners: int,
@@ -195,7 +195,6 @@ class Giveaways(
         description: str | None,
     ):
         """Starts a giveaway. The dashboard has every other option."""
-        assert ctx.guild is not None
         target = channel or ctx.channel
         if not isinstance(target, discord.TextChannel):
             await ctx.respond(view=error_view("Pick a text channel to post the giveaway in."), ephemeral=True)
@@ -250,7 +249,7 @@ class Giveaways(
 
     @giveaway.command(name="end")
     @option("giveaway", description="The giveaway to end now.", autocomplete=running_choices)
-    async def end_giveaway(self, ctx: discord.ApplicationContext, giveaway: str):
+    async def end_giveaway(self, ctx: GuildContext, giveaway: str):
         """Ends a giveaway now and picks its winners."""
         if not (found := await self._pick(ctx, giveaway)):
             return
@@ -266,7 +265,7 @@ class Giveaways(
     @giveaway.command(name="reroll")
     @option("giveaway", description="The ended giveaway to reroll.", autocomplete=ended_choices)
     @option("winner", description="Replace only this winner. Leave empty to replace all of them.", default=None)
-    async def reroll_giveaway(self, ctx: discord.ApplicationContext, giveaway: str, winner: discord.User | None):
+    async def reroll_giveaway(self, ctx: GuildContext, giveaway: str, winner: discord.User | None):
         """Picks new winners for an ended giveaway."""
         if not (found := await self._pick(ctx, giveaway)):
             return
@@ -292,7 +291,7 @@ class Giveaways(
 
     @giveaway.command(name="delete")
     @option("giveaway", description="The giveaway to delete.", autocomplete=any_choices)
-    async def delete_giveaway(self, ctx: discord.ApplicationContext, giveaway: str):
+    async def delete_giveaway(self, ctx: GuildContext, giveaway: str):
         """Deletes a giveaway and its message."""
         if not (found := await self._pick(ctx, giveaway)):
             return
@@ -315,9 +314,8 @@ class Giveaways(
         await ctx.respond(view=view, ephemeral=True)
 
     @giveaway.command(name="list")
-    async def list_giveaways(self, ctx: discord.ApplicationContext):
+    async def list_giveaways(self, ctx: GuildContext):
         """Lists this server's running and scheduled giveaways."""
-        assert ctx.guild is not None
         live = await giveaways_db.search_giveaways(ctx.guild.id, ("running", "scheduled"), "", _CHOICES)
         if not live:
             lines = "No giveaways are running. Start one with `/giveaway start` or from the dashboard."

@@ -1,4 +1,3 @@
-import discord
 import importlib
 import os
 import sys
@@ -15,6 +14,7 @@ from square.cogs.owner.guilds import Guilds
 from square.cogs.owner.stats import StatsView
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView
 from square.utils import check, config, temp
 from square.utils.emoji import emoji
@@ -56,9 +56,7 @@ class Owner(
         if self.announced:
             return
         self.announced = True
-        channel = self.client.get_channel(config.system_channel_id) or await self.client.fetch_channel(
-            config.system_channel_id
-        )
+        channel = self.client.get_partial_messageable(config.system_channel_id)
         guilds = self.client.guilds
         members = sum(guild.member_count or 0 for guild in guilds)
         view = DesignerView(
@@ -78,11 +76,12 @@ class Owner(
 
     @slash_command(guild_ids=config.owner_guild_ids, name="restart")
     @check.is_owner()
-    async def restart(self, ctx: discord.ApplicationContext):
+    async def restart(self, ctx: GuildContext):
         """Restarts the bot."""
         view = DesignerView(ui.Container(ui.TextDisplay(f"{emoji.loading} Restarting...")))
-        msg = await ctx.respond(view=view)
-        temp.set("restart_msg", {"channel_id": msg.channel.id, "id": (await msg.original_message()).id})
+        await ctx.respond(view=view)
+        message = await ctx.interaction.original_response()
+        temp.set("restart_msg", {"channel_id": ctx.channel_id, "id": message.id})
         await self.client.wait_until_ready()
         await self.client.close()
         os.system("clear")
@@ -90,7 +89,7 @@ class Owner(
 
     @slash_command(guild_ids=config.owner_guild_ids, name="reload-cogs")
     @check.is_owner()
-    async def reload_cogs(self, ctx: discord.ApplicationContext):
+    async def reload_cogs(self, ctx: GuildContext):
         """Reloads the bot cogs."""
         view = DesignerView(
             ui.Container(
@@ -104,7 +103,7 @@ class Owner(
 
     @slash_command(guild_ids=config.owner_guild_ids, name="shutdown")
     @check.is_owner()
-    async def shutdown(self, ctx: discord.ApplicationContext):
+    async def shutdown(self, ctx: GuildContext):
         """Shuts down the bot."""
         view = DesignerView(
             ui.Container(
@@ -118,7 +117,7 @@ class Owner(
 
     @slash_command(guild_ids=config.owner_guild_ids, name="stats")
     @check.is_owner()
-    async def stats(self, ctx: discord.ApplicationContext):
+    async def stats(self, ctx: GuildContext):
         """Shows bot, host and Lavalink node stats."""
         await ctx.defer()
         view = StatsView(self.client, ctx)

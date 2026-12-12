@@ -79,12 +79,12 @@ class SquareAutoPlay(AutoPlayHandler):
     async def _fill_auto_queue(self) -> Playable | None:
         history = self._player.queue.history
         seed = self._player.current or (history[-1] if history else None)
-        source = getattr(seed, "source_name", None)
-        self._twin = await youtube_twin(self._player.node, seed) if source == "applemusic" else None
+        source = seed.source_name if seed else None
+        self._twin = await youtube_twin(self._player.node, seed) if seed and source == "applemusic" else None
         if source == "spotify":
             self._settings.provider = sonolink.SearchProvider.SPOTIFY
         elif self._twin:
-            self._settings.provider = sonolink.SearchProvider.YOUTUBE.format(identifier=self._twin)
+            self._settings.provider = sonolink.SearchProvider.YOUTUBE.format(identifier=self._twin)  # type: ignore
         else:
             self._settings.provider = sonolink.SearchProvider.YOUTUBE
         return await super()._fill_auto_queue()
@@ -102,7 +102,8 @@ class SquarePlayer(sonolink.Player):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("history_settings", HistorySettings(enabled=True, max_items=50))
         super().__init__(*args, **kwargs)
-        self._autoplay_handler: SquareAutoPlay = SquareAutoPlay(self, settings=self._autoplay_handler._settings)
+        self.autoplay_handler = SquareAutoPlay(self, settings=self._autoplay_handler._settings)
+        self._autoplay_handler = self.autoplay_handler
         self.presets: dict[str, Filters] = {}
         self._empty_task: asyncio.Task | None = None
         self.voice_ping: int | None = None
@@ -112,6 +113,9 @@ class SquarePlayer(sonolink.Player):
         self.leftover: list[Playable] = []  # See `music/leftover.py`
         self.suggesting: tuple[str, asyncio.Task] | None = None
         self.picks_refreshed = float("-inf")  # `time.monotonic()`
+        # Teardown flags: a disconnect after `stop_player` must not tear down twice, nor an idle reset run twice
+        self.stopped = False
+        self.idling = False
 
     @property
     def connected(self) -> bool:
@@ -142,12 +146,12 @@ class SquarePlayer(sonolink.Player):
     async def toggle_autoplay(self) -> bool:
         self.autoplay = sonolink.AutoPlayMode.DISABLED if self.autoplay_on else sonolink.AutoPlayMode.ENABLED
         if self.autoplay_on:
-            await self._autoplay_handler.stage()
+            await self.autoplay_handler.stage()
         else:
             # Sonolink plays staged picks even with autoplay off, with no public call to drop them. Their seeds go too,
             # or re-enabling autoplay finds nothing new.
             dropped = self.queue._autoplay_items
-            self._autoplay_handler._seeds.difference_update(track.identifier for track in dropped)
+            self.autoplay_handler._seeds.difference_update(track.identifier for track in dropped)
             dropped.clear()
         return self.autoplay_on
 
@@ -246,7 +250,7 @@ def drop_session_lock(guild_id: int) -> None:
         del _session_locks[guild_id]
 
 
-def can_play_in(channel: discord.abc.Connectable) -> bool:
+def can_play_in(channel: discord.abc.GuildChannel) -> bool:
     permissions = channel.permissions_for(channel.guild.me)
     return permissions.connect and permissions.speak
 

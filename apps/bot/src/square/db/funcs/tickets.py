@@ -144,7 +144,7 @@ async def purge_deleted_tickets(guild_id: int) -> list[int]:
         deleted = TicketTable.filter(guild=guild, status="deleted").using_db(conn)
         ids = list(await deleted.select_for_update().values_list("id", flat=True))
         await TicketTable.filter(id__in=ids).using_db(conn).delete()
-    return ids
+    return ids  # type: ignore
 
 
 async def purge_expired_tickets(before: datetime) -> dict[int, list[int]]:
@@ -161,4 +161,4 @@ async def ticket_times_since(guild_id: int, since: datetime) -> tuple[list[datet
     tickets = TicketTable.filter(guild__guild_id=guild_id)
     opened = await tickets.filter(created_at__gte=since).values_list("created_at", flat=True)
     closed = await tickets.filter(closed_at__gte=since).values_list("closed_at", flat=True)
-    return list(opened), list(closed)
+    return list(opened), list(closed)  # type: ignore

@@ -6,6 +6,7 @@ from discord.commands import SlashCommandGroup, option
 from square import logs
 from square.cogs.moderation.common import role_refusal
 from square.core import Client
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view, not_in_server, success_view
 from square.utils import config
 from square.utils.emoji import emoji
@@ -25,7 +26,7 @@ class Roles:
 
     async def _bulk_role(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         role: discord.Role,
         add: bool,
         target: str,
@@ -98,7 +99,7 @@ class Roles:
     @role_add.command(name="user")
     @option("user", description="Who gets the role.")
     @option("role", description="The role to give.")
-    async def add_role_user(self, ctx: discord.ApplicationContext, user: discord.Member, role: discord.Role):
+    async def add_role_user(self, ctx: GuildContext, user: discord.Member, role: discord.Role):
         """Adds the mentioned role to the mentioned user."""
         if await not_in_server(ctx, user):
             return
@@ -116,26 +117,26 @@ class Roles:
 
     @role_add.command(name="all")
     @option("role", description="The role to give every member.")
-    async def add_role_all(self, ctx: discord.ApplicationContext, role: discord.Role):
+    async def add_role_all(self, ctx: GuildContext, role: discord.Role):
         """Adds the mentioned role to all members."""
         await self._bulk_role(ctx, role, add=True, target="members", check=lambda m: True)
 
     @role_add.command(name="bots")
     @option("role", description="The role to give every bot.")
-    async def add_role_bots(self, ctx: discord.ApplicationContext, role: discord.Role):
+    async def add_role_bots(self, ctx: GuildContext, role: discord.Role):
         """Adds the mentioned role to all bots."""
         await self._bulk_role(ctx, role, add=True, target="bots", check=lambda m: m.bot)
 
     @role_add.command(name="humans")
     @option("role", description="The role to give every human.")
-    async def add_role_humans(self, ctx: discord.ApplicationContext, role: discord.Role):
+    async def add_role_humans(self, ctx: GuildContext, role: discord.Role):
         """Adds the mentioned role to all humans."""
         await self._bulk_role(ctx, role, add=True, target="humans", check=lambda m: not m.bot)
 
     @role_remove.command(name="user")
     @option("user", description="Who loses the role.")
     @option("role", description="The role to take away.")
-    async def remove_role_user(self, ctx: discord.ApplicationContext, user: discord.Member, role: discord.Role):
+    async def remove_role_user(self, ctx: GuildContext, user: discord.Member, role: discord.Role):
         """Removes the mentioned role from the mentioned user."""
         if await not_in_server(ctx, user):
             return
@@ -153,18 +154,18 @@ class Roles:
 
     @role_remove.command(name="all")
     @option("role", description="The role to take from every member.")
-    async def remove_role_all(self, ctx: discord.ApplicationContext, role: discord.Role):
+    async def remove_role_all(self, ctx: GuildContext, role: discord.Role):
         """Removes the mentioned role from all members."""
         await self._bulk_role(ctx, role, add=False, target="members", check=lambda m: True)
 
     @role_remove.command(name="bots")
     @option("role", description="The role to take from every bot.")
-    async def remove_role_bots(self, ctx: discord.ApplicationContext, role: discord.Role):
+    async def remove_role_bots(self, ctx: GuildContext, role: discord.Role):
         """Removes the mentioned role from all bots."""
         await self._bulk_role(ctx, role, add=False, target="bots", check=lambda m: m.bot)
 
     @role_remove.command(name="humans")
     @option("role", description="The role to take from every human.")
-    async def remove_role_humans(self, ctx: discord.ApplicationContext, role: discord.Role):
+    async def remove_role_humans(self, ctx: GuildContext, role: discord.Role):
         """Removes the mentioned role from all humans."""
         await self._bulk_role(ctx, role, add=False, target="humans", check=lambda m: not m.bot)

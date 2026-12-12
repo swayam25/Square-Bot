@@ -8,9 +8,10 @@ from babel.dates import format_timedelta
 from collections.abc import Awaitable
 from dataclasses import dataclass
 from discord import ui
-from sonolink.models import Playlist
+from sonolink.models import Playable, Playlist
 from sonolink.models.responses import SearchResult
 from square.core import Client
+from square.core.context import guild_member
 from square.core.view import DesignerView, show_loading
 from square.music import artwork, stay
 from square.music.core import SquarePlayer, can_play_in, fmt_time, get_player, link_text, session_lock, tag_requester
@@ -21,6 +22,8 @@ from square.utils.emoji import emoji
 from square.utils.helpers import fmt_count, plural
 
 log = logging.getLogger(__name__)
+
+Loaded = Playlist | list[Playable] | Playable
 
 PICKER_LIMIT = 10
 PICKER_TIMEOUT = 60.0
@@ -73,8 +76,11 @@ async def ensure_connected(client: Client, member: discord.Member) -> tuple[Squa
         if player is not None and guild.me.voice is not None:
             return player, None, False
         await discard_stale(client, guild)
+        channel = member.voice.channel if member.voice else None
+        if channel is None:
+            return None, f"{emoji.error} Join a voice channel first.", False
         try:
-            player = await member.voice.channel.connect(cls=SquarePlayer)
+            player = await channel.connect(cls=SquarePlayer)  # type: ignore
         except Exception as exc:
             # A raise here reaches a typed request with no handler, stranding it mid-reaction.
             log.warning("Voice connect failed: %s", exc)
@@ -98,7 +104,7 @@ async def search_tracks(
     client: Client,
     query: str,
     *,
-    source: sonolink.TrackSourceType = sonolink.TrackSourceType.YOUTUBE_MUSIC,
+    source: sonolink.TrackSourceType | str = sonolink.TrackSourceType.YOUTUBE_MUSIC,
     retry: bool = True,
 ) -> SearchResult | None:
     """
@@ -120,14 +126,15 @@ async def search_tracks(
     return None
 
 
-async def resolve_query(client: Client, query: str) -> tuple[object | None, str | None]:
+async def resolve_query(client: Client, query: str) -> Loaded | str:
+    """The search result, or an emoji-prefixed error."""
     result = await search_tracks(client, clean_query(query))
     if result is None or result.is_error():
-        return None, f"{emoji.error} Failed to load the track. Please try again in a moment."
+        return f"{emoji.error} Failed to load the track. Please try again in a moment."
     data = result.result
     if result.is_empty() or data is None or (isinstance(data, (Playlist, list)) and not len(data)):
-        return None, f"{emoji.error} No track found from the given query."
-    return data, None
+        return f"{emoji.error} No track found from the given query."
+    return data
 
 
 def _queue_note(player: SquarePlayer) -> str | None:
@@ -138,6 +145,8 @@ def _queue_note(player: SquarePlayer) -> str | None:
     if player.queue_mode is sonolink.QueueMode.LOOP:
         return note
     current = player.current
+    if current is None:
+        return note
     if current.is_stream or any(track.is_stream for track in queue):
         return f"{note}, plays after a live stream"
     # `player.remaining` reads 0 while paused, which would make the wait look shorter than it is.
@@ -146,7 +155,7 @@ def _queue_note(player: SquarePlayer) -> str | None:
 
 
 async def enqueue(
-    client: Client, player: SquarePlayer, data: object, requester_id: int, *, now: bool = False
+    client: Client, player: SquarePlayer, data: Loaded, requester_id: int, *, now: bool = False
 ) -> Enqueued:
     if isinstance(data, Playlist):
         queued = [tag_requester(client, track, requester_id) for track in data.tracks]
@@ -181,19 +190,19 @@ async def enqueue(
 async def resolve_and_enqueue(
     client: Client,
     player: SquarePlayer,
-    search: Awaitable[tuple[object | None, str | None]],
+    search: Awaitable[Loaded | str],
     requester_id: int,
     *,
     now: bool = False,
 ) -> Enqueued:
-    data, err = await search
-    if err:
-        return Enqueued(False, err, config.color.red)
+    data = await search
+    if isinstance(data, str):
+        return Enqueued(False, data, config.color.red)
     return await enqueue(client, player, data, requester_id, now=now)
 
 
 class TrackPickerView(DesignerView):
-    def __init__(self, client: Client, request_msg: discord.Message, tracks: list):
+    def __init__(self, client: Client, request_msg: discord.Message, tracks: list[Playable]):
         super().__init__(timeout=PICKER_TIMEOUT, disable_on_timeout=False)
         self.client = client
         self.request_msg = request_msg
@@ -204,7 +213,7 @@ class TrackPickerView(DesignerView):
         self.build()
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user.id != self.request_msg.author.id:
+        if interaction.user is None or interaction.user.id != self.request_msg.author.id:
             await reply(interaction, f"{emoji.error} That isn't your request.", color=config.color.red)
             return False
         return True
@@ -225,7 +234,7 @@ class TrackPickerView(DesignerView):
         )
         for index, track in enumerate(self.tracks[start : start + self.items_per_page], start=start):
             btn = ui.Button(emoji=emoji.play_white, style=discord.ButtonStyle.grey)
-            btn.callback = lambda i, track_index=index: self.pick_callback(i, track_index)
+            btn.callback = lambda interaction, track_index=index: self.pick_callback(interaction, track_index)
             container.add_item(
                 ui.Section(
                     ui.TextDisplay(
@@ -253,7 +262,11 @@ class TrackPickerView(DesignerView):
                 style=discord.ButtonStyle.grey,
                 disabled=single and action != "cancel",
             )
-            btn.callback = self.cancel_callback if action == "cancel" else lambda i, a=action: self.page_callback(i, a)
+            btn.callback = (
+                self.cancel_callback
+                if action == "cancel"
+                else lambda interaction, a=action: self.page_callback(interaction, a)
+            )
             row.add_item(btn)
 
     async def page_callback(self, interaction: discord.Interaction, action: str) -> None:
@@ -283,27 +296,28 @@ class TrackPickerView(DesignerView):
     async def pick_callback(self, interaction: discord.Interaction, track_index: int) -> None:
         if not await show_loading(self, interaction):
             return
+        guild, member = guild_member(interaction)
         # Resolved now, not when the picker opened: the player may have died while the list sat there.
-        player, err, connected_now = await ensure_connected(self.client, interaction.user)
-        if err:
-            err_emoji, err_text = split_log_text(err)
-            await self.settle(f"{err_emoji} {interaction.user.mention} {err_text}".strip(), config.color.red)
+        player, err, connected_now = await ensure_connected(self.client, member)
+        if err or player is None:
+            err_emoji, err_text = split_log_text(err or f"{emoji.error} I couldn't join your voice channel.")
+            await self.settle(f"{err_emoji} {member.mention} {err_text}".strip(), config.color.red)
             return
         try:
-            result = await enqueue(self.client, player, self.tracks[track_index], interaction.user.id)
+            result = await enqueue(self.client, player, self.tracks[track_index], member.id)
         except Exception:
             if connected_now:
-                await stop_player(player, interaction.guild)
+                await stop_player(player, guild)
             self.build()
             await interaction.edit(view=self)
             raise
-        await self.settle(result.content.replace("Added", f"{interaction.user.mention} added", 1), result.color)
+        await self.settle(result.content.replace("Added", f"{member.mention} added", 1), result.color)
         if result.ok and not result.started:
-            schedule_render(self.client, self.request_msg.guild.id)
+            schedule_render(self.client, guild.id)
 
     async def cancel_callback(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
-        await self.settle(f"{emoji.error} {interaction.user.mention} cancelled the request.", config.color.red)
+        await self.settle(f"{emoji.error} {self.request_msg.author.mention} cancelled the request.", config.color.red)
 
     async def on_timeout(self) -> None:
         await self.settle(

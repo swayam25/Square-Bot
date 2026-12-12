@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from square.db.schema import GuildTable, SavedQueueTable, SongPlayTable
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import F
-from typing import Literal
+from typing import Any, Literal
 
 # Per server: the songs played last and the most played are kept, the rest pruned once the table outgrows them
 KEEP_RECENT = 500
@@ -26,7 +26,7 @@ async def record_play(
 ) -> None:
     """Counts one play of a song, keeping its details current. A race on the first play retries as an update."""
     guild = await fetch_guild_settings(guild_id)
-    details = {
+    details: dict[str, Any] = {
         "source": source[:32],
         "title": title,
         "author": author,

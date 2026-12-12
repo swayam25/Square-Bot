@@ -9,7 +9,7 @@ from tortoise.transactions import in_transaction
 from typing import Any
 
 
-def emoji_key(value: str | discord.PartialEmoji) -> str:
+def emoji_key(value: str | discord.PartialEmoji | discord.GuildEmoji | discord.AppEmoji) -> str:
     """One key per emoji, however it was written: `⭐` and `⭐️` match, custom ones match by ID."""
     parsed = discord.PartialEmoji.from_str(value) if isinstance(value, str) else value
     return str(parsed.id) if parsed.id else (parsed.name or "").replace("\ufe0f", "")
@@ -173,7 +173,7 @@ async def user_stats(board_ids: list[int], user_id: int) -> dict[str, int]:
     scores = await StarboardPostTable.filter(
         board_id__in=board_ids, author_id=user_id, post_id__isnull=False
     ).values_list("score", flat=True)
-    return {
+    return {  # type: ignore
         "received": received,
         "posts": len(scores),
         "best": max(scores, default=0),

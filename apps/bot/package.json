@@ -3,7 +3,8 @@
     "private": true,
     "scripts": {
         "dev": "DB_HOST=127.0.0.1 STORAGE_HOST=127.0.0.1 SQUARE_LOG_LEVEL=DEBUG uv run square",
-        "lint": "uv run ruff check src && uv run ruff format --check src"
+        "lint": "uv run ruff check src && uv run ruff format --check src",
+        "check": "uv run ty check"
     },
     "dependencies": {
         "@emoji-components/twemoji-font": "1.0.0-alpha.4"

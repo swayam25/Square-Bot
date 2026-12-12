@@ -98,7 +98,8 @@ async def suggestions(player: SquarePlayer) -> Suggestions | None:
     try:
         found = await asyncio.shield(task)
     except Exception:
-        if player.suggesting and player.suggesting[0] == key:
+        # Another request can clear or replace the fetch during the await
+        if player.suggesting and player.suggesting[0] == key:  # type: ignore
             player.suggesting = None
         raise
 
@@ -137,7 +138,7 @@ async def new_picks(player: SquarePlayer, count: int) -> list[Playable]:
         seen.append(player.current)
     ids = {song.identifier for song in seen}
     titles = {key for song in seen for key in _title_keys(song)}
-    handler = player._autoplay_handler
+    handler = player.autoplay_handler
     found: list[Playable] = []
     for pick in random.sample(picks, min(len(picks), REFRESH_TRIES)):
         seed = pick.identifier if pick.source_name == "youtube" else await youtube_twin(player.node, pick)

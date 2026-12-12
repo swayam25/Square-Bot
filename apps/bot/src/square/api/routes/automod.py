@@ -12,17 +12,20 @@ from square.api.schemas import (
     NATIVE_LIMITS,
     AutomodPatch,
     AutomodSettings,
+    NativePreset,
     NativeRule,
     NativeRuleCreate,
     NativeRulePatch,
+    NativeTrigger,
+    PunishAction,
     Punishment,
     SquareRule,
 )
-from square.cogs.automod.rules import DEFAULTS, KINDS, LABELS
+from square.cogs.automod.rules import DEFAULTS, KINDS, LABELS, Kind
 from square.core import Client
 from square.db.funcs import automod as automod_db
 from square.db.schema import AutomodRuleTable
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 RuleId = Annotated[str, Parameter(pattern=r"^\d{17,20}$", description="A Discord AutoMod rule ID")]
 
@@ -59,9 +62,9 @@ _UNITS = {
     "lines": "lines",
 }
 
-_TRIGGERS = {1: "keyword", 3: "spam", 4: "preset", 5: "mention_spam", 6: "member_profile"}
+_TRIGGERS: dict[int, NativeTrigger] = {1: "keyword", 3: "spam", 4: "preset", 5: "mention_spam", 6: "member_profile"}
 _TRIGGER_IDS = {name: value for value, name in _TRIGGERS.items()}
-_PRESETS = {1: "profanity", 2: "sexual_content", 3: "slurs"}
+_PRESETS: dict[int, NativePreset] = {1: "profanity", 2: "sexual_content", 3: "slurs"}
 _PRESET_IDS = {name: value for value, name in _PRESETS.items()}
 _WORD_TRIGGERS = ("keyword", "member_profile")
 _TIMEOUT_TRIGGERS = ("keyword", "mention_spam")
@@ -73,11 +76,11 @@ def _ids(values: list[int]) -> list[str]:
     return [str(value) for value in values]
 
 
-def _square_rule(kind: str, rule: AutomodRuleTable | None) -> SquareRule:
+def _square_rule(kind: Kind, rule: AutomodRuleTable | None) -> SquareRule:
     if rule is None:
         amount, seconds = DEFAULTS[kind]
         return SquareRule(
-            kind=kind,  # type: ignore[arg-type]
+            kind=kind,
             enabled=False,
             amount=amount,
             seconds=seconds,
@@ -89,7 +92,7 @@ def _square_rule(kind: str, rule: AutomodRuleTable | None) -> SquareRule:
             exempt_channel_ids=[],
         )
     return SquareRule(
-        kind=kind,  # type: ignore[arg-type]
+        kind=kind,
         enabled=rule.enabled,
         amount=rule.amount,
         seconds=rule.seconds,
@@ -107,7 +110,7 @@ def _settings(guild: discord.Guild) -> AutomodSettings:
     return AutomodSettings(
         rules=[_square_rule(kind, saved.get(kind)) for kind in KINDS],
         punishments=[
-            Punishment(warnings=step.warnings, action=step.action, seconds=step.seconds)  # type: ignore[arg-type]
+            Punishment(warnings=step.warnings, action=cast(PunishAction, step.action), seconds=step.seconds)
             for step in automod_db.punishments(guild.id)
         ],
     )
@@ -180,7 +183,7 @@ async def update_automod(guild: discord.Guild, data: AutomodPatch) -> AutomodSet
     if data.rules is not UNSET:
         if len({rule.kind for rule in data.rules}) != len(data.rules):
             raise SettingError("Each rule can only be sent once.")
-        changed = {rule.kind: _rule_values(guild, rule) for rule in data.rules}
+        changed: dict[str, dict[str, Any]] = {rule.kind: _rule_values(guild, rule) for rule in data.rules}
     steps = _punishments(data.punishments) if data.punishments is not UNSET else None
     if steps and any(action == "timeout" for _, action, _ in steps) and not guild.me.guild_permissions.moderate_members:
         raise SettingError("Square needs the `Timeout Members` permission to time people out.")
@@ -212,13 +215,13 @@ def _native(raw: dict[str, Any], bot_id: int) -> NativeRule | None:
     return NativeRule(
         id=str(raw["id"]),
         name=raw.get("name", ""),
-        trigger=trigger,  # type: ignore[arg-type]
+        trigger=trigger,
         enabled=bool(raw.get("enabled")),
         by_square=int(raw.get("creator_id", 0)) == bot_id,
         keywords=meta.get("keyword_filter", []),
         patterns=meta.get("regex_patterns", []),
         allow_list=meta.get("allow_list", []),
-        presets=[_PRESETS[value] for value in meta.get("presets", []) if value in _PRESETS],  # type: ignore[misc]
+        presets=[_PRESETS[value] for value in meta.get("presets", []) if value in _PRESETS],
         mention_limit=meta.get("mention_total_limit") if trigger == "mention_spam" else None,
         raid_protection=bool(meta.get("mention_raid_protection_enabled")),
         block=_BLOCK in actions,
@@ -342,7 +345,7 @@ async def create_native_rule(client: Client, guild: discord.Guild, actor: int, d
         exempt_channel_ids=[],
     )
     payload = {**_payload(guild, draft), "trigger_type": _TRIGGER_IDS[data.trigger]}
-    created = await _discord(client.http.create_auto_moderation_rule(guild.id, payload, reason=_audit(actor)))
+    created = await _discord(client.http.create_auto_moderation_rule(guild.id, payload, reason=_audit(actor)))  # type: ignore
     rule = _native(created, client.user.id)
     assert rule is not None
     return rule
@@ -365,7 +368,7 @@ async def update_native_rule(
         raise SettingError("Square needs the `Timeout Members` permission to set a timeout.")
     payload = _payload(guild, rule)
     edited = await _discord(
-        client.http.edit_auto_moderation_rule(guild.id, int(rule_id), payload, reason=_audit(actor))
+        client.http.edit_auto_moderation_rule(guild.id, int(rule_id), payload, reason=_audit(actor))  # type: ignore
     )
     result = _native(edited, client.user.id)
     assert result is not None

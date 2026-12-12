@@ -4,9 +4,10 @@ from collections.abc import Awaitable
 from discord import ui
 from itertools import islice
 from square.core import Client
+from square.core.context import guild_member
 from square.core.view import DesignerView
 from square.music import controls, request
-from square.music.core import SquarePlayer, fmt_time, get_player, link_text, requester_id
+from square.music.core import SquarePlayer, fmt_time, link_text, requester_id
 from square.music.errors import MusicError
 from square.music.utils import music_interaction_check, reply
 from square.utils import config
@@ -33,7 +34,7 @@ class QueueBtnCallback:
     async def queue_btn_callback(
         i: discord.Interaction, player: SquarePlayer, track_index: int, queue_view: QueueListView
     ):
-        if not player or not len(player.queue) or track_index >= len(player.queue) or not queue_view:
+        if not len(player.queue) or track_index >= len(player.queue):
             return
         queue_view.toggle_action_buttons(track_index)
         queue_view.build()
@@ -60,7 +61,7 @@ class QueueBtnCallback:
             return
         new_index = track_index - 1
         if not await QueueBtnCallback._run(
-            interaction, controls.move(interaction.guild, interaction.user, track_index, new_index, identifier)
+            interaction, controls.move(*guild_member(interaction), track_index, new_index, identifier)
         ):
             return
         if track_index == queue_view.visible_action_button:
@@ -82,7 +83,7 @@ class QueueBtnCallback:
             return
         new_index = track_index + 1
         if not await QueueBtnCallback._run(
-            interaction, controls.move(interaction.guild, interaction.user, track_index, new_index, identifier)
+            interaction, controls.move(*guild_member(interaction), track_index, new_index, identifier)
         ):
             return
         if track_index == queue_view.visible_action_button:
@@ -104,7 +105,7 @@ class QueueBtnCallback:
         if track_index >= len(player.queue):
             return
         if not await QueueBtnCallback._run(
-            interaction, controls.remove(interaction.guild, interaction.user, track_index, identifier)
+            interaction, controls.remove(*guild_member(interaction), track_index, identifier)
         ):
             return
         queue_view.visible_action_button = None
@@ -125,7 +126,7 @@ class QueueBtnCallback:
         if track_index >= len(player.queue):
             return
         if not await QueueBtnCallback._run(
-            interaction, controls.jump(interaction.guild, interaction.user, track_index, identifier)
+            interaction, controls.jump(*guild_member(interaction), track_index, identifier)
         ):
             return
         total_pages = max(1, math.ceil(len(player.queue) / queue_view.items_per_page))
@@ -138,10 +139,10 @@ class QueueContainer(ui.Container):
     def __init__(
         self,
         player: SquarePlayer,
-        source: discord.ApplicationContext | discord.Interaction,
-        page=1,
-        items_per_page=5,
-        queue_view=None,
+        page: int,
+        items_per_page: int,
+        queue_view: QueueListView,
+        guild: discord.Guild,
         autoplay_enabled: bool = False,
     ):
         super().__init__()
@@ -154,13 +155,13 @@ class QueueContainer(ui.Container):
 
         # islice over the live queue: `queue.tracks` would copy all of it to render one page.
         for index, track in enumerate(islice(player.queue, start, end), start=start):
-            requester = source.guild.get_member(requester_id(player, track) or 0)
+            requester = guild.get_member(requester_id(player, track) or 0)
             btn = ui.Button(
-                emoji=emoji.more if queue_view and index == queue_view.visible_action_button else emoji.more_white,
+                emoji=emoji.more if index == queue_view.visible_action_button else emoji.more_white,
                 style=discord.ButtonStyle.grey,
             )
-            btn.callback = lambda i, track_idx=index: QueueBtnCallback.queue_btn_callback(
-                i, player=player, track_index=track_idx, queue_view=queue_view
+            btn.callback = lambda interaction, track_idx=index: QueueBtnCallback.queue_btn_callback(
+                interaction, player=player, track_index=track_idx, queue_view=queue_view
             )
             queue_list.append(
                 ui.Section(
@@ -171,45 +172,45 @@ class QueueContainer(ui.Container):
                     accessory=btn,
                 )
             )
-            if queue_view and index == queue_view.visible_action_button:
+            if index == queue_view.visible_action_button:
                 move_up_btn = ui.Button(emoji=emoji.up_white, style=discord.ButtonStyle.grey, disabled=(index == 0))
-                move_up_btn.callback = lambda i, track_idx=index, ident=track.identifier: (
+                move_up_btn.callback = lambda interaction, track_idx=index, ident=track.identifier: (
                     QueueBtnCallback.move_up_callback(
-                        i, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
+                        interaction, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
                     )
                 )
                 move_down_btn = ui.Button(
                     emoji=emoji.down_white, style=discord.ButtonStyle.grey, disabled=(index == total - 1)
                 )
-                move_down_btn.callback = lambda i, track_idx=index, ident=track.identifier: (
+                move_down_btn.callback = lambda interaction, track_idx=index, ident=track.identifier: (
                     QueueBtnCallback.move_down_callback(
-                        i, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
+                        interaction, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
                     )
                 )
                 remove_btn = ui.Button(emoji=emoji.bin_white, style=discord.ButtonStyle.grey)
-                remove_btn.callback = lambda i, track_idx=index, ident=track.identifier: (
+                remove_btn.callback = lambda interaction, track_idx=index, ident=track.identifier: (
                     QueueBtnCallback.remove_callback(
-                        i, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
+                        interaction, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
                     )
                 )
                 play_now_btn = ui.Button(emoji=emoji.play_white, style=discord.ButtonStyle.grey)
-                play_now_btn.callback = lambda i, track_idx=index, ident=track.identifier: (
+                play_now_btn.callback = lambda interaction, track_idx=index, ident=track.identifier: (
                     QueueBtnCallback.play_now_callback(
-                        i, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
+                        interaction, player=player, track_index=track_idx, identifier=ident, queue_view=queue_view
                     )
                 )
                 queue_list.append(ui.ActionRow(move_up_btn, move_down_btn, remove_btn, play_now_btn))
 
         current = player.current
-        current_requester = source.guild.get_member(requester_id(player, current) or 0) if current else None
+        current_requester = guild.get_member(requester_id(player, current) or 0) if current else None
         self.add_item(
             ui.Section(
-                ui.TextDisplay(f"## {source.guild.name}'s Queue"),
+                ui.TextDisplay(f"## {guild.name}'s Queue"),
                 accessory=ui.Button(
                     label="Open player",
                     emoji=emoji.music_white,
                     style=discord.ButtonStyle.link,
-                    url=f"{config.dashboard_url}/guild/{source.guild.id}/player",
+                    url=f"{config.dashboard_url}/guild/{guild.id}/player",
                 ),
             )
         )
@@ -254,13 +255,13 @@ class QueueContainer(ui.Container):
 
 
 class QueueListView(DesignerView):
-    def __init__(self, client: Client, source: discord.ApplicationContext | discord.Interaction, page: int = 1):
+    def __init__(self, client: Client, guild: discord.Guild, player: SquarePlayer, page: int = 1):
         super().__init__()
         self.client = client
-        self.source = source
+        self.guild = guild
         self.page = page
         self.items_per_page = 5
-        self.player = get_player(client, source.guild.id)
+        self.player = player
         self.interaction_check = lambda interaction: music_interaction_check(
             player=self.player, interaction=interaction, view=self
         )
@@ -279,10 +280,10 @@ class QueueListView(DesignerView):
         self.add_item(
             QueueContainer(
                 self.player,
-                self.source,
                 page=self.page,
                 items_per_page=self.items_per_page,
                 queue_view=self,
+                guild=self.guild,
                 autoplay_enabled=autoplay_enabled,
             )
         )
@@ -310,7 +311,7 @@ class QueueListView(DesignerView):
                     )
                 )
             )
-            more_select.callback = lambda i: self.more_select_callback(i)
+            more_select.callback = lambda interaction: self.more_select_callback(interaction)
         total_pages = max(1, math.ceil(len(self.player.queue) / self.items_per_page))
         if total_pages > 1:
             self.add_item(row := ui.ActionRow())
@@ -321,11 +322,11 @@ class QueueListView(DesignerView):
                 (emoji.end_white, "end"),
             ]:
                 btn = ui.Button(emoji=btn_emoji, style=discord.ButtonStyle.grey)
-                btn.callback = lambda i, action=action: self.interaction_callback(i, action=action)
+                btn.callback = lambda interaction, action=action: self.interaction_callback(interaction, action=action)
                 row.add_item(btn)
 
     async def more_select_callback(self, interaction: discord.Interaction):
-        selected_value = interaction.data["values"][0]
+        selected_value = interaction.data["values"][0]  # type: ignore
         if selected_value == "remove_by_requester":
             await interaction.response.send_modal(
                 modal := ui.DesignerModal(
@@ -338,7 +339,9 @@ class QueueListView(DesignerView):
                     title="Remove Songs by Requester",
                 )
             )
-            modal.callback = lambda i: self.requester_modal_callback(i, interaction)
+            modal.callback = lambda interaction, view_interaction=interaction: self.requester_modal_callback(
+                interaction, view_interaction
+            )
             return
         await interaction.response.defer()
         action = {
@@ -347,16 +350,14 @@ class QueueListView(DesignerView):
             "sort_by_duration": controls.sort_queue,
             "remove_duplicates": controls.dedupe_queue,
         }[selected_value]
-        if await QueueBtnCallback._run(interaction, action(interaction.guild, interaction.user)):
+        if await QueueBtnCallback._run(interaction, action(*guild_member(interaction))):
             self.visible_action_button = None
             self.build()
             await interaction.edit(view=self)
 
     async def requester_modal_callback(self, interaction: discord.Interaction, view_interaction: discord.Interaction):
-        user_id = int(interaction.data["components"][0]["component"]["values"][0])
-        if await QueueBtnCallback._run(
-            interaction, controls.remove_requested_by(interaction.guild, interaction.user, user_id)
-        ):
+        user_id = int(interaction.data["components"][0]["component"]["values"][0])  # type: ignore
+        if await QueueBtnCallback._run(interaction, controls.remove_requested_by(*guild_member(interaction), user_id)):
             await interaction.response.defer()
             self.visible_action_button = None
             self.build()

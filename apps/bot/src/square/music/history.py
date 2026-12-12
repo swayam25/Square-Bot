@@ -3,8 +3,9 @@ import math
 from discord import ui
 from sonolink.models import Playable
 from square.core import Client
+from square.core.context import guild_member
 from square.core.view import DesignerView
-from square.music.core import SquarePlayer, fmt_time, get_player, link_text, requester_id
+from square.music.core import SquarePlayer, fmt_time, link_text, requester_id
 from square.music.utils import music_interaction_check, reply
 from square.utils import config
 from square.utils.emoji import emoji
@@ -20,16 +21,16 @@ class HistoryContainer(ui.Container):
     def __init__(
         self,
         player: SquarePlayer,
-        source: discord.ApplicationContext | discord.Interaction,
-        page=1,
-        items_per_page=5,
-        history_view=None,
+        guild: discord.Guild,
+        page: int,
+        items_per_page: int,
+        history_view: HistoryListView,
     ):
         super().__init__()
         tracks = history_tracks(player)
         pages = max(1, math.ceil(len(tracks) / items_per_page))
         start = (page - 1) * items_per_page
-        self.add_item(ui.TextDisplay(f"## {source.guild.name}'s History"))
+        self.add_item(ui.TextDisplay(f"## {guild.name}'s History"))
         if not tracks:
             self.add_item(ui.TextDisplay("Nothing has been played yet."))
             return
@@ -39,9 +40,9 @@ class HistoryContainer(ui.Container):
             )
         )
         for index, track in enumerate(tracks[start : start + items_per_page], start=start):
-            requester = source.guild.get_member(requester_id(player, track) or 0)
+            requester = guild.get_member(requester_id(player, track) or 0)
             btn = ui.Button(emoji=emoji.reload_white, style=discord.ButtonStyle.grey)
-            btn.callback = lambda i, t=track: history_view.replay_callback(i, t)
+            btn.callback = lambda interaction, t=track: history_view.replay_callback(interaction, t)
             self.add_item(
                 ui.Section(
                     ui.TextDisplay(
@@ -57,13 +58,13 @@ class HistoryContainer(ui.Container):
 
 
 class HistoryListView(DesignerView):
-    def __init__(self, client: Client, source: discord.ApplicationContext | discord.Interaction, page: int = 1):
+    def __init__(self, client: Client, guild: discord.Guild, player: SquarePlayer, page: int = 1):
         super().__init__()
         self.client = client
-        self.source = source
+        self.guild = guild
         self.page = page
         self.items_per_page = 5
-        self.player = get_player(client, source.guild.id)
+        self.player = player
         self.interaction_check = lambda interaction: music_interaction_check(
             player=self.player, interaction=interaction, view=self
         )
@@ -74,7 +75,7 @@ class HistoryListView(DesignerView):
         self.add_item(
             HistoryContainer(
                 self.player,
-                self.source,
+                self.guild,
                 page=self.page,
                 items_per_page=self.items_per_page,
                 history_view=self,
@@ -90,7 +91,7 @@ class HistoryListView(DesignerView):
                 (emoji.end_white, "end"),
             ]:
                 btn = ui.Button(emoji=btn_emoji, style=discord.ButtonStyle.grey)
-                btn.callback = lambda i, action=action: self.interaction_callback(i, action=action)
+                btn.callback = lambda interaction, action=action: self.interaction_callback(interaction, action=action)
                 row.add_item(btn)
 
     async def replay_callback(self, interaction: discord.Interaction, track: Playable):
@@ -101,9 +102,7 @@ class HistoryListView(DesignerView):
 
         index = next((i for i, played in enumerate(history_tracks(self.player)) if played is track), -1)
         try:
-            await reply(
-                interaction, await controls.replay(interaction.guild, interaction.user, index, track.identifier)
-            )
+            await reply(interaction, await controls.replay(*guild_member(interaction), index, track.identifier))
         except MusicError as exc:
             await reply(interaction, f"{emoji.error} {exc}", color=config.color.red)
 

@@ -20,7 +20,7 @@ def clip(text: str, limit: int = TEXT_LIMIT) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-def person(user: discord.abc.User) -> str:
+def person(user: discord.User | discord.Member | discord.ClientUser) -> str:
     return f"{user.mention} (`{user.name}`)"
 
 
@@ -94,15 +94,15 @@ def swatch_file(color: int, filename: str) -> discord.File:
     return discord.File(buffer, filename=filename)
 
 
-def render(entry: Entry, swatch: str | None = None) -> list[ui.Item]:
+def render(entry: Entry, swatch: str | None = None) -> list[ui.ViewItem]:
     """The card, plus its jump button under it. `swatch` is the file name the color swatch was attached under."""
-    header: list[ui.Item] = [ui.TextDisplay(f"## {entry.title}"), ui.TextDisplay(body(entry))]
+    header: list[ui.ViewItem] = [ui.TextDisplay(f"## {entry.title}"), ui.TextDisplay(body(entry))]
     thumbnail = f"attachment://{swatch}" if swatch else entry.thumbnail
-    items: list[ui.Item] = [ui.Section(*header, accessory=ui.Thumbnail(thumbnail))] if thumbnail else header
+    items: list[ui.ViewItem] = [ui.Section(*header, accessory=ui.Thumbnail(thumbnail))] if thumbnail else header
     if entry.file:
         items.append(ui.File(f"attachment://{entry.file.filename}"))
     items += media(entry.uploads)
-    card: list[ui.Item] = [
+    card: list[ui.ViewItem] = [
         ui.Container(*items, color=None if entry.tone == "theme" else getattr(config.color, entry.tone))
     ]
     if entry.jump:
@@ -119,7 +119,7 @@ def render(entry: Entry, swatch: str | None = None) -> list[ui.Item]:
     return card
 
 
-def media(uploads: list[Upload], extra: tuple[discord.MediaGalleryItem, ...] = ()) -> list[ui.Item]:
+def media(uploads: list[Upload], extra: tuple[discord.MediaGalleryItem, ...] = ()) -> list[ui.ViewItem]:
     gallery = [
         *extra,
         *(
@@ -128,7 +128,7 @@ def media(uploads: list[Upload], extra: tuple[discord.MediaGalleryItem, ...] = (
             if upload.media
         ),
     ]
-    items: list[ui.Item] = [ui.MediaGallery(*gallery)] if gallery else []
+    items: list[ui.ViewItem] = [ui.MediaGallery(*gallery)] if gallery else []
     return items + [
         ui.File(f"attachment://{upload.file.filename}", spoiler=upload.spoiler)
         for upload in uploads

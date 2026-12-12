@@ -38,7 +38,7 @@ class TimeoutEnds:
         if member is None or member.communication_disabled_until != until:
             return
         dm = mod_dm.view(
-            guild,
+            member.guild,
             "Your timeout ended",
             config.color.green,
             [],

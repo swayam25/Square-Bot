@@ -216,7 +216,7 @@ class GiveawayTable(Model):
     ping_role_id = fields.BigIntField(null=True)
     winner_role_id = fields.BigIntField(null=True)
     color = fields.CharField(max_length=7, null=True)
-    image_url = fields.TextField(null=True)
+    image_url: str | None = fields.TextField(null=True)
     image_file = fields.CharField(max_length=64, null=True)  # Uploaded image's file name
     button_label = fields.CharField(max_length=40, default="Enter")
     button_emoji = fields.CharField(max_length=100, null=True)
@@ -279,6 +279,7 @@ class StarboardPostTable(Model):
     board: fields.ForeignKeyRelation[StarboardTable] = fields.ForeignKeyField(
         "models.StarboardTable", related_name="posts", on_delete=fields.CASCADE
     )
+    board_id: int
     message_id = fields.BigIntField()
     channel_id = fields.BigIntField()
     author_id = fields.BigIntField()
@@ -382,8 +383,8 @@ class SongPlayTable(Model):
     source = fields.CharField(max_length=32)
     title = fields.TextField()
     author = fields.TextField()
-    uri = fields.TextField(null=True)
-    artwork_url = fields.TextField(null=True)
+    uri: str | None = fields.TextField(null=True)
+    artwork_url: str | None = fields.TextField(null=True)
     length_ms = fields.BigIntField(default=0)
     is_stream = fields.BooleanField(default=False)
     plays = fields.IntField(default=1)

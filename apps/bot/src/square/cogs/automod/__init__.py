@@ -12,6 +12,7 @@ from square.core.view import error_view
 from square.db.funcs import automod as automod_db
 from square.db.schema import AutomodRuleTable
 from square.utils.helpers import fmt_count, plural
+from typing import NamedTuple
 
 _CHECKED = (discord.MessageType.default, discord.MessageType.reply)
 _TEXT_KINDS = (
@@ -46,15 +47,26 @@ _ORDER = (
 _SHOWN_PINGS = 5
 
 
-def _watched(message: discord.Message) -> bool:
-    return (
-        message.guild is not None
-        and isinstance(message.author, discord.Member)
-        and not message.author.bot
-        and message.webhook_id is None
-        and message.type in _CHECKED
-        and not message.author.guild_permissions.manage_messages
-    )
+class _Watched(NamedTuple):
+    message: discord.Message
+    guild: discord.Guild
+    member: discord.Member
+    channel: discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.Thread
+
+
+def _watched(message: discord.Message) -> _Watched | None:
+    guild, member, channel = message.guild, message.author, message.channel
+    if (
+        guild is None
+        or not isinstance(member, discord.Member)
+        or not isinstance(channel, discord.TextChannel | discord.VoiceChannel | discord.StageChannel | discord.Thread)
+        or member.bot
+        or message.webhook_id is not None
+        or message.type not in _CHECKED
+        or member.guild_permissions.manage_messages
+    ):
+        return None
+    return _Watched(message, guild, member, channel)
 
 
 def _pinged(message: discord.Message) -> list[str]:
@@ -79,21 +91,22 @@ class AutoMod(Cog):
         self._removed: dict[int, None] = {}
         self._audit_counts: dict[int, int] = {}
 
-    def _active(self, message: discord.Message, kinds: tuple[str, ...]) -> list[AutomodRuleTable]:
-        found = automod_db.rules(message.guild.id)
+    def _active(self, watched: _Watched, kinds: tuple[str, ...]) -> list[AutomodRuleTable]:
+        found = automod_db.rules(watched.guild.id)
         return [
             rule
             for kind in kinds
-            if (rule := found.get(kind)) and rule.enabled and not rules.exempt(rule, message.author, message.channel)
+            if (rule := found.get(kind)) and rule.enabled and not rules.exempt(rule, watched.member, watched.channel)
         ]
 
-    async def _hit(self, message: discord.Message, rule: AutomodRuleTable, sent) -> str | None:
+    async def _hit(self, watched: _Watched, rule: AutomodRuleTable, sent) -> str | None:
+        message = watched.message
         match rule.kind:
             case "media":
-                if message.channel.id in rule.channel_ids and not rules.has_media(message):
+                if watched.channel.id in rule.channel_ids and not rules.has_media(message):
                     return "No file or link"
             case "new_members":
-                joined = message.author.joined_at
+                joined = watched.member.joined_at
                 if joined and (message.attachments or rules.has_link(message.content)):
                     minutes = (discord.utils.utcnow() - joined).total_seconds() / 60
                     if minutes < (rule.amount or 0):
@@ -101,11 +114,12 @@ class AutoMod(Cog):
             case kind if kind in rules.WINDOW_KINDS:
                 return rules.window_hit(rule, sent)
             case _:
-                return await rules.content_hit(self.client, message.guild, rule, message.content)
+                return await rules.content_hit(self.client, watched.guild, rule, message.content)
         return None
 
-    async def _check(self, message: discord.Message, kinds: tuple[str, ...]) -> None:
-        active = self._active(message, kinds)
+    async def _check(self, watched: _Watched, kinds: tuple[str, ...]) -> None:
+        message = watched.message
+        active = self._active(watched, kinds)
         if not active:
             return
         sent = None
@@ -117,10 +131,10 @@ class AutoMod(Cog):
                 files=len(message.attachments) + len(message.stickers),
                 kinds=windowed,
             )
-            sent = self.recent.add(message.guild.id, message.author.id, entry)
+            sent = self.recent.add(watched.guild.id, watched.member.id, entry)
         for rule in active:
-            if detail := await self._hit(message, rule, sent):
-                await self._act(message, rule, detail)
+            if detail := await self._hit(watched, rule, sent):
+                await self._act(watched, rule, detail)
                 return
 
     def _remember_removed(self, message_id: int) -> None:
@@ -128,16 +142,16 @@ class AutoMod(Cog):
         if len(self._removed) > 1000:
             del self._removed[next(iter(self._removed))]
 
-    async def _removed_by_someone(self, message: discord.Message) -> bool:
+    async def _removed_by_someone(self, watched: _Watched) -> bool:
         """
         Whether a moderator, bot or Square deleted it, not the author.
 
         - Discord only logs deletes by someone else.
         - Repeat deletes fold into an older entry's count, so counts are remembered between checks.
         """
+        message, guild = watched.message, watched.guild
         if message.id in self._removed:
             return True
-        guild = message.guild
         if not guild.me.guild_permissions.view_audit_log:
             return False
         await asyncio.sleep(1)
@@ -162,9 +176,9 @@ class AutoMod(Cog):
         return found
 
     async def _act(
-        self, message: discord.Message, rule: AutomodRuleTable, detail: str, pinged: list[str] | None = None
+        self, watched: _Watched, rule: AutomodRuleTable, detail: str, pinged: list[str] | None = None
     ) -> None:
-        guild, member = message.guild, message.author
+        message, guild, member, channel = watched
         deleted = False
         if rule.delete_message and rule.kind != "ghost_pings":
             try:
@@ -184,52 +198,52 @@ class AutoMod(Cog):
             note = f"{member.mention} {notice}" + (" You got a warning." if warned else "")
             try:
                 # The ghost ping notice stays so the people pinged can still see who it was
-                await message.channel.send(
+                await channel.send(  # type: ignore
                     view=error_view(note),
-                    allowed_mentions=discord.AllowedMentions(users=[member]),
+                    allowed_mentions=discord.AllowedMentions(users=[member]),  # type: ignore
                     delete_after=None if ghost else 10,
                 )
             except discord.Forbidden, discord.HTTPException:
                 pass
         notified = ghost and rule.notify
         actions = [label for label, done in (("Deleted", deleted), ("Warned", warned), ("Posted", notified)) if done]
-        entry = logs.Entry("square_rules", "Square Rule Triggered", "red", channel_id=message.channel.id, member=member)
+        entry = logs.Entry("square_rules", "Square Rule Triggered", "red", channel_id=channel.id, member=member)
         entry.add("user", "Member", logs.person(member)).add("id", "ID", f"`{member.id}`")
         entry.add("mod", "Rule", LABELS[rule.kind]).add("warning", "Why", detail)
-        entry.add("channel", "Channel", message.channel.mention).add("members", "Pinged", ", ".join(pinged or []))
+        entry.add("channel", "Channel", channel.mention).add("members", "Pinged", ", ".join(pinged or []))
         entry.add("bin", "Action", ", ".join(actions) or "Only logged")
         entry.add("note", "Content", f"\n{logs.clip(message.content, 512)}" if message.content else None)
         logs.emit(guild, entry)
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if _watched(message):
-            await self._check(message, _ORDER)
+        if watched := _watched(message):
+            await self._check(watched, _ORDER)
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: discord.Message, after: discord.Message):
-        if before.content != after.content and _watched(after):
-            await self._check(after, _TEXT_KINDS)
+        if before.content != after.content and (watched := _watched(after)):
+            await self._check(watched, _TEXT_KINDS)
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message):
-        if not _watched(message):
+        if not (watched := _watched(message)):
             self._removed.pop(message.id, None)
             return
-        active = self._active(message, ("ghost_pings",))
+        active = self._active(watched, ("ghost_pings",))
         pinged = _pinged(message)
         if not active or not pinged:
             self._removed.pop(message.id, None)
             return
         rule = active[0]
         seconds = (discord.utils.utcnow() - message.created_at).total_seconds()
-        if seconds > (rule.seconds or 60) or await self._removed_by_someone(message):
+        if seconds > (rule.seconds or 60) or await self._removed_by_someone(watched):
             self._removed.pop(message.id, None)
             return
         shown = pinged[:_SHOWN_PINGS] + (
             [f"{fmt_count(len(pinged) - _SHOWN_PINGS)} more"] if len(pinged) > _SHOWN_PINGS else []
         )
-        await self._act(message, rule, f"Deleted {max(1, round(seconds))}s after sending", shown)
+        await self._act(watched, rule, f"Deleted {max(1, round(seconds))}s after sending", shown)
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild):

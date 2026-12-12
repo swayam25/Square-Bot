@@ -5,7 +5,7 @@ from square.modules import Module
 
 async def fetch_guild_ids() -> list[int]:
     guilds = await GuildTable.all().values_list("guild_id", flat=True)
-    return list(guilds)
+    return list(guilds)  # type: ignore
 
 
 async def add_guild(guild_id: int) -> GuildTable:

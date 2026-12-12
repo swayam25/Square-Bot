@@ -10,6 +10,7 @@ from discord import ui
 from discord.commands import slash_command
 from pathlib import Path
 from square.core import Client
+from square.core.context import GuildContext
 from square.core.view import DesignerView, button, show_loading
 from square.utils import check, config
 from square.utils.emoji import (
@@ -145,7 +146,7 @@ async def apply(client: Client, snap: Snapshot, step: Callable[[], None]) -> dic
 
 
 class EmojiPanel(DesignerView):
-    def __init__(self, ctx: discord.ApplicationContext, client: Client, snap: Snapshot):
+    def __init__(self, ctx: GuildContext, client: Client, snap: Snapshot):
         super().__init__(ctx=ctx, check_author_interaction=True, timeout=600)
         self.bot = client  # `client` is taken by py-cord's view
         self.snap = snap
@@ -165,7 +166,7 @@ class EmojiPanel(DesignerView):
             ("No file", [name for name in known if name not in snap.files and name not in snap.skipped]),
             ("Not in code", [name for name in snap.files if name not in known]),
         )
-        items: list[ui.Item] = [ui.TextDisplay("## Emojis")]
+        items: list[ui.ViewItem] = [ui.TextDisplay("## Emojis")]
         if self.report:
             items.append(ui.TextDisplay(self.report))
         if not snap.files:
@@ -252,7 +253,7 @@ class Emojis:
 
     @slash_command(guild_ids=config.owner_guild_ids, name="emoji")
     @check.is_owner()
-    async def emoji_panel(self, ctx: discord.ApplicationContext):
+    async def emoji_panel(self, ctx: GuildContext):
         """Checks the app's emojis against assets/emojis/ and syncs them."""
         await ctx.defer()
         await ctx.respond(view=EmojiPanel(ctx, self.client, await scan(self.client)))

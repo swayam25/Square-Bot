@@ -12,6 +12,7 @@ from square.cogs.moderation.timeouts import TimeoutEnds
 from square.cogs.moderation.warnings import Warnings
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext, guild_member
 from square.core.view import DesignerView, error_view, not_in_server, success_view
 from square.utils import bans, config, mod_dm
 from square.utils.emoji import emoji
@@ -34,17 +35,18 @@ class Moderation(
         self.timeout_ends = {}
 
     async def _kick(self, interaction: discord.Interaction, user: discord.Member, reason: str | None) -> None:
-        if problem := outranked(interaction.user, user):
+        guild, moderator = guild_member(interaction)
+        if problem := outranked(moderator, user):
             await interaction.respond(view=error_view(problem), ephemeral=True)
             return
         dm = mod_dm.view(
-            interaction.guild,
+            guild,
             "You got kicked",
             config.color.orange,
-            mod_dm.moderation_rows(reason, interaction.user),
+            mod_dm.moderation_rows(reason, moderator),
             member=False,
         )
-        logs.acting(interaction.guild.id, discord.AuditLogAction.kick, user.id, interaction.user)
+        logs.acting(guild.id, discord.AuditLogAction.kick, user.id, moderator)
         messaged = await mod_dm.send_before(user, dm, user.kick(reason=reason))
         text = (
             f"Successfully kicked {user.mention} (`{user.name}`) from the server.\n"
@@ -59,7 +61,8 @@ class Moderation(
         delete_messages: str | None,
         reason: str | None,
     ) -> None:
-        if problem := outranked(interaction.user, user):
+        guild, moderator = guild_member(interaction)
+        if problem := outranked(moderator, user):
             await interaction.respond(view=error_view(problem), ephemeral=True)
             return
         del_after = None
@@ -71,14 +74,14 @@ class Moderation(
                 return
         dur = int(del_after.total_seconds()) if del_after else None
         dm = mod_dm.view(
-            interaction.guild,
+            guild,
             "You got banned",
             config.color.red,
-            mod_dm.moderation_rows(reason, interaction.user),
+            mod_dm.moderation_rows(reason, moderator),
             member=False,
         )
-        logs.acting(interaction.guild.id, discord.AuditLogAction.ban, user.id, interaction.user)
-        removal = interaction.guild.ban(user, reason=reason, delete_message_seconds=dur)
+        logs.acting(guild.id, discord.AuditLogAction.ban, user.id, moderator)
+        removal = guild.ban(user, reason=reason, delete_message_seconds=dur)  # type: ignore
         # A user outside the server shares no server with the bot, so a DM can't reach them
         if isinstance(user, discord.Member):
             messaged = await mod_dm.send_before(user, dm, removal)
@@ -97,7 +100,8 @@ class Moderation(
     async def _timeout(
         self, interaction: discord.Interaction, user: discord.Member, duration: str, reason: str | None
     ) -> None:
-        if problem := outranked(interaction.user, user):
+        guild, moderator = guild_member(interaction)
+        if problem := outranked(moderator, user):
             await interaction.respond(view=error_view(problem), ephemeral=True)
             return
         try:
@@ -106,9 +110,9 @@ class Moderation(
             await interaction.respond(view=error_view(str(e)), ephemeral=True)
             return
         until = discord.utils.utcnow() + dur
-        logs.acting(interaction.guild.id, discord.AuditLogAction.member_update, user.id, interaction.user)
+        logs.acting(guild.id, discord.AuditLogAction.member_update, user.id, moderator)
         await user.timeout(until, reason=reason)
-        dm = mod_dm.timed_out(interaction.guild, until, reason, interaction.user)
+        dm = mod_dm.timed_out(guild, until, reason, moderator)
         messaged = await mod_dm.send(user, dm) is not None
         text = (
             f"Successfully timed out {user.mention} (`{user.name}`).\n"
@@ -121,21 +125,30 @@ class Moderation(
     @discord.default_permissions(kick_members=True)
     @option("user", description="Who to kick.")
     @option("reason", description="Why they're kicked.", required=False)
-    async def kick(self, ctx: discord.ApplicationContext, user: discord.Member, reason: str = None):
+    async def kick(self, ctx: GuildContext, user: discord.Member, reason: str | None = None):
         """Kicks the mentioned user."""
         if not await not_in_server(ctx, user):
             await self._kick(ctx.interaction, user, reason)
 
-    async def _ask_kick(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User) -> None:
+    async def _ask_kick(self, ctx: GuildContext, user: discord.Member | discord.User) -> None:
+        if not isinstance(user, discord.Member):
+            await not_in_server(ctx, user)
+            return
         reason = field(long=True)
-        await prompt(ctx, user, f"Kick {user.name}", {"Reason": reason}, lambda i: self._kick(i, user, answer(reason)))
+        await prompt(
+            ctx,
+            user,
+            f"Kick {user.name}",
+            {"Reason": reason},
+            lambda interaction: self._kick(interaction, user, answer(reason)),
+        )
 
     @user_command(
         name="Kick",
         default_member_permissions=discord.Permissions(kick_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def kick_member(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User):
+    async def kick_member(self, ctx: GuildContext, user: discord.Member | discord.User):
         """Kicks a member, asking for a reason first."""
         await self._ask_kick(ctx, user)
 
@@ -144,7 +157,7 @@ class Moderation(
         default_member_permissions=discord.Permissions(kick_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def kick_author(self, ctx: discord.ApplicationContext, message: discord.Message):
+    async def kick_author(self, ctx: GuildContext, message: discord.Message):
         """Kicks the message's author, asking for a reason first."""
         await self._ask_kick(ctx, message.author)
 
@@ -159,15 +172,15 @@ class Moderation(
     @option("reason", description="Why they're banned.", required=False)
     async def ban(
         self,
-        ctx: discord.ApplicationContext,
+        ctx: GuildContext,
         user: discord.Member,
         delete_messages: str = "7d",
-        reason: str = None,
+        reason: str | None = None,
     ):
         """Bans a user from the server."""
         await self._ban(ctx.interaction, user, delete_messages, reason)
 
-    async def _ask_ban(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User) -> None:
+    async def _ask_ban(self, ctx: GuildContext, user: discord.Member | discord.User) -> None:
         delete = field(value="7d", placeholder="1h, 1d, 7d at most, or 0 to keep them", max_length=16)
         reason = field(long=True)
         await prompt(
@@ -175,7 +188,7 @@ class Moderation(
             user,
             f"Ban {user.name}",
             {"Delete their messages from the last": delete, "Reason": reason},
-            lambda i: self._ban(i, user, answer(delete), answer(reason)),
+            lambda interaction: self._ban(interaction, user, answer(delete), answer(reason)),
             members_only=False,
         )
 
@@ -184,7 +197,7 @@ class Moderation(
         default_member_permissions=discord.Permissions(ban_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def ban_member(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User):
+    async def ban_member(self, ctx: GuildContext, user: discord.Member | discord.User):
         """Bans a user, asking for a reason and how many of their messages to delete first."""
         await self._ask_ban(ctx, user)
 
@@ -193,7 +206,7 @@ class Moderation(
         default_member_permissions=discord.Permissions(ban_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def ban_author(self, ctx: discord.ApplicationContext, message: discord.Message):
+    async def ban_author(self, ctx: GuildContext, message: discord.Message):
         """Bans the message's author, asking for a reason and how many of their messages to delete first."""
         await self._ask_ban(ctx, message.author)
 
@@ -205,7 +218,7 @@ class Moderation(
         autocomplete=bans.autocomplete,
     )
     @option("reason", description="Why they're unbanned.", required=False)
-    async def unban(self, ctx: discord.ApplicationContext, user: str, reason: str = None):
+    async def unban(self, ctx: GuildContext, user: str, reason: str | None = None):
         """Unbans a user by their username or ID."""
         found = bans.find_cached(ctx.guild.id, user)
         if found is None:
@@ -228,7 +241,7 @@ class Moderation(
     @commands.Cog.listener("on_member_ban")
     async def _ban_added(self, guild: discord.Guild, user: discord.User | discord.Member):
         # A Member's display name would carry their old nickname into the unban suggestions
-        bans.remember(guild.id, self.client.get_user(user.id) or user)
+        bans.remember(guild.id, self.client.get_user(user.id) or user)  # type: ignore
 
     @commands.Cog.listener("on_member_unban")
     async def _ban_removed(self, guild: discord.Guild, user: discord.User):
@@ -239,14 +252,15 @@ class Moderation(
     @option("user", description="Who to time out.")
     @option("duration", description="How long it lasts, like 10min, 1d or 2w.")
     @option("reason", description="Why they're timed out.", required=False)
-    async def timeout_user(
-        self, ctx: discord.ApplicationContext, user: discord.Member, duration: str, reason: str = None
-    ):
+    async def timeout_user(self, ctx: GuildContext, user: discord.Member, duration: str, reason: str | None = None):
         """Timeouts the mentioned user."""
         if not await not_in_server(ctx, user):
             await self._timeout(ctx.interaction, user, duration, reason)
 
-    async def _ask_timeout(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User) -> None:
+    async def _ask_timeout(self, ctx: GuildContext, user: discord.Member | discord.User) -> None:
+        if not isinstance(user, discord.Member):
+            await not_in_server(ctx, user)
+            return
         duration = field(required=True, placeholder="10m, 1h, 1d, 2w", max_length=16)
         reason = field(long=True)
         await prompt(
@@ -254,7 +268,7 @@ class Moderation(
             user,
             f"Time out {user.name}",
             {"Duration": duration, "Reason": reason},
-            lambda i: self._timeout(i, user, answer(duration) or "", answer(reason)),
+            lambda interaction: self._timeout(interaction, user, answer(duration) or "", answer(reason)),
         )
 
     @user_command(
@@ -262,7 +276,7 @@ class Moderation(
         default_member_permissions=discord.Permissions(moderate_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def timeout_member(self, ctx: discord.ApplicationContext, user: discord.Member | discord.User):
+    async def timeout_member(self, ctx: GuildContext, user: discord.Member | discord.User):
         """Times out a member, asking for how long and why first."""
         await self._ask_timeout(ctx, user)
 
@@ -271,7 +285,7 @@ class Moderation(
         default_member_permissions=discord.Permissions(moderate_members=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def timeout_author(self, ctx: discord.ApplicationContext, message: discord.Message):
+    async def timeout_author(self, ctx: GuildContext, message: discord.Message):
         """Times out the message's author, asking for how long and why first."""
         await self._ask_timeout(ctx, message.author)
 
@@ -279,7 +293,7 @@ class Moderation(
     @discord.default_permissions(moderate_members=True)
     @option("user", description="Whose timeout to remove.")
     @option("reason", description="Why their timeout is removed.", required=False)
-    async def untimeout_user(self, ctx: discord.ApplicationContext, user: discord.Member, reason: str = None):
+    async def untimeout_user(self, ctx: GuildContext, user: discord.Member, reason: str | None = None):
         """Removes a member's timeout."""
         if await not_in_server(ctx, user):
             return
@@ -301,9 +315,7 @@ class Moderation(
         await ctx.respond(view=result_view("Untimed Out User", user, text + dms_closed(messaged)))
 
     @staticmethod
-    async def _set_send_messages(
-        ctx: discord.ApplicationContext, allow: bool | None
-    ) -> discord.abc.GuildChannel | None:
+    async def _set_send_messages(ctx: GuildContext, allow: bool | None) -> discord.abc.GuildChannel | None:
         """
         Sets `send_messages` for @everyone here, keeping the rest of the overwrite.
 
@@ -315,7 +327,7 @@ class Moderation(
             return None
         everyone = ctx.guild.default_role
         overwrite = channel.overwrites_for(everyone)
-        overwrite.send_messages = allow
+        overwrite.update(send_messages=allow)
         A = discord.AuditLogAction
         for action in (A.overwrite_create, A.overwrite_update, A.overwrite_delete):
             logs.acting(ctx.guild.id, action, channel.id, ctx.author)
@@ -329,7 +341,7 @@ class Moderation(
     @slash_command(name="lock")
     @discord.default_permissions(manage_channels=True)
     @option("reason", description="Why the channel is locked.", required=False)
-    async def lock(self, ctx: discord.ApplicationContext, reason: str = None):
+    async def lock(self, ctx: GuildContext, reason: str | None = None):
         """Locks the current channel."""
         if not (channel := await self._set_send_messages(ctx, False)):
             return
@@ -346,7 +358,7 @@ class Moderation(
 
     @slash_command(name="unlock")
     @discord.default_permissions(manage_channels=True)
-    async def unlock(self, ctx: discord.ApplicationContext):
+    async def unlock(self, ctx: GuildContext):
         """Unlocks the current channel."""
         if channel := await self._set_send_messages(ctx, None):  # None means inherited again, not a forced allow
             await ctx.respond(view=success_view(f"Successfully unlocked {channel.mention}."))

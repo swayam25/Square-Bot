@@ -55,16 +55,19 @@ async def wait_for(key: tuple, timeout: float) -> str | None:
 
 
 def _actor(client: Client, payload: discord.RawAuditLogEntryEvent) -> str:
-    if payload.user_id is None:
+    user_id: int | None = payload.user_id  # type: ignore
+    if user_id is None:
         return "Unknown"
-    if client.user and payload.user_id == client.user.id:
-        target = payload.target_id or 0
+    if client.user and user_id == client.user.id:
+        target: int = payload.target_id or 0  # type: ignore
         return acted_for(payload.guild_id, payload.action_type, target) or person(client.user)
-    user = client.get_user(payload.user_id)
-    return person(user) if user else person_id(payload.user_id)
+    user = client.get_user(user_id)
+    return person(user) if user else person_id(user_id)
 
 
-def _member(guild: discord.Guild, client: Client, user_id: int | None) -> tuple[str, discord.abc.User | None]:
+def _member(
+    guild: discord.Guild, client: Client, user_id: int | None
+) -> tuple[str, discord.User | discord.Member | None]:
     if user_id is None:
         return "Unknown", None
     user = guild.get_member(user_id) or client.get_user(user_id)
@@ -112,6 +115,7 @@ def _target_channel(guild: discord.Guild, channel_id: int | None, name: str | No
 
 def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLogEntryEvent) -> Entry | None:
     action, changes, extra = payload.action_type, payload.changes, payload.extra or {}
+    target_id: int | None = payload.target_id  # type: ignore
     actor = _actor(client, payload)
     reason = payload.reason
 
@@ -132,16 +136,16 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
                     return entry.add("duration", "Duration", format_timedelta(length, locale="en"))
                 return _mod_entry("timeouts", "Timeout Removed", "green", guild, client, payload, actor)
             if diff.has(changes, "nick"):
-                shown, user = _member(guild, client, payload.target_id)
+                shown, user = _member(guild, client, target_id)
                 entry = Entry(
                     "nicknames", "Nickname Changed", member=user if isinstance(user, discord.Member) else None
                 )
                 entry.thumbnail = user.display_avatar.url if user else None
                 old, new = diff.value(changes, "nick", old=True), diff.value(changes, "nick")
-                entry.add("user", "Member", shown).add("id", "ID", f"`{payload.target_id}`")
+                entry.add("user", "Member", shown).add("id", "ID", f"`{target_id}`")
                 entry.add("note_red", "Before", f"`{old}`" if old else "No nickname")
                 entry.add("note", "After", f"`{new}`" if new else "No nickname")
-                if payload.user_id != payload.target_id:
+                if payload.user_id != target_id:
                     entry.add("owner", "Changed By", actor)
                 return entry
             for key, on, off in (
@@ -149,7 +153,7 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
                 ("deaf", "Server Deafened", "Server Undeafened"),
             ):
                 if diff.has(changes, key):
-                    shown, user = _member(guild, client, payload.target_id)
+                    shown, user = _member(guild, client, target_id)
                     entry = Entry("voice_moderation", on if diff.value(changes, key) else off, "orange")
                     entry.member = user if isinstance(user, discord.Member) else None
                     entry.add("user", "Member", shown).add("owner", "Moderator", actor)
@@ -157,14 +161,14 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             return None
 
         case A.member_role_update:
-            shown, user = _member(guild, client, payload.target_id)
+            shown, user = _member(guild, client, target_id)
             added = _roles_text(diff.value(changes, "$add"))
             removed = _roles_text(diff.value(changes, "$remove"))
             if not (added or removed):
                 return None
             entry = Entry("member_roles", "Roles Changed", member=user if isinstance(user, discord.Member) else None)
             entry.thumbnail = user.display_avatar.url if user else None
-            entry.add("user", "Member", shown).add("id", "ID", f"`{payload.target_id}`")
+            entry.add("user", "Member", shown).add("id", "ID", f"`{target_id}`")
             entry.add("add", "Added", added).add("remove", "Removed", removed)
             return entry.add("owner", "Changed By", actor).add("note", "Reason", reason)
 
@@ -175,17 +179,17 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             note(("disconnect", guild.id), actor)
             return None
         case A.message_delete:
-            note(("delete", guild.id, int(extra.get("channel_id", 0)), payload.target_id), actor)
+            note(("delete", guild.id, int(extra.get("channel_id", 0)), target_id), actor)
             return None
         case A.message_bulk_delete:
-            note(("purge", guild.id, payload.target_id), actor)
+            note(("purge", guild.id, target_id), actor)
             return None
 
         case A.message_pin | A.message_unpin:
             channel_id, message_id = int(extra.get("channel_id", 0)), int(extra.get("message_id", 0))
             pinned = action is A.message_pin
             entry = Entry("pins", "Message Pinned" if pinned else "Message Unpinned", channel_id=channel_id)
-            entry.add("owner", "Author", _member(guild, client, payload.target_id)[0])
+            entry.add("owner", "Author", _member(guild, client, target_id)[0])
             entry.add("channel", "Channel", f"<#{channel_id}>").add(
                 "user", "Pinned By" if pinned else "Unpinned By", actor
             )
@@ -206,8 +210,8 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             if not (created or deleted) and not rows:
                 return None
             name = diff.value(changes, "name", old=deleted)
-            entry = Entry("channels", f"{kind} {verb}", tone, channel_id=payload.target_id)
-            entry.add("channel", kind, _target_channel(guild, None if deleted else payload.target_id, name))
+            entry = Entry("channels", f"{kind} {verb}", tone, channel_id=target_id)
+            entry.add("channel", kind, _target_channel(guild, None if deleted else target_id, name))
             entry.rows += [row for row in rows if not (row[1] == "Name" and (created or deleted))]
             return entry.add("owner", f"{verb} By", actor).add("note", "Reason", reason)
 
@@ -222,8 +226,8 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
                 rows = diff.overwrite_rows(changes)
             if not rows:
                 return None
-            entry = Entry("channels", "Channel Permissions Changed", channel_id=payload.target_id)
-            entry.add("channel", "Channel", f"<#{payload.target_id}>").add("perms", "For", who)
+            entry = Entry("channels", "Channel Permissions Changed", channel_id=target_id)
+            entry.add("channel", "Channel", f"<#{target_id}>").add("perms", "For", who)
             entry.rows += rows
             return entry.add("owner", "Changed By", actor).add("note", "Reason", reason)
 
@@ -234,7 +238,7 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             if not (created or deleted) and not rows:
                 return None
             name = diff.value(changes, "name", old=deleted)
-            shown = f"`{name}`" if deleted or not guild.get_role(payload.target_id or 0) else f"<@&{payload.target_id}>"
+            shown = f"`{name}`" if deleted or not guild.get_role(target_id or 0) else f"<@&{target_id}>"
             entry = Entry("roles", f"Role {verb}", tone)
             # The role's color as the thumbnail when it's created, deleted or recolored. The default color has none
             if (color := diff.value(changes, "color", old=deleted)) and (created or diff.has(changes, "color")):
@@ -256,10 +260,10 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             deleted = action in (A.emoji_delete, A.sticker_delete)
             verb, tone = ("Added", "green") if created else ("Deleted", "red") if deleted else ("Updated", "theme")
             name = diff.value(changes, "name", old=deleted)
-            found = None if sticker else guild.get_emoji(payload.target_id or 0)
+            found = None if sticker else guild.get_emoji(target_id or 0)
             entry = Entry("emojis", f"{'Sticker' if sticker else 'Emoji'} {verb}", tone)
-            if not deleted and payload.target_id:
-                entry.thumbnail = _expression_picture(guild, payload.target_id, sticker, changes)
+            if not deleted and target_id:
+                entry.thumbnail = _expression_picture(guild, target_id, sticker, changes)
             entry.add("img", "Sticker" if sticker else "Emoji", f"{found} `{name}`" if found else f"`{name}`")
             if not (created or deleted):
                 entry.rows += diff.rows(changes)
@@ -282,11 +286,9 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             return entry.add("owner", f"{verb} By", actor)
 
         case A.bot_add:
-            shown, user = _member(guild, client, payload.target_id)
+            shown, user = _member(guild, client, target_id)
             entry = Entry("bots", "Bot Added", "green", thumbnail=user.display_avatar.url if user else None)
-            return (
-                entry.add("bot", "Bot", shown).add("id", "ID", f"`{payload.target_id}`").add("owner", "Added By", actor)
-            )
+            return entry.add("bot", "Bot", shown).add("id", "ID", f"`{target_id}`").add("owner", "Added By", actor)
 
         case A.auto_moderation_rule_create | A.auto_moderation_rule_update | A.auto_moderation_rule_delete:
             created, deleted = action is A.auto_moderation_rule_create, action is A.auto_moderation_rule_delete

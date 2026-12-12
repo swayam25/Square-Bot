@@ -6,6 +6,7 @@ from discord.abc import Snowflake
 from discord.commands import SlashCommandGroup, message_command, option
 from square import logs
 from square.core import Client
+from square.core.context import GuildContext
 from square.core.view import error_view, success_view
 from square.utils.helpers import fmt_count, fmt_user, plural
 
@@ -64,7 +65,7 @@ class Purge:
         default_member_permissions=discord.Permissions(manage_messages=True),
     )
 
-    async def _purge(self, ctx: discord.ApplicationContext, which: str, **kwargs) -> None:
+    async def _purge(self, ctx: GuildContext, which: str, **kwargs) -> None:
         channel = ctx.channel
         if not isinstance(channel, PurgeableChannel):
             await ctx.respond(view=error_view("Messages can't be purged in this channel."), ephemeral=True)
@@ -84,26 +85,26 @@ class Purge:
 
     @purge.command(name="any")
     @option("amount", description="How many messages to check.", min_value=1, max_value=1000)
-    async def purge_any(self, ctx: discord.ApplicationContext, amount: int):
+    async def purge_any(self, ctx: GuildContext, amount: int):
         """Purges the newest messages."""
         await self._purge(ctx, "", limit=amount)
 
     @purge.command(name="humans")
     @option("amount", description="How many messages to check.", min_value=1, max_value=1000)
-    async def purge_humans(self, ctx: discord.ApplicationContext, amount: int):
+    async def purge_humans(self, ctx: GuildContext, amount: int):
         """Purges messages sent by humans."""
         await self._purge(ctx, " sent by humans", limit=amount, check=lambda m: not m.author.bot)
 
     @purge.command(name="bots")
     @option("amount", description="How many messages to check.", min_value=1, max_value=1000)
-    async def purge_bots(self, ctx: discord.ApplicationContext, amount: int):
+    async def purge_bots(self, ctx: GuildContext, amount: int):
         """Purges messages sent by bots."""
         await self._purge(ctx, " sent by bots", limit=amount, check=lambda m: m.author.bot)
 
     @purge.command(name="user")
     @option("amount", description="How many messages to check.", min_value=1, max_value=1000)
     @option("user", description="Whose messages to purge.")
-    async def purge_user(self, ctx: discord.ApplicationContext, amount: int, user: discord.Member):
+    async def purge_user(self, ctx: GuildContext, amount: int, user: discord.Member):
         """Purges messages sent by a user."""
         await self._purge(
             ctx,
@@ -115,7 +116,7 @@ class Purge:
     @purge.command(name="contains")
     @option("amount", description="How many messages to check.", min_value=1, max_value=1000)
     @option("phrase", description="Purge messages that contain this.")
-    async def purge_contains(self, ctx: discord.ApplicationContext, amount: int, phrase: str):
+    async def purge_contains(self, ctx: GuildContext, amount: int, phrase: str):
         """Purges messages that contain a phrase."""
         needle = phrase.lower()
         await self._purge(ctx, f" containing `{phrase}`", limit=amount, check=lambda m: needle in m.content.lower())
@@ -124,7 +125,7 @@ class Purge:
     @purge.command(name="after")
     @option("message_id", description="Purge messages sent after this message ID.")
     @option("amount", description="How many messages to check.", min_value=1, max_value=1000, required=False)
-    async def purge_after(self, ctx: discord.ApplicationContext, message_id: str, amount: int = 1000):
+    async def purge_after(self, ctx: GuildContext, message_id: str, amount: int = 1000):
         """Purges messages sent after a message ID."""
         if not message_id.isdigit():
             await ctx.respond(view=error_view("Message ID must be a valid integer."), ephemeral=True)
@@ -138,7 +139,7 @@ class Purge:
         parameter_name="from_message_id",
     )
     @option("to", description="The message ID to stop at.", parameter_name="to_message_id")
-    async def purge_from_to(self, ctx: discord.ApplicationContext, from_message_id: str, to_message_id: str):
+    async def purge_from_to(self, ctx: GuildContext, from_message_id: str, to_message_id: str):
         """Purges the messages between two message IDs."""
         if not from_message_id.isdigit() or not to_message_id.isdigit():
             await ctx.respond(view=error_view("Message IDs must be valid integers."), ephemeral=True)
@@ -157,7 +158,7 @@ class Purge:
         default_member_permissions=discord.Permissions(manage_messages=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def purge_until(self, ctx: discord.ApplicationContext, message: discord.Message):
+    async def purge_until(self, ctx: GuildContext, message: discord.Message):
         """Purges every message from the newest one down to this one, up to 1000."""
         # Newest first, so past the cap the newest messages go and the oldest are what's left
         await self._purge(

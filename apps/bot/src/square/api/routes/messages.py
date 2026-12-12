@@ -166,7 +166,7 @@ def _button(button: MessageButton) -> ui.Button:
     return ui.Button(url=button.url, label=label, emoji=button.emoji, disabled=button.disabled)
 
 
-def _build(component: MessageContainer | MessagePiece) -> ui.Item:
+def _build(component: MessageContainer | MessagePiece) -> ui.ViewItem:
     match component:
         case MessageContainer():
             return ui.Container(
@@ -183,7 +183,9 @@ def _build(component: MessageContainer | MessagePiece) -> ui.Item:
                 accessory=_button(accessory)
                 if isinstance(accessory, MessageButton)
                 else ui.Thumbnail(
-                    accessory.media.url, description=accessory.media.description, spoiler=accessory.media.spoiler
+                    accessory.media.url,
+                    description=accessory.media.description,  # type: ignore
+                    spoiler=accessory.media.spoiler,
                 ),
             )
         case MessageGallery():
@@ -203,7 +205,7 @@ def _mentions(guild: discord.Guild, texts: list[str], everyone: bool) -> discord
     # Webhooks ping any role they name, so only roles anyone may ping go through for people without Mention Everyone
     ids = {int(found) for text in texts for found in _ROLE_MENTION.findall(text)}
     roles = [role for role_id in ids if (role := guild.get_role(role_id)) and role.mentionable]
-    return discord.AllowedMentions(everyone=False, users=True, roles=roles[:100], replied_user=False)
+    return discord.AllowedMentions(everyone=False, users=True, roles=roles[:100], replied_user=False)  # type: ignore
 
 
 @get("/sender", summary="The name and avatar a message has when none are given, and the upload limit")

@@ -15,7 +15,7 @@ class Utility(Cog, name="Utility", description="See the raw data behind Discord 
     async def view_json(self, ctx: discord.ApplicationContext, message: discord.Message):
         """Sends the raw API data of a message as a JSON file."""
         # Discord sends the message's raw API object with the interaction, so no extra request is needed
-        raw = ctx.interaction.data["resolved"]["messages"][str(message.id)]
+        raw = ctx.interaction.data["resolved"]["messages"][str(message.id)]  # type: ignore
         payload = json.dumps(raw, indent=2, ensure_ascii=False).encode()
         await ctx.respond(file=discord.File(BytesIO(payload), filename="message.json"))
 

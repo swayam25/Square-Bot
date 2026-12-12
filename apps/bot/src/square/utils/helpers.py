@@ -89,7 +89,7 @@ def plural(count: int, word: str, words: str | None = None) -> str:
     return word if count == 1 else words or f"{word}s"
 
 
-def fmt_user(user: discord.abc.User) -> str:
+def fmt_user(user: discord.User | discord.Member) -> str:
     """
     Plain text for places mentions can't render, like audit-log reasons: `Name (username)`.
 

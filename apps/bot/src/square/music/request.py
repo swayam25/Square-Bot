@@ -73,7 +73,7 @@ def prime(client: Client, guild_id: int) -> bool:
     if not binding:
         return False
     channel = client.get_channel(binding[0])
-    if channel is None:
+    if not isinstance(channel, discord.TextChannel):
         return False
     store.play_ch(guild_id, channel, "set")
     existing, _ = store.play_msg(guild_id)
@@ -105,6 +105,8 @@ async def adopt(client: Client, guild_id: int) -> None:
             return
         except discord.HTTPException:
             return
+    if not isinstance(channel, discord.TextChannel):
+        raise TypeError(f"Music channel {cid} is not a text channel")
     existing, _ = store.play_msg(guild_id)
     if existing is not None and mid is not None and existing.id == mid:
         return

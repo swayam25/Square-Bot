@@ -9,6 +9,7 @@ from square.api.refusals import REFUSED, refused
 from square.api.resolve import SettingError
 from square.api.schemas import (
     MAX_STARBOARDS,
+    ChannelMode,
     Starboard,
     StarboardCreate,
     StarboardPatch,
@@ -19,7 +20,7 @@ from square.db.funcs.starboard import emoji_key
 from square.db.schema import StarboardTable
 from square.modules import Module
 from square.utils.guard import Guard
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 BoardId = Annotated[int, Parameter(ge=1, le=2**31 - 1)]
 _creating = Guard()
@@ -43,7 +44,7 @@ def _out(board: StarboardTable, posts: int) -> Starboard:
         drop_below=board.drop_below,
         self_vote=board.self_vote,
         allow_bots=board.allow_bots,
-        channel_mode=board.channel_mode,  # type: ignore[arg-type]
+        channel_mode=cast(ChannelMode, board.channel_mode),
         channel_ids=[str(channel_id) for channel_id in board.channel_ids],
         blocked_role_ids=[str(role_id) for role_id in board.blocked_role_ids],
         max_age_days=board.max_age_days,

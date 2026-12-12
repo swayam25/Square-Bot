@@ -83,6 +83,11 @@ def _cause(message: str | None) -> str | None:
 
 class Listeners:
     client: Client
+    _request_cooldown: commands.CooldownMapping
+    _cooldown_warn: commands.CooldownMapping
+    block_lines = 10
+    chars_per_line = 60
+    relocate_lines = 10
 
     @commands.Cog.listener()
     async def on_connect(self):
@@ -143,6 +148,9 @@ class Listeners:
 
         Otherwise it would play into the same voice connection as the node that took over.
         """
+        session = node._resume_session
+        if session is None:
+            return
         try:
             held = await node.fetch_players()
         except Exception:
@@ -152,7 +160,7 @@ class Listeners:
             if player is not None and player._node is node:
                 continue
             try:
-                await node._manager.destroy_player(session_id=node._resume_session, guild_id=str(info.guild_id))
+                await node._manager.destroy_player(session_id=session, guild_id=str(info.guild_id))
             except Exception:
                 pass
 
@@ -310,7 +318,7 @@ class Listeners:
         if after.channel is None:
             if stay.channel_id(guild.id) is not None:
                 stay.schedule_rejoin(self.client, guild.id)
-            elif player and not getattr(player, "_square_stopped", False):
+            elif player and not player.stopped:
                 task = self.client.loop.create_task(self._reap_kicked(guild, player))
                 _reaping.add(task)
                 task.add_done_callback(_reaping.discard)
@@ -333,11 +341,7 @@ class Listeners:
         # Our own disconnects land here a beat before their teardown does, hence the grace.
         await asyncio.sleep(KICK_GRACE)
         async with session_lock(guild.id):
-            if (
-                get_player(self.client, guild.id) is player
-                and guild.me.voice is None
-                and not getattr(player, "_square_stopped", False)
-            ):
+            if get_player(self.client, guild.id) is player and guild.me.voice is None and not player.stopped:
                 await discard_stale(self.client, guild)
 
     @commands.Cog.listener()
@@ -371,15 +375,19 @@ class Listeners:
         if in_request_channel:
             await self._handle_request(message)
             return
-        self._track_chat_weight(message)
+        self._track_chat_weight(message, message.guild.id)
 
     async def _handle_request(self, message: discord.Message) -> None:
-        if message.type not in (discord.MessageType.default, discord.MessageType.reply) or (
-            message.author.bot or message.webhook_id
+        member = message.author
+        if (
+            message.type not in (discord.MessageType.default, discord.MessageType.reply)
+            or not isinstance(member, discord.Member)
+            or member.bot
+            or message.webhook_id
         ):
             await delete_quietly(message)
             return
-        guild_id = message.guild.id
+        guild_id = member.guild.id
         request.prime(self.client, guild_id)
         if self._request_cooldown.get_bucket(message).update_rate_limit():
             await delete_quietly(message)
@@ -399,18 +407,18 @@ class Listeners:
                 color=config.color.red,
             )
             return
-        err = voice_error(message.author)
+        err = voice_error(member)
         if err:
-            await self._request_log(message, err, config.color.red)
+            await self._request_log(member, err, config.color.red)
             await delete_quietly(message)
             return
         try:
             await message.add_reaction(emoji.loading)
         except discord.HTTPException:
             pass
-        data, err = await resolve_query(self.client, query)
-        if err:
-            await self._request_log(message, f"{err} (`{discord.utils.escape_markdown(query)[:80]}`)", config.color.red)
+        data = await resolve_query(self.client, query)
+        if isinstance(data, str):
+            await self._request_log(member, f"{data} (`{discord.utils.escape_markdown(query)[:80]}`)", config.color.red)
             await delete_quietly(message)
             return
         if not is_link(query) and isinstance(data, list) and len(data) > 1:
@@ -418,16 +426,18 @@ class Listeners:
             picker.msg = await message.channel.send(view=picker)
             await delete_quietly(message)
             return
-        player, err, connected_now = await ensure_connected(self.client, message.author)
-        if err:
-            await self._request_log(message, err, config.color.red)
+        player, err, connected_now = await ensure_connected(self.client, member)
+        if err or player is None:
+            await self._request_log(
+                member, err or f"{emoji.error} I couldn't join your voice channel.", config.color.red
+            )
             await delete_quietly(message)
             return
         try:
-            result = await enqueue(self.client, player, data, message.author.id)
+            result = await enqueue(self.client, player, data, member.id)
         except Exception:
             if connected_now:
-                await stop_player(player, message.guild)
+                await stop_player(player, member.guild)
             await delete_quietly(message)
             raise
         log_emoji, text = split_log_text(result.content)
@@ -437,17 +447,17 @@ class Listeners:
             schedule_render(self.client, guild_id)
 
     @staticmethod
-    async def _request_log(message: discord.Message, content: str, color: int | None) -> None:
+    async def _request_log(member: discord.Member, content: str, color: int | None) -> None:
         log_emoji, text = split_log_text(content)
-        await music_log(message.guild.id, f"{log_emoji} {message.author.mention} {text}".strip(), color=color)
+        await music_log(member.guild.id, f"{log_emoji} {member.mention} {text}".strip(), color=color)
 
-    def _track_chat_weight(self, message: discord.Message) -> None:
-        play_msg, _ = store.play_msg(message.guild.id)
+    def _track_chat_weight(self, message: discord.Message, guild_id: int) -> None:
+        play_msg, _ = store.play_msg(guild_id)
         if not play_msg or message.channel.id != play_msg.channel.id:
             return
-        if store.chat_weight(message.guild.id, self._visual_lines(message), "add") < self.relocate_lines:
+        if store.chat_weight(guild_id, self._visual_lines(message), "add") < self.relocate_lines:
             return
-        schedule_render(self.client, message.guild.id, delay=RELOCATE_DELAY, force_new=True)
+        schedule_render(self.client, guild_id, delay=RELOCATE_DELAY, force_new=True)
 
     @classmethod
     def _visual_lines(cls, message: discord.Message) -> int:

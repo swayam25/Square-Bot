@@ -13,6 +13,7 @@ from square.cogs.music.eq import Equalizer
 from square.cogs.music.listeners import Listeners
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view
 from square.imaging import assets
 from square.imaging.templates import now_playing as track_card
@@ -51,9 +52,6 @@ class Music(
     description="Wanna chill? Just play music & enjoy.",
     order=6,
 ):
-    block_lines = 10
-    chars_per_line = 60
-    relocate_lines = 10
     loop_modes = {
         "Disable": sonolink.QueueMode.NORMAL,
         "Queue": sonolink.QueueMode.LOOP_ALL,
@@ -69,7 +67,7 @@ class Music(
         self._cooldown_warn = commands.CooldownMapping.from_cooldown(1, 15.0, commands.BucketType.member)
         register_nodes(client)
 
-    def current_voice_channel(self, ctx: discord.ApplicationContext):
+    def current_voice_channel(self, ctx: GuildContext):
         if ctx.guild and ctx.guild.me.voice:
             return ctx.guild.me.voice.channel
         return None
@@ -77,14 +75,14 @@ class Music(
     def cog_unload(self):
         self.failover.stop()
 
-    async def ensure_voice(self, ctx: discord.ApplicationContext) -> SquarePlayer | None:
+    async def ensure_voice(self, ctx: GuildContext) -> SquarePlayer | None:
         try:
             return controls.require_player(ctx.guild, ctx.author)
         except MusicError as exc:
             await reply(ctx, f"{emoji.error} {exc}", color=config.color.red)
             return None
 
-    async def _control(self, ctx: discord.ApplicationContext, action: Awaitable[str]) -> None:
+    async def _control(self, ctx: GuildContext, action: Awaitable[str]) -> None:  # type: ignore
         await ctx.defer(ephemeral=True)
         try:
             await reply(ctx, await action)
@@ -97,7 +95,7 @@ class Music(
         return int(match[1]) - 1 if match else -1
 
     @staticmethod
-    async def _check_page(ctx: discord.ApplicationContext, page: int, items: int) -> bool:
+    async def _check_page(ctx: GuildContext, page: int, items: int) -> bool:
         pages = max(1, math.ceil(items / PAGE_SIZE))
         if page <= pages:
             return True
@@ -143,7 +141,8 @@ class Music(
         return choices
 
     async def track_autocomplete(self, ctx: discord.AutocompleteContext):
-        player = get_player(self.client, ctx.interaction.guild_id)
+        guild_id = ctx.interaction.guild_id
+        player = get_player(self.client, guild_id) if guild_id else None
         if not player or not len(player.queue):
             return []
         result = []
@@ -157,7 +156,7 @@ class Music(
         return result
 
     @staticmethod
-    async def _play_reply(ctx: discord.ApplicationContext, content: str, color: int | None, quiet: bool) -> None:
+    async def _play_reply(ctx: GuildContext, content: str, color: int | None, quiet: bool) -> None:
         if quiet:
             await reply(ctx, content, color=color)
         else:
@@ -165,16 +164,16 @@ class Music(
 
     @slash_command(name="play")
     @option("query", description="A track name, or a track or playlist link.", autocomplete=search)
-    async def play(self, ctx: discord.ApplicationContext, query: str):
+    async def play(self, ctx: GuildContext, query: str):
         """Searches for a track and plays it."""
         bound = request.channel_id(ctx.guild.id)
-        if bound is not None and ctx.channel.id != bound:
+        if bound is not None and ctx.channel_id != bound:
             await ctx.respond(view=error_view(f"Play tracks from <#{bound}>."), ephemeral=True)
             return
         quiet = bound is not None
         await ctx.defer(ephemeral=quiet)
         try:
-            result = await controls.play(self.client, ctx.guild, ctx.author, query, channel=ctx.channel)
+            result = await controls.play(self.client, ctx.guild, ctx.author, query, channel=ctx.channel)  # type: ignore
         except MusicError as exc:
             await self._play_reply(ctx, f"{emoji.error} {exc}", config.color.red, quiet)
             return
@@ -184,13 +183,13 @@ class Music(
             await ctx.respond(view=container(result.content, result.color))
 
     @slash_command(name="now-playing")
-    async def now_playing(self, ctx: discord.ApplicationContext):
+    async def now_playing(self, ctx: GuildContext):
         """Shows the track playing now."""
         player = await self.ensure_voice(ctx)
         if not player:
             return
         await ctx.defer(ephemeral=True)
-        track = player.current
+        track = controls.playing(player)
         requester = ctx.guild.get_member(requester_id(player, track) or 0)
         up_next = player.queue[0] if len(player.queue) else None
         artwork, next_artwork, avatar = await asyncio.gather(
@@ -241,55 +240,55 @@ class Music(
         await ctx.respond(view=view, file=file, ephemeral=True)
 
     @slash_command(name="stop")
-    async def stop(self, ctx: discord.ApplicationContext):
+    async def stop(self, ctx: GuildContext):
         """Stops the music and clears the queue."""
         await self._control(ctx, controls.stop(ctx.guild, ctx.author))
 
     @slash_command(name="seek")
     @option("duration", description="How far to jump, forwards or backwards, like 10s, +1min or -1min20s.")
-    async def seek(self, ctx: discord.ApplicationContext, duration: str):
+    async def seek(self, ctx: GuildContext, duration: str):
         """Seeks forwards or backwards in the current track."""
         offset_ms = int(parse_duration(duration, signed=True).total_seconds() * 1000)
         await self._control(ctx, controls.seek_by(ctx.guild, ctx.author, offset_ms))
 
     @slash_command(name="skip")
-    async def skip(self, ctx: discord.ApplicationContext):
+    async def skip(self, ctx: GuildContext):
         """Skips the current track, or opens a vote when you aren't a DJ."""
-        await self._control(ctx, controls.skip(ctx.guild, ctx.author, channel=ctx.channel))
+        await self._control(ctx, controls.skip(ctx.guild, ctx.author, channel=ctx.channel))  # type: ignore
 
     @slash_command(name="skip-to")
     @option("track", description="The track to skip to.", autocomplete=track_autocomplete)
-    async def skip_to(self, ctx: discord.ApplicationContext, track: str):
+    async def skip_to(self, ctx: GuildContext, track: str):
         """Skips to a given track in the queue."""
         await self._control(ctx, controls.jump(ctx.guild, ctx.author, self._queue_index(track)))
 
     @slash_command(name="pause")
-    async def pause(self, ctx: discord.ApplicationContext):
+    async def pause(self, ctx: GuildContext):
         """Pauses the player."""
         await self._control(ctx, controls.set_paused(ctx.guild, ctx.author, True))
 
     @slash_command(name="resume")
-    async def resume(self, ctx: discord.ApplicationContext):
+    async def resume(self, ctx: GuildContext):
         """Resumes the player."""
         await self._control(ctx, controls.set_paused(ctx.guild, ctx.author, False))
 
     @slash_command(name="volume")
     @option("volume", description="The volume, from 1 to 200.", min_value=1, max_value=200)
-    async def volume(self, ctx: discord.ApplicationContext, volume: int):
+    async def volume(self, ctx: GuildContext, volume: int):
         """Changes the player's volume."""
         await self._control(ctx, controls.set_volume(ctx.guild, ctx.author, volume))
 
     @slash_command(name="queue")
     @option("page", description="The page to show.", default=1, required=False, min_value=1)
-    async def queue(self, ctx: discord.ApplicationContext, page: int = 1):
+    async def queue(self, ctx: GuildContext, page: int = 1):
         """Shows the player's queue."""
         player = await self.ensure_voice(ctx)
         if player and await self._check_page(ctx, page, len(player.queue)):
-            await ctx.respond(view=QueueListView(client=self.client, source=ctx, page=page), ephemeral=True)
+            await ctx.respond(view=QueueListView(self.client, ctx.guild, player, page), ephemeral=True)
 
     @slash_command(name="history")
     @option("page", description="The page to show.", default=1, required=False, min_value=1)
-    async def history(self, ctx: discord.ApplicationContext, page: int = 1):
+    async def history(self, ctx: GuildContext, page: int = 1):
         """Shows the tracks played so far, newest first."""
         player = await self.ensure_voice(ctx)
         if player:
@@ -297,32 +296,32 @@ class Music(
             if not tracks:
                 await reply(ctx, f"{emoji.error} Nothing has been played yet.", color=config.color.red)
             elif await self._check_page(ctx, page, len(tracks)):
-                await ctx.respond(view=HistoryListView(client=self.client, source=ctx, page=page), ephemeral=True)
+                await ctx.respond(view=HistoryListView(self.client, ctx.guild, player, page), ephemeral=True)
 
     @slash_command(name="clear-queue")
-    async def clear_queue(self, ctx: discord.ApplicationContext):
+    async def clear_queue(self, ctx: GuildContext):
         """Clears the player's queue."""
         await self._control(ctx, controls.clear_queue(ctx.guild, ctx.author))
 
     @slash_command(name="shuffle")
-    async def shuffle(self, ctx: discord.ApplicationContext):
+    async def shuffle(self, ctx: GuildContext):
         """Toggles shuffle for the player's queue."""
         await self._control(ctx, controls.set_shuffle(ctx.guild, ctx.author))
 
     @slash_command(name="autoplay")
-    async def autoplay(self, ctx: discord.ApplicationContext):
+    async def autoplay(self, ctx: GuildContext):
         """Toggles autoplay."""
         await self._control(ctx, controls.set_autoplay(ctx.guild, ctx.author))
 
     @slash_command(name="loop")
     @option("mode", description="What to repeat.", choices=list(loop_modes))
-    async def loop(self, ctx: discord.ApplicationContext, mode: str):
+    async def loop(self, ctx: GuildContext, mode: str):
         """Loops the current track or the whole queue."""
         await self._control(ctx, controls.set_loop(ctx.guild, ctx.author, self.loop_modes[mode]))
 
     @slash_command(name="remove")
     @option("track", description="The track to remove.", autocomplete=track_autocomplete)
-    async def remove(self, ctx: discord.ApplicationContext, track: str):
+    async def remove(self, ctx: GuildContext, track: str):
         """Removes a track from the player's queue."""
         await self._control(ctx, controls.remove(ctx.guild, ctx.author, self._queue_index(track)))
 

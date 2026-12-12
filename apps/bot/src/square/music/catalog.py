@@ -520,8 +520,10 @@ async def related(video_id: str) -> Related:
     `views`), artists `browseId` and `subscribers`.
     """
     watch = await _cached("radio", video_id, lambda yt: yt.get_watch_playlist(videoId=video_id, limit=RADIO_LIMIT))
-    radio = _keep(watch.get("tracks") or [], _song)
+    tracks = watch.get("tracks")
+    radio = _keep(tracks if isinstance(tracks, list) else [], _song)
     browse_id = watch.get("related")
+    browse_id = browse_id if isinstance(browse_id, str) else None
     sections = await _cached("related", browse_id, lambda yt: yt.get_song_related(browse_id)) if browse_id else []
     songs: list[Song] = []
     artists: list[Artist] = []

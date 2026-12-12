@@ -29,7 +29,7 @@ PERMISSION_CODES = {50001, 50013}  # Missing Access and Missing Permissions. Oth
 @dataclass
 class Failure:
     source: str
-    user: discord.abc.User | None
+    user: discord.User | discord.Member | None
     guild: discord.Guild | None
     channel: object | None
     reply: Callable[..., Awaitable[object]] | None = None
@@ -101,7 +101,7 @@ def _code_location(error: BaseException) -> str:
     return "unknown"
 
 
-def _is_owner(user: discord.abc.User | None) -> bool:
+def _is_owner(user: discord.User | discord.Member | None) -> bool:
     return user is not None and user.id == config.owner_id
 
 
@@ -147,7 +147,7 @@ class ErrorHandler(Cog):
         name = ctx.command.qualified_name if ctx.command else "unknown"
         await self._handle(error, Failure(f"{ctx.clean_prefix}{name}", ctx.author, ctx.guild, ctx.channel, text_reply))
 
-    async def on_view_error(self, error: Exception, item: ui.Item, interaction: discord.Interaction):
+    async def on_view_error(self, error: Exception, item: ui.ViewItem, interaction: discord.Interaction):
         name = getattr(item, "label", None) or getattr(item, "placeholder", None) or getattr(item, "custom_id", None)
         source = f'{type(item.view).__name__} {type(item).__name__.lower()} "{name}"'
         await self._from_interaction(error, source, interaction)
@@ -155,16 +155,16 @@ class ErrorHandler(Cog):
     async def on_modal_error(self, error: Exception, interaction: discord.Interaction):
         await self._from_interaction(error, "modal", interaction)
 
-    async def on_event_error(self, event: str, *args, **kwargs) -> None:
+    async def on_event_error(self, event_method: str, *args, **kwargs) -> None:
         """Called from inside py-cord's `except`, so the error is still current."""
         error = sys.exc_info()[1]
-        if error is None:
+        if not isinstance(error, Exception):
             return
         interaction = next((arg for arg in args if isinstance(arg, discord.Interaction)), None)
         if interaction:
-            await self._from_interaction(error, f"event {event}", interaction)
+            await self._from_interaction(error, f"event {event_method}", interaction)
         else:
-            await self._handle(error, Failure(f"event {event}", None, None, None))
+            await self._handle(error, Failure(f"event {event_method}", None, None, None))
 
     async def _from_interaction(self, error: Exception, source: str, interaction: discord.Interaction) -> None:
         reply = _interaction_reply(interaction)

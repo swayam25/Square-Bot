@@ -30,6 +30,20 @@ log = logging.getLogger(__name__)
 _painting: set[asyncio.Future] = set()  # Strong refs, or a repaint that outlives its control gets garbage collected
 
 
+NOTHING_PLAYING = "Nothing is being played at the current moment."
+
+
+def playing(player: SquarePlayer) -> Playable:
+    if player.current is None:
+        raise MusicError(NOTHING_PLAYING)
+    return player.current
+
+
+def voice_chat(member: discord.Member) -> discord.VoiceChannel | discord.StageChannel | None:
+    channel = member.voice.channel if member.voice else None
+    return channel if isinstance(channel, discord.VoiceChannel | discord.StageChannel) else None
+
+
 def require_player(
     guild: discord.Guild, member: discord.Member, *, need_track: bool = True, need_queue: bool = False
 ) -> SquarePlayer:
@@ -38,7 +52,7 @@ def require_player(
     player = guild.voice_client if isinstance(guild.voice_client, SquarePlayer) else None
     bot_channel = guild.me.voice.channel if guild.me.voice else None
     if player is None or bot_channel is None or (need_track and not player.current):
-        raise MusicError("Nothing is being played at the current moment.")
+        raise MusicError(NOTHING_PLAYING)
     if member.voice.channel != bot_channel:
         raise MusicError("You are not in my voice channel.")
     if need_queue and not len(player.queue):
@@ -131,7 +145,7 @@ async def stop(guild: discord.Guild, member: discord.Member) -> str:
 async def seek(guild: discord.Guild, member: discord.Member, position_ms: int) -> str:
     player = require_player(guild, member)
     await require_dj(member, player)
-    track = player.current
+    track = playing(player)
     if track.is_stream:
         raise MusicError("Can't seek a live stream.")
     if position_ms >= track.length:
@@ -163,7 +177,7 @@ async def previous(guild: discord.Guild, member: discord.Member) -> str:
 
 async def skip(guild: discord.Guild, member: discord.Member, *, channel: discord.abc.Messageable | None = None) -> str:
     player = require_player(guild, member)
-    track = player.current
+    track = playing(player)
     if dj.is_dj(member, player) or requester_id(player, track) == member.id:
         confirmation = await _done(player, member, emoji.skip, "skipped the track", render=False)
         await playback.skip_or_stop(player, guild)
@@ -174,16 +188,18 @@ async def skip(guild: discord.Guild, member: discord.Member, *, channel: discord
     if vote and vote.track.identifier == track.identifier:
         return await vote.add_vote(member)
     await playback.cancel_vote(guild.id)
-    vote = playback.VoteSkipView(player.client, player, member)
+    vote = playback.VoteSkipView(player.client, player, member, track)
     # Claim the slot before sending, so a near-simultaneous skip joins this vote instead of posting a rival card.
     store.skip_vote(guild.id, vote, "set")
-    target = store.play_ch(guild.id) or channel or member.voice.channel
+    target = store.play_ch(guild.id) or channel or voice_chat(member)
+    if target is None:
+        raise MusicError("I can't post the skip vote in that channel.")
     play_msg, _ = store.play_msg(guild.id)
     # Only reply to the card when it lives in the channel being posted to, otherwise Discord rejects the reference.
     same_channel = play_msg is not None and play_msg.channel.id == getattr(target, "id", None)
-    reference = play_msg.to_reference(fail_if_not_exists=False) if same_channel else None
+    reference = play_msg.to_reference(fail_if_not_exists=False) if same_channel else None  # type: ignore
     try:
-        vote.msg = await target.send(view=vote, reference=reference)
+        vote.msg = await (target.send(view=vote, reference=reference) if reference else target.send(view=vote))
     except discord.HTTPException:
         vote.stop()
         store.skip_vote(guild.id, mode="clear")
@@ -259,7 +275,7 @@ async def dedupe_queue(guild: discord.Guild, member: discord.Member) -> str:
 async def remove_requested_by(guild: discord.Guild, member: discord.Member, user_id: int) -> str:
     player = require_player(guild, member, need_queue=True)
     await require_dj(member, player)
-    removed = player.queue.remove([user_id], key=lambda track: requester_id(player, track))
+    removed = player.queue.remove([user_id], key=lambda track: requester_id(player, track))  # type: ignore
     if removed == 0:
         raise MusicError(f"No tracks found requested by <@{user_id}> in the queue.")
     queue_view.nudge_card(player, guild.id)
@@ -348,7 +364,7 @@ async def play(
     member: discord.Member,
     query: str,
     *,
-    channel: discord.abc.Messageable | None,
+    channel: store.Types.PlayerChannel | None,
     now: bool = False,
     loaded: Playlist | None = None,
 ) -> Enqueued:
@@ -356,13 +372,13 @@ async def play(
     # Local: `music/play.py` imports `music/player.py`, which imports this module
     from square.music.play import ensure_connected, resolve_and_enqueue, resolve_query
 
-    async def held() -> tuple[Playlist, None]:
-        return loaded, None
+    async def held(playlist: Playlist) -> Playlist:
+        return playlist
 
     bound = request.channel_id(guild.id) is not None
     if bound:
         request.prime(client, guild.id)
-    search = asyncio.create_task(held() if loaded is not None else resolve_query(client, query))
+    search = asyncio.create_task(held(loaded) if loaded is not None else resolve_query(client, query))
     player, err, connected_now = await ensure_connected(client, member)
     if err or player is None:
         search.cancel()
@@ -376,7 +392,7 @@ async def play(
     # Not keyed on `connected_now`: a 24/7 bot is already connected when a session starts
     claimed = not bound and store.play_ch(guild.id) is None
     if claimed:
-        store.play_ch(guild.id, channel or member.voice.channel, "set")
+        store.play_ch(guild.id, channel or voice_chat(member), "set")
     try:
         result = await resolve_and_enqueue(client, player, search, member.id, now=now)
     except Exception:
@@ -471,8 +487,8 @@ async def refresh_picks(guild: discord.Guild, member: discord.Member) -> str:
         raise MusicError(f"Autoplay's picks were just refreshed. Try again in {wait} {plural(wait, 'second')}.")
     # Set before the lookups, so failed refreshes count and two quick presses can't both get through
     player.picks_refreshed = time.monotonic()
-    picks = await new_picks(player, player._autoplay_handler._settings.discovery_count)
+    picks = await new_picks(player, player.autoplay_handler._settings.discovery_count)
     if not picks:
         raise MusicError("Autoplay found nothing new right now. Try again after the next song.")
-    player._autoplay_handler.replace(picks)
+    player.autoplay_handler.replace(picks)
     return await _done(player, member, emoji.autoplay, "refreshed autoplay's picks")

@@ -53,7 +53,7 @@ async def _edit(client: Client, guild: discord.Guild, reason: str | None = None,
 async def _out(client: Client, guild: discord.Guild, me: discord.Member) -> BotProfile:
     if not _account:
         _account.update(await client.http.request(Route("GET", "/users/@me")))
-    account = discord.User(state=client._connection, data=_account)
+    account = discord.User(state=client._connection, data=_account)  # type: ignore
     bot = client.user
     assert bot is not None
     return BotProfile(

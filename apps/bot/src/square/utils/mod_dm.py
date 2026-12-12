@@ -18,7 +18,7 @@ def _icon(name: str, color: int) -> str:
     return str(getattr(emoji, f"{name}{suffix}"))
 
 
-def moderation_rows(reason: str | None, moderator: discord.abc.User | None) -> list[Row]:
+def moderation_rows(reason: str | None, moderator: discord.User | discord.Member | None) -> list[Row]:
     """`moderator` is None when AutoMod acts."""
     by = f"{moderator.mention} (`{moderator.name}`)" if moderator else "AutoMod"
     return [("note", "Reason", reason or "No reason given"), ("owner", "Moderator", by)]
@@ -53,13 +53,13 @@ def timed_out(
     guild: discord.Guild,
     until: datetime.datetime,
     reason: str | None,
-    moderator: discord.abc.User | None,
+    moderator: discord.User | discord.Member | None,
 ) -> DesignerView:
     rows = moderation_rows(reason, moderator) + [duration_row(until)]
     return view(guild, "You got timed out", config.color.orange, rows)
 
 
-async def send(user: discord.abc.User, dm: DesignerView) -> discord.Message | None:
+async def send(user: discord.User | discord.Member, dm: DesignerView) -> discord.Message | None:
     """None when the user has DMs closed."""
     try:
         return await user.send(view=dm)
@@ -67,7 +67,7 @@ async def send(user: discord.abc.User, dm: DesignerView) -> discord.Message | No
         return None
 
 
-async def send_before(user: discord.abc.User, dm: DesignerView, removal: Awaitable) -> bool:
+async def send_before(user: discord.User | discord.Member, dm: DesignerView, removal: Awaitable) -> bool:
     """
     DMs first, since a removed user shares no server with the bot, then runs `removal`.
 

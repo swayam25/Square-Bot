@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable
 from discord import SlashCommandGroup
 from discord.commands import option
 from square.core import Client
+from square.core.context import GuildContext
 from square.music import controls
 from square.music.core import (
     get_player,
@@ -12,17 +13,17 @@ from square.music.filters import EQ_PRESETS, EqPreset
 
 class Equalizer:
     client: Client
-    _control: Callable[[discord.ApplicationContext, Awaitable[str]], Awaitable[None]]
+    _control: Callable[[GuildContext, Awaitable[str]], Awaitable[None]]
 
     eq = SlashCommandGroup(name="eq", description="Equalizer commands.")
 
     @eq.command(name="reset")
-    async def reset(self, ctx: discord.ApplicationContext):
+    async def reset(self, ctx: GuildContext):
         """Resets the equalizer to default."""
         await self._control(ctx, controls.reset_eq(ctx.guild, ctx.author))
 
     async def filter_autocomplete(self, ctx: discord.AutocompleteContext):
-        player = get_player(self.client, ctx.interaction.guild_id)
+        player = get_player(self.client, ctx.interaction.guild_id)  # type: ignore
         if not player:
             return []
         needle = ctx.value.lower()
@@ -34,13 +35,13 @@ class Equalizer:
 
     @eq.command(name="remove")
     @option("name", description="Name of the equalizer to remove.", autocomplete=filter_autocomplete)
-    async def remove_eq(self, ctx: discord.ApplicationContext, name: str):
+    async def remove_eq(self, ctx: GuildContext, name: str):
         """Removes an equalizer by name."""
         await self._control(ctx, controls.set_eq(ctx.guild, ctx.author, name, False))
 
 
 def _add_preset_command(name: str, preset: EqPreset) -> None:
-    async def apply(self, ctx: discord.ApplicationContext):
+    async def apply(self, ctx: GuildContext):
         await self._control(ctx, controls.set_eq(ctx.guild, ctx.author, name, True))
 
     Equalizer.eq.command(name=name, description=preset.description)(apply)

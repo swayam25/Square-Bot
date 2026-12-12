@@ -31,7 +31,8 @@ Kind = Literal[
 KINDS: tuple[Kind, ...] = get_args(Kind)
 WINDOW_KINDS: tuple[Kind, ...] = ("flood", "duplicates", "mention_flood", "file_flood")
 
-LABELS: dict[Kind, str] = {
+
+LABELS: dict[str, str] = {
     "media": "Media-only channels",
     "invites": "Invite links",
     "masked_links": "Masked links",
@@ -50,7 +51,7 @@ LABELS: dict[Kind, str] = {
     "invisible": "Invisible characters",
 }
 
-NOTICES: dict[Kind, str] = {
+NOTICES: dict[str, str] = {
     "media": "This channel is for **media** only. Send a file or a link.",
     "invites": "Invite links to other servers aren't allowed here.",
     "masked_links": "Links that show one site and open another aren't allowed here.",
@@ -70,7 +71,7 @@ NOTICES: dict[Kind, str] = {
 }
 
 # (amount, seconds) a new rule starts with
-DEFAULTS: dict[Kind, tuple[int | None, int | None]] = {
+DEFAULTS: dict[str, tuple[int | None, int | None]] = {
     "media": (None, None),
     "invites": (None, None),
     "masked_links": (None, None),

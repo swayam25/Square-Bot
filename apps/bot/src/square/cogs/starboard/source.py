@@ -1,6 +1,6 @@
 import discord
+import discord.components as components
 from dataclasses import dataclass
-from discord import components
 from urllib.parse import urlsplit
 
 
@@ -67,7 +67,7 @@ def _v2_files(items: list[components.Component]) -> list[File]:
         name = urlsplit(media.url).path.rsplit("/", 1)[-1] or "file"
         found[int(media.attachment_id)] = File(int(media.attachment_id), media.url, name, size, media=shown)
 
-    def walk(item: components.Component) -> None:
+    def walk(item: components.Component | None) -> None:
         match item:
             case components.MediaGallery():
                 for entry in item.items:

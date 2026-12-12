@@ -2,6 +2,7 @@ import discord
 import re
 from collections.abc import Coroutine
 from discord import ui
+from square.core.context import guild_member
 from square.core.view import DesignerView, error_view
 from square.music import store
 from square.music.core import SquarePlayer
@@ -49,7 +50,7 @@ async def reply(
 
 async def delete_quietly(message: discord.Message | discord.PartialMessage) -> None:
     try:
-        await message.delete()
+        await message.delete()  # type: ignore
     except discord.HTTPException:
         pass
 
@@ -93,7 +94,9 @@ def _decapitalize(text: str) -> str:
     return text[0].lower() + text[1:]
 
 
-async def music_interaction_check(view: DesignerView, player: SquarePlayer, interaction: discord.Interaction) -> bool:
+async def music_interaction_check(
+    view: DesignerView, player: SquarePlayer | None, interaction: discord.Interaction
+) -> bool:
     if getattr(view, "live", True) is False:
         try:
             await interaction.response.defer()
@@ -108,10 +111,11 @@ async def music_interaction_check(view: DesignerView, player: SquarePlayer, inte
             ephemeral=True,
         )
         return False
-    elif not interaction.user.voice:
+    _, member = guild_member(interaction)
+    if not member.voice or not member.voice.channel:
         await interaction.response.send_message(view=error_view("Join a voice channel first."), ephemeral=True)
         return False
-    elif player.connected and interaction.user.voice.channel.id != player.channel.id:
+    elif player.connected and member.voice.channel.id != player.channel.id:
         await interaction.response.send_message(view=error_view("You are not in my voice channel."), ephemeral=True)
         return False
     else:

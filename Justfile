@@ -73,11 +73,8 @@ dev:
 
 # Lint, format and type-check the code
 check:
-    @uv --directory apps/bot run ruff check --fix src
-    @uv --directory apps/bot run ruff format src
-    @pnpm run format
-    @pnpm --dir apps/web exec eslint --fix .
-    @pnpm run check
+    @pnpm exec lefthook run pre-commit --all-files --no-stage-fixed
+    @pnpm --dir apps/web run check
 
 # ── Database ──────────────────────────────────────────────────────────────────
 

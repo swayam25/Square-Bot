@@ -1,7 +1,8 @@
 import discord
+import discord.components as components
 import re
 from collections.abc import Callable
-from discord import components, ui
+from discord import ui
 from square.cogs.starboard.source import Preview, Source, media_url
 from square.core.view import DesignerView
 from square.db.schema import StarboardPostTable, StarboardTable
@@ -191,7 +192,13 @@ def _rebuild(item: components.Component | None, uploads: Uploads) -> list[ui.Vie
         case components.Separator():
             return [ui.Separator(divider=item.divider, spacing=item.spacing)]
         case components.Thumbnail():
-            return [ui.Thumbnail(_media_url(item.media, uploads), description=item.description, spoiler=item.spoiler)]
+            return [
+                ui.Thumbnail(
+                    _media_url(item.media, uploads),
+                    description=item.description,  # type: ignore
+                    spoiler=bool(item.spoiler),
+                )
+            ]
         case components.MediaGallery():
             shown = [
                 discord.MediaGalleryItem(
@@ -203,7 +210,7 @@ def _rebuild(item: components.Component | None, uploads: Uploads) -> list[ui.Vie
         case components.FileComponent():
             # A file component can only show a file attached to the same message
             uploaded = uploads.get(int(item.file.attachment_id)) if item.file.attachment_id else None
-            return [ui.File(f"attachment://{uploaded}", spoiler=item.spoiler)] if uploaded else []
+            return [ui.File(f"attachment://{uploaded}", spoiler=bool(item.spoiler))] if uploaded else []
         case components.Section():
             texts = [found for child in item.components for found in _rebuild(child, uploads)]
             accessory = _rebuild(item.accessory, uploads)
@@ -211,7 +218,7 @@ def _rebuild(item: components.Component | None, uploads: Uploads) -> list[ui.Vie
             return [ui.Section(*texts, accessory=accessory[0])] if accessory and texts else texts
         case components.Container():
             children = [found for child in item.components for found in _rebuild(child, uploads)]
-            return [ui.Container(*children, color=item.accent_color, spoiler=item.spoiler)] if children else []
+            return [ui.Container(*children, color=item.accent_color, spoiler=bool(item.spoiler))] if children else []
     return []
 
 
@@ -289,7 +296,7 @@ def post_card(
         card.add_item(item)
     card.add_item(
         ui.TextDisplay(
-            f"-# {tally.emoji} **{fmt_count(tally.points)}** · {message.author.mention} · {message.channel.mention}"
+            f"-# {tally.emoji} **{fmt_count(tally.points)}** · {message.author.mention} · <#{message.channel.id}>"
             f" · {discord.utils.format_dt(message.created_at, 'R')}"
         )
     )
@@ -304,7 +311,7 @@ def post_card(
     )
 
     budget = _Budget(card, jump)
-    extra = [box for preview in source.link_previews if (box := embed_box(preview))]
+    extra: list[ui.ViewItem] = [box for preview in source.link_previews if (box := embed_box(preview))]
     if source.v2:
         extra += layout_copy(source, uploads)
     kept = []

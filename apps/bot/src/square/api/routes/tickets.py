@@ -10,7 +10,7 @@ from square.api import files as stored
 from square.api.auth import provide_guild, provide_member, provide_member_guild
 from square.api.refusals import REFUSED, refused
 from square.api.resolve import SettingError
-from square.api.schemas import Purged, TicketDetail, TicketEntry, TicketPage, TicketTranscript
+from square.api.schemas import Purged, TicketDetail, TicketEntry, TicketPage, TicketStatus, TicketTranscript
 from square.api.users import people_of
 from square.cogs.tickets import actions, cards, files, snapshot
 from square.core import Client
@@ -18,7 +18,7 @@ from square.db.funcs import tickets as tickets_db
 from square.db.schema import TicketTable
 from square.modules import Module
 from tortoise.expressions import Q
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 
 PAGE_SIZE = 25
 PEOPLE_SHOWN = 100
@@ -58,7 +58,7 @@ async def _entries(client: Client, guild: discord.Guild, tickets: list[TicketTab
             TicketEntry(
                 number=ticket.number,
                 label=cards.label(ticket),
-                status=ticket.status,
+                status=cast(TicketStatus, ticket.status),
                 channel_id=str(channel.id) if channel else None,
                 channel_name=channel.name if channel else None,
                 opener=people[ticket.opener_id],

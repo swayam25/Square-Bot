@@ -53,7 +53,7 @@ class TaskManagerView(DesignerView):
             sec.add_item(ui.TextDisplay(f"**Task `{task_id}`** [{status}]: {task_ctx.channel.mention}\n"))
 
             delete_btn = ui.Button(emoji=emoji.bin_white, style=discord.ButtonStyle.grey, custom_id=f"delete_{task_id}")
-            delete_btn.callback = lambda i, tid=task_id: self._delete_task(i, tid)
+            delete_btn.callback = lambda interaction, tid=task_id: self._delete_task(interaction, tid)
             sec.set_accessory(delete_btn)
             container.add_item(sec)
 
@@ -72,11 +72,11 @@ class TaskManagerView(DesignerView):
             self.add_item(row1 := ui.ActionRow())
             for emoji_icon, action in [(emoji.start_white, "start"), (emoji.previous_white, "previous")]:
                 btn = ui.Button(emoji=emoji_icon, style=discord.ButtonStyle.grey)
-                btn.callback = lambda i, a=action: self._paginate(i, a)
+                btn.callback = lambda interaction, a=action: self._paginate(interaction, a)
                 row1.add_item(btn)
             for emoji_icon, action in [(emoji.next_white, "next"), (emoji.end_white, "end")]:
                 btn = ui.Button(emoji=emoji_icon, style=discord.ButtonStyle.grey)
-                btn.callback = lambda i, a=action: self._paginate(i, a)
+                btn.callback = lambda interaction, a=action: self._paginate(interaction, a)
                 row1.add_item(btn)
 
         for emoji_icon, label, callback, disabled in [
@@ -203,7 +203,7 @@ class Eval(Cog):
             "fetch": fetch,
         }
 
-    async def execute_code(self, code: str, env: dict, timeout: float = 30.0):
+    async def execute_code(self, code: str, env: dict, timeout: float | None = 30.0):
         stdout = sys.stdout
         sys.stdout = output_buffer = StringIO()
         try:
@@ -239,7 +239,7 @@ class Eval(Cog):
 
         return await self.send_result(ctx, response, output, result, task_id)
 
-    async def send_result(self, ctx, response: str, output: str = "", result=None, task_id: int = None):
+    async def send_result(self, ctx, response: str, output: str = "", result=None, task_id: int | None = None):
         if len(response) > 2000:
             full_content = str(output or result) if output or result else ""
             filename = f"task_{task_id}_output.txt" if task_id else "eval_output.txt"
@@ -278,10 +278,10 @@ class Eval(Cog):
         code = self.clean_code_block(code)
         if self.is_simple_message(code):
             await ctx.message.delete()
-            if getattr(ctx.message, "reference", None) and getattr(ctx.message.reference, "message_id", None):
+            if (reference := ctx.message.reference) and reference.message_id:
                 return await ctx.send(
                     code,
-                    reference=ctx.message.reference,
+                    reference=reference,
                     mention_author=True,
                     allowed_mentions=discord.AllowedMentions().all(),
                 )

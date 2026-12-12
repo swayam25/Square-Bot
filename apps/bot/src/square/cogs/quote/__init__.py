@@ -55,7 +55,7 @@ class Quote(Cog, name="Quote", description="Turn messages into quote images.", o
     def __init__(self, client: Client):
         self.client = client
 
-    async def _send(self, ctx: discord.ApplicationContext, text: str, user: discord.abc.User) -> None:
+    async def _send(self, ctx: discord.ApplicationContext, text: str, user: discord.User | discord.Member) -> None:
         await ctx.defer()
         data = quote_card.QuoteCard(
             text=text,
@@ -76,7 +76,7 @@ class Quote(Cog, name="Quote", description="Turn messages into quote images.", o
     @slash_command(name="quote", **check.ANYWHERE)
     @option("text", description="What they said.", max_length=MAX_TEXT)
     @option("user", description="Who said it. Defaults to you.", required=False)
-    async def quote(self, ctx: discord.ApplicationContext, text: str, user: discord.User = None):
+    async def quote(self, ctx: discord.ApplicationContext, text: str, user: discord.User | None = None):
         """Turns your text into a quote image."""
         if not (text := plain(text)):
             await ctx.respond(view=error_view("Give me some text to quote."), ephemeral=True)

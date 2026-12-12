@@ -4,6 +4,7 @@ from discord import SlashCommandGroup, option, ui
 from square import logs
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view, not_in_server, success_view
 from square.utils import config
 from square.utils.emoji import emoji
@@ -29,7 +30,7 @@ class Voice(Cog, name="Voice", description="Move, mute and manage voice members.
         description="The voice channel to move members from. Defaults to your current voice channel.",
         required=False,
     )
-    async def move(self, ctx: discord.ApplicationContext, to: discord.VoiceChannel, _from: discord.VoiceChannel = None):
+    async def move(self, ctx: GuildContext, to: discord.VoiceChannel, _from: discord.VoiceChannel | None = None):
         """Moves all members from one voice channel to another."""
         await ctx.defer()
         source = _from or (ctx.author.voice.channel if ctx.author.voice else None)
@@ -70,7 +71,7 @@ class Voice(Cog, name="Voice", description="Move, mute and manage voice members.
             await ctx.respond(view=error_view(f"Couldn't move {', '.join(failed)}."), ephemeral=True)
 
     @staticmethod
-    async def _check_target(ctx: discord.ApplicationContext, user: discord.Member) -> bool:
+    async def _check_target(ctx: GuildContext, user: discord.Member) -> bool:
         """The shared rules for acting on someone in voice. Replies and returns False when one fails."""
         if await not_in_server(ctx, user):
             return False
@@ -86,7 +87,7 @@ class Voice(Cog, name="Voice", description="Move, mute and manage voice members.
         return False
 
     async def _set_voice_flag(
-        self, ctx: discord.ApplicationContext, user: discord.Member, flag: Literal["mute", "deafen"], value: bool
+        self, ctx: GuildContext, user: discord.Member, flag: Literal["mute", "deafen"], value: bool
     ) -> None:
         if not await self._check_target(ctx, user) or user.voice is None:
             return
@@ -105,11 +106,11 @@ class Voice(Cog, name="Voice", description="Move, mute and manage voice members.
 
     @vc.command(name="kick")
     @option("user", description="Who to kick from voice.")
-    async def kick(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def kick(self, ctx: GuildContext, user: discord.Member):
         """Kicks a member from their voice channel."""
-        if not await self._check_target(ctx, user) or user.voice is None:
+        channel = user.voice.channel if user.voice else None
+        if not await self._check_target(ctx, user) or channel is None:
             return
-        channel = user.voice.channel
         logs.acting(ctx.guild.id, discord.AuditLogAction.member_disconnect, 0, ctx.author)
         await user.move_to(None)
         await ctx.respond(
@@ -118,48 +119,49 @@ class Voice(Cog, name="Voice", description="Move, mute and manage voice members.
 
     @vc.command(name="mute")
     @option("user", description="Who to mute in voice.")
-    async def mute(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def mute(self, ctx: GuildContext, user: discord.Member):
         """Server mutes a member in their voice channel."""
         await self._set_voice_flag(ctx, user, "mute", True)
 
     @vc.command(name="unmute")
     @option("user", description="Who to unmute in voice.")
-    async def unmute(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def unmute(self, ctx: GuildContext, user: discord.Member):
         """Server unmutes a member in their voice channel."""
         await self._set_voice_flag(ctx, user, "mute", False)
 
     @vc.command(name="deaf")
     @option("user", description="Who to deafen in voice.")
-    async def deaf(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def deaf(self, ctx: GuildContext, user: discord.Member):
         """Server deafens a member in their voice channel."""
         await self._set_voice_flag(ctx, user, "deafen", True)
 
     @vc.command(name="undeaf")
     @option("user", description="Who to undeafen in voice.")
-    async def undeaf(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def undeaf(self, ctx: GuildContext, user: discord.Member):
         """Server undeafens a member in their voice channel."""
         await self._set_voice_flag(ctx, user, "deafen", False)
 
     @vc.command(name="pull")
     @option("user", description="Who to pull into your voice channel.")
-    async def pull(self, ctx: discord.ApplicationContext, user: discord.Member):
+    async def pull(self, ctx: GuildContext, user: discord.Member):
         """Pulls a member into your voice channel."""
         if await not_in_server(ctx, user):
             return
-        if ctx.author.voice is None:
+        channel = ctx.author.voice.channel if ctx.author.voice else None
+        theirs = user.voice.channel if user.voice else None
+        if channel is None:
             view = error_view("You need to be in a voice channel to use this.")
             await ctx.respond(view=view, ephemeral=True)
         elif user == ctx.author:
             view = error_view("You cannot use it on yourself.")
             await ctx.respond(view=view, ephemeral=True)
-        elif user.voice is None:
+        elif theirs is None:
             view = error_view(f"{user.mention} (`{user.name}`) is not in a voice channel.")
             await ctx.respond(view=view, ephemeral=True)
-        elif user.voice.channel == ctx.author.voice.channel:
+        elif theirs == channel:
             view = error_view(f"{user.mention} (`{user.name}`) is already in your voice channel.")
             await ctx.respond(view=view, ephemeral=True)
         else:
-            channel = ctx.author.voice.channel
             logs.acting(ctx.guild.id, discord.AuditLogAction.member_move, 0, ctx.author)
             await user.move_to(channel)
             view = success_view(f"Successfully pulled {user.mention} (`{user.name}`) into {channel.mention}.")
@@ -172,12 +174,17 @@ class Voice(Cog, name="Voice", description="Move, mute and manage voice members.
         description="The voice channel to set the status for. Defaults to your current voice channel.",
         required=False,
     )
-    async def status(self, ctx: discord.ApplicationContext, status: str = None, channel: discord.VoiceChannel = None):
+    async def status(self, ctx: GuildContext, status: str | None = None, channel: discord.VoiceChannel | None = None):
         """Sets or clears a voice channel's status."""
         target = channel or (ctx.author.voice.channel if ctx.author.voice else None)
         if target is None:
             view = error_view("You need to be in a voice channel or specify one to set a status.")
             await ctx.respond(view=view, ephemeral=True)
+            return
+        if not isinstance(target, discord.VoiceChannel):
+            await ctx.respond(
+                view=error_view(f"{target.mention} is a stage, and stages have no status."), ephemeral=True
+            )
             return
         try:
             await target.set_status(status)

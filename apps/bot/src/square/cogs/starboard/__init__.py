@@ -8,6 +8,7 @@ from square import imaging
 from square.cogs.starboard import actions, cards
 from square.core import Client
 from square.core.cog import Cog
+from square.core.context import GuildContext
 from square.core.view import DesignerView, error_view, module_off_view, show_loading
 from square.db import cache
 from square.db.funcs import starboard as starboard_db
@@ -142,9 +143,8 @@ class Starboard(
         default_member_permissions=discord.Permissions(manage_messages=True),
         contexts={discord.InteractionContextType.guild},
     )
-    async def manage(self, ctx: discord.ApplicationContext, message: discord.Message):
+    async def manage(self, ctx: GuildContext, message: discord.Message):
         """Posts or removes a message on the starboards."""
-        assert ctx.guild is not None
         if not starboard_db.boards(ctx.guild.id):
             view = error_view("This server has no starboard yet.")
             view.add_item(
@@ -228,11 +228,8 @@ class Starboard(
         assert message.guild is not None
         await actions.refresh(self.client, message.guild.id, message.channel.id, message.id)
 
-    async def _boards(
-        self, ctx: discord.ApplicationContext, channel: discord.TextChannel | None
-    ) -> list[StarboardTable]:
+    async def _boards(self, ctx: GuildContext, channel: discord.TextChannel | None) -> list[StarboardTable]:
         """The board in `channel`, or every board when none was picked. Empty after replying why."""
-        assert ctx.guild is not None
         boards = starboard_db.boards(ctx.guild.id)
         if channel:
             boards = [board for board in boards if board.channel_id == channel.id]
@@ -244,11 +241,8 @@ class Starboard(
     @starboard.command(name="top")
     @option("channel", description="Only this starboard.", default=None)
     @option("user", description="Only this user's messages.", default=None)
-    async def top(
-        self, ctx: discord.ApplicationContext, channel: discord.TextChannel | None, user: discord.Member | None
-    ):
+    async def top(self, ctx: GuildContext, channel: discord.TextChannel | None, user: discord.Member | None):
         """Shows the most starred messages."""
-        assert ctx.guild is not None
         if not (boards := await self._boards(ctx, channel)):
             return
         posts = await starboard_db.top_posts([board.id for board in boards], user.id if user else None, TOP_SHOWN)
@@ -274,13 +268,15 @@ class Starboard(
 
     @starboard.command(name="random")
     @option("channel", description="Only this starboard.", default=None)
-    async def random(self, ctx: discord.ApplicationContext, channel: discord.TextChannel | None):
+    async def random(self, ctx: GuildContext, channel: discord.TextChannel | None):
         """Shows a random message from the starboard."""
-        assert ctx.guild is not None
         if not (boards := await self._boards(ctx, channel)):
             return
+        if (here := ctx.guild.get_channel_or_thread(ctx.channel_id)) is None:
+            await ctx.respond(view=error_view("I can't see this channel."), ephemeral=True)
+            return
         # Age-restricted boards only show up where everyone in the channel could already see them
-        here_nsfw = getattr(getattr(ctx.channel, "parent", None) or ctx.channel, "nsfw", False)
+        here_nsfw = getattr(getattr(here, "parent", None) or here, "nsfw", False)
         allowed = [
             board
             for board in boards
@@ -313,16 +309,15 @@ class Starboard(
                 post.board,
                 message,
                 cards.stored_tally(post),
-                usable=cards.usable_emojis(self.client, ctx.channel, webhook=True),
+                usable=cards.usable_emojis(self.client, here, webhook=True),
                 name=message.author.display_name,
             )
         )
 
     @starboard.command(name="stats")
     @option("user", description="Whose stats to show. Defaults to you.", default=None)
-    async def stats(self, ctx: discord.ApplicationContext, user: discord.Member | None):
+    async def stats(self, ctx: GuildContext, user: discord.Member | None):
         """Shows how many stars someone got."""
-        assert ctx.guild is not None
         if not (boards := await self._boards(ctx, None)):
             return
         guild, who = ctx.guild, user or ctx.author

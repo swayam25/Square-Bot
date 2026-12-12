@@ -23,6 +23,13 @@ class Client(commands.Bot):
         self.allowed_mentions = discord.AllowedMentions().none()
         self.sonolink: sonolink.Client = sonolink.Client(self)
 
+    @property
+    def user(self) -> discord.ClientUser:
+        user = super().user
+        if user is None:
+            raise RuntimeError("The bot is not logged in yet.")
+        return user
+
     @tasks.loop(minutes=15)
     async def rotate_status(self):
         if self.rotate_status.current_loop == 0:
@@ -46,8 +53,8 @@ class Client(commands.Bot):
         restart_msg = temp.get("restart_msg")
         if restart_msg:
             try:
-                ch = await self.fetch_channel(restart_msg.get("channel_id"))
-                msg = await ch.fetch_message(restart_msg.get("id"))
+                ch = self.get_partial_messageable(restart_msg["channel_id"])
+                msg = await ch.fetch_message(restart_msg["id"])
                 await msg.edit(view=success_view("Successfully restarted!"))
             except Exception:
                 log.exception("Failed to edit the restart message")
