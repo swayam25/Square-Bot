@@ -73,7 +73,7 @@ services:
     logging: *logging
 
   db:
-    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: square-db
     restart: unless-stopped
     environment:
@@ -90,7 +90,7 @@ services:
     logging: *logging
 
   redis:
-    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: square-redis
     restart: unless-stopped
     # Sessions live here, so writes go to an append-only file and survive a restart
