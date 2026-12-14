@@ -82,14 +82,14 @@ def _mod_entry(event: Any, title: str, tone: Tone, guild: discord.Guild, client:
     return entry
 
 
-def _expression_picture(guild: discord.Guild, target_id: int, sticker: bool, changes: list[dict] | None) -> str | None:
+def _expression_picture(
+    found: discord.Emoji | discord.GuildSticker | None, target_id: int, sticker: bool, changes: list[dict] | None
+) -> str | None:
     if not sticker:
-        found = guild.get_emoji(target_id)
         return found.url if found else f"{discord.Asset.BASE}/emojis/{target_id}.png"
-    found = next((item for item in guild.stickers if item.id == target_id), None)
-    if found:
+    if isinstance(found, discord.GuildSticker):
         kind = found.format
-    elif (raw := diff.value(changes, "format_type")) is not None:
+    elif (raw := diff.value(changes, "format_type") or diff.value(changes, "format_type", old=True)) is not None:
         kind = discord.enums.try_enum(discord.StickerFormatType, raw)
     else:
         return None
@@ -259,12 +259,16 @@ def entry_for(client: Client, guild: discord.Guild, payload: discord.RawAuditLog
             created = action in (A.emoji_create, A.sticker_create)
             deleted = action in (A.emoji_delete, A.sticker_delete)
             verb, tone = ("Added", "green") if created else ("Deleted", "red") if deleted else ("Updated", "theme")
-            name = diff.value(changes, "name", old=deleted)
-            found = None if sticker else guild.get_emoji(target_id or 0)
+            if sticker:
+                found = next((item for item in guild.stickers if item.id == target_id), None)
+            else:
+                found = guild.get_emoji(target_id or 0)
+            name = diff.value(changes, "name", old=deleted) or (found.name if found else None)
             entry = Entry("emojis", f"{'Sticker' if sticker else 'Emoji'} {verb}", tone)
-            if not deleted and target_id:
-                entry.thumbnail = _expression_picture(guild, target_id, sticker, changes)
-            entry.add("img", "Sticker" if sticker else "Emoji", f"{found} `{name}`" if found else f"`{name}`")
+            if target_id:
+                entry.thumbnail = _expression_picture(found, target_id, sticker, changes)
+            shown = f"`{name}`" if name else None
+            entry.add("img", "Sticker" if sticker else "Emoji", f"{found} {shown}" if found and not sticker else shown)
             if not (created or deleted):
                 entry.rows += diff.rows(changes)
             return entry.add("owner", f"{verb} By", actor)

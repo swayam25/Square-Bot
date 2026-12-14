@@ -239,9 +239,8 @@ class Logs(Cog):
         entry.add("forwarded", "Forwarded From", saved.forwarded)
         entry.add("img", "Not Saved" if uploads else "Files", _files(lost))
         entry.uploads = uploads
-        if saved.sticker and saved.sticker.url:
+        if saved.sticker:
             entry.thumbnail = saved.sticker.url
-        elif saved.sticker:
             entry.add("star", "Sticker", f"`{saved.sticker.name}`")
         entry.add("note", "Message", f"\n{clip(saved.content)}" if saved.content else None)
         emit(guild, entry)

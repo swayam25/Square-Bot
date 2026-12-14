@@ -65,7 +65,7 @@ class SnipeView(DesignerView):
             rows.append(
                 f"{emoji.img} **{'Not Saved' if uploads else 'Files'}**: {', '.join(f'`{name}`' for name in lost)}"
             )
-        if saved.sticker and not saved.sticker.url:
+        if saved.sticker:
             rows.append(f"{emoji.star} **Sticker**: `{saved.sticker.name}`")
         if saved.content:
             rows.append(f"{emoji.note} **Message**:\n{logs.clip(saved.content)}")
