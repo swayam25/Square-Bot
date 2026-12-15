@@ -11,6 +11,7 @@ from square.cogs.info import start_time
 from square.cogs.owner.emojis import Emojis
 from square.cogs.owner.eval import Eval
 from square.cogs.owner.guilds import Guilds
+from square.cogs.owner.say import Say
 from square.cogs.owner.stats import StatsView
 from square.core import Client
 from square.core.cog import Cog
@@ -128,3 +129,4 @@ class Owner(
 def setup(client: Client):
     client.add_cog(Owner(client))
     client.add_cog(Eval(client))
+    client.add_cog(Say(client))

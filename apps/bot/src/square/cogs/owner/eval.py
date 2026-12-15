@@ -1,299 +1,183 @@
-import aiohttp
+import ast
 import asyncio
 import discord
 import os
-import sys
-import textwrap
+import re
+import time
+import traceback
 from discord import ui
 from discord.ext import commands
+from functools import partial
 from io import BytesIO, StringIO
+from rich.pretty import pretty_repr
 from square.core import Client
 from square.core.cog import Cog
-from square.core.view import DesignerView, error_view, success_view
+from square.core.view import DesignerView, button, error_view, modal, success_view
 from square.utils import check, config
 from square.utils.emoji import emoji
 from square.utils.helpers import fmt_count, plural
 
-# This prevents clearing tasks during cog reloads
-running_tasks = {}
-manual_cancels = set()
+FILENAME = "<eval>"
+TASK_NAME = "square-eval"
+QUICK = 1  # Seconds an eval gets to finish before a card with a Stop button shows up
+TEXT_LIMIT = 3800  # A card's text can't go past 4000 characters
+
+_FENCED = re.compile(r"(`{1,3})(?:\w*\n)?(.+?)\1", re.S)
 
 
-class TaskManagerView(DesignerView):
-    def __init__(self, eval_cog, ctx: commands.Context, page: int = 1):
-        super().__init__(ctx=ctx, check_author_interaction=True)
-        self.eval_cog = eval_cog
-        self.page = page
-        self.items_per_page = 5
-        self.build()
+def _unfence(text: str) -> str:
+    match = _FENCED.fullmatch(text.strip())
+    return match[2] if match else text
 
-    def build(self):
-        self.clear_items()
-        tasks_list = list(running_tasks.items())
-        total_tasks = len(tasks_list)
 
-        if total_tasks == 0:
-            container = ui.Container()
-            container.add_item(ui.TextDisplay(f"{emoji.error} No running eval tasks."))
-            container.color = config.color.red
-            self.add_item(container)
-            return
+async def _execute(code: str, env: dict) -> object:
+    """Runs the code as the body of a coroutine that returns its last expression."""
+    body = ast.parse(code, FILENAME).body
+    if body and isinstance(last := body[-1], ast.Expr):
+        body[-1] = ast.copy_location(ast.Return(last.value), last)
+    tree = ast.parse("async def main(): pass")
+    if body:
+        tree.body[0].body = body  # type: ignore
+    exec(compile(tree, FILENAME, "exec"), env)
+    return await env["main"]()
 
-        container = ui.Container()
-        container.add_item(ui.TextDisplay("## Running Eval Tasks"))
 
-        total_pages = max(1, (total_tasks + self.items_per_page - 1) // self.items_per_page)
-        start_idx = (self.page - 1) * self.items_per_page
-        end_idx = start_idx + self.items_per_page
-        page_tasks = tasks_list[start_idx:end_idx]
+def _trace(error: BaseException) -> str:
+    """The traceback from the evaluated code on, without the bot's own frames."""
+    tb = error.__traceback__
+    while tb and tb.tb_frame.f_code.co_filename != FILENAME:
+        tb = tb.tb_next
+    return "".join(traceback.format_exception(type(error), error, tb))
 
-        for task_id, (task, task_ctx) in page_tasks:
-            sec = ui.Section()
-            status = "Starting" if task is None else ("Completed" if task.done() else "Running")
-            sec.add_item(ui.TextDisplay(f"**Task `{task_id}`** [{status}]: {task_ctx.channel.mention}\n"))
 
-            delete_btn = ui.Button(emoji=emoji.bin_white, style=discord.ButtonStyle.grey, custom_id=f"delete_{task_id}")
-            delete_btn.callback = lambda interaction, tid=task_id: self._delete_task(interaction, tid)
-            sec.set_accessory(delete_btn)
-            container.add_item(sec)
+class Run:
+    """One eval and its card, which is edited in place from running to done and on every rerun."""
 
-        if total_pages > 1:
-            container.add_item(ui.Separator())
-            container.add_item(ui.TextDisplay(f"-# Viewing Page {self.page}/{total_pages}"))
+    def __init__(self, client: Client, ctx: commands.Context, code: str):
+        self.client = client
+        self.ctx = ctx
+        self.code = code
+        self.card: discord.Message | None = None
+        self.view: DesignerView | None = None
 
-        self.add_item(container)
+    async def start(self) -> None:
+        output = StringIO()
+        env = {
+            "asyncio": asyncio,
+            "commands": commands,
+            "discord": discord,
+            "os": os,
+            "ui": ui,
+            "client": self.client,
+            "ctx": self.ctx,
+            "author": self.ctx.author,
+            "channel": self.ctx.channel,
+            "guild": self.ctx.guild,
+            "message": self.ctx.message,
+            # Swapping `sys.stdout` would also catch what the rest of the bot prints meanwhile
+            "print": partial(print, file=output),
+        }
+        started = time.perf_counter()
+        task = asyncio.create_task(_execute(self.code, env), name=TASK_NAME)
+        _, running = await asyncio.wait({task}, timeout=QUICK)
+        if running:
+            since = discord.utils.format_dt(discord.utils.utcnow(), "R")
+            stop = button(partial(self._stop, task), label="Stop", emoji=emoji.stop_white)
+            await self._show(f"{emoji.loading} Started {since}", stop, timeout=None)
+            await asyncio.wait({task})
+        took = time.perf_counter() - started
+        length = f"`{took:,.1f}s`" if took >= 1 else f"`{took * 1000:.0f}ms`"
 
-        self._add_control_buttons(total_pages)
-
-    def _add_control_buttons(self, total_pages):
-        row2 = ui.ActionRow()
-
-        if total_pages > 1:
-            self.add_item(row1 := ui.ActionRow())
-            for emoji_icon, action in [(emoji.start_white, "start"), (emoji.previous_white, "previous")]:
-                btn = ui.Button(emoji=emoji_icon, style=discord.ButtonStyle.grey)
-                btn.callback = lambda interaction, a=action: self._paginate(interaction, a)
-                row1.add_item(btn)
-            for emoji_icon, action in [(emoji.next_white, "next"), (emoji.end_white, "end")]:
-                btn = ui.Button(emoji=emoji_icon, style=discord.ButtonStyle.grey)
-                btn.callback = lambda interaction, a=action: self._paginate(interaction, a)
-                row1.add_item(btn)
-
-        for emoji_icon, label, callback, disabled in [
-            (emoji.bin_white, "Stop All", self._stop_all, False),
-            (emoji.reload_white, "Refresh", self._reload_tasks, False),
-        ]:
-            btn = ui.Button(emoji=emoji_icon, label=label, style=discord.ButtonStyle.grey, disabled=disabled)
-            btn.callback = callback
-            row2.add_item(btn)
-        self.add_item(row2)
-
-    async def _delete_task(self, interaction: discord.Interaction, task_id: int):
-        success = self.eval_cog.stop_task(task_id)
-        embed_view = (
-            success_view(f"Task `{task_id}` stopped.") if success else error_view(f"Task `{task_id}` not found.")
+        color, shown = config.color.red, ""
+        if task.cancelled():
+            title = f"{emoji.stop_red} Stopped after {length}"
+        elif error := task.exception():
+            title = f"{emoji.error} Failed after {length}"
+            shown = _trace(error)
+        else:
+            title = f"{emoji.success} Finished in {length}"
+            color = config.color.green
+            if (result := task.result()) is not None:
+                shown = result if isinstance(result, str) else pretty_repr(result)
+        await self._show(
+            title,
+            button(self._edit, label="Edit", emoji=emoji.console_white),
+            button(self._delete, label="Delete", emoji=emoji.bin_white),
+            text="\n".join(part for part in (output.getvalue().rstrip(), shown.rstrip()) if part),
+            color=color,
         )
-        self.build()
-        await interaction.edit(view=self)
-        await interaction.followup.send(view=embed_view, ephemeral=True)
 
-    async def _stop_all(self, interaction: discord.Interaction):
-        stopped_count = self.eval_cog.stop_all_tasks()
-        await interaction.edit(
-            view=success_view(f"Stopped `{fmt_count(stopped_count)}` running eval {plural(stopped_count, 'task')}.")
-        )
-        await interaction.delete_original_response(delay=5)
+    async def _show(
+        self,
+        title: str,
+        *buttons: ui.Button,
+        text: str = "",
+        color: int | None = None,
+        timeout: float | None = 180,
+    ) -> None:
+        card = ui.Container(ui.TextDisplay(title), color=color)
+        block = text.replace("```", "`​``")
+        attached = len(block) > TEXT_LIMIT
+        if attached:
+            card.add_item(ui.File("attachment://output.txt"))
+        elif block:
+            card.add_item(ui.TextDisplay(f"```py\n{block}\n```"))
+        view = DesignerView(card, ui.ActionRow(*buttons), ctx=self.ctx, check_author_interaction=True, timeout=timeout)
 
-    async def _reload_tasks(self, interaction: discord.Interaction):
-        self.eval_cog.cleanup_completed_tasks()
-        self.build()
-        await interaction.edit(view=self)
+        def files() -> list[discord.File]:
+            return [discord.File(BytesIO(text.encode()), "output.txt")] if attached else []
 
-    async def _paginate(self, interaction: discord.Interaction, action: str):
-        total_tasks = len(running_tasks)
-        total_pages = max(1, (total_tasks + self.items_per_page - 1) // self.items_per_page)
+        if self.view:
+            self.view.stop()
+        self.view = view
+        if self.card:
+            try:
+                await self.card.edit(view=view, attachments=[], files=files())
+                return
+            except discord.NotFound:
+                # The code may have purged its own card, the result still has to land somewhere
+                pass
+        reference = self.ctx.message.to_reference(fail_if_not_exists=False)
+        self.card = await self.ctx.send(view=view, files=files(), reference=reference, mention_author=False)
 
-        if action == "start":
-            self.page = 1
-        elif action == "previous":
-            self.page = total_pages if self.page <= 1 else self.page - 1
-        elif action == "next":
-            self.page = 1 if self.page >= total_pages else self.page + 1
-        elif action == "end":
-            self.page = total_pages
+    async def _stop(self, task: asyncio.Task, interaction: discord.Interaction) -> None:
+        await interaction.response.defer()
+        task.cancel()
 
-        self.build()
-        await interaction.edit(view=self)
+    async def _edit(self, interaction: discord.Interaction) -> None:
+        field = ui.InputText(style=discord.InputTextStyle.long, value=self.code, max_length=4000)
+
+        async def submit(interaction: discord.Interaction) -> None:
+            await interaction.response.defer()
+            self.code = _unfence(field.value or "")
+            await self.start()
+
+        await interaction.response.send_modal(modal("Edit and rerun", ui.Label("Code", field), on_submit=submit))
+
+    async def _delete(self, interaction: discord.Interaction) -> None:
+        if self.view:
+            self.view.stop()
+        await interaction.response.defer()
+        await interaction.delete_original_response()
 
 
 class Eval(Cog):
-    """Simplified eval cog with integrated task management and code execution."""
-
     def __init__(self, client: Client):
         self.client = client
-
-    def add_task(self, task, ctx):
-        task_id = max(running_tasks.keys(), default=0) + 1
-        running_tasks[task_id] = (task, ctx)
-        return task_id
-
-    def cleanup_completed_tasks(self):
-        completed_ids = [task_id for task_id, (task, _) in running_tasks.items() if task is not None and task.done()]
-        for task_id in completed_ids:
-            manual_cancels.discard(task_id)
-            del running_tasks[task_id]
-
-    def stop_all_tasks(self):
-        stopped_count = 0
-        for task_id, (task, _) in list(running_tasks.items()):
-            if task is not None and not task.done():
-                manual_cancels.add(task_id)
-                task.cancel()
-                stopped_count += 1
-        running_tasks.clear()
-        return stopped_count
-
-    def stop_task(self, task_id):
-        if task_id in running_tasks:
-            task, _ = running_tasks[task_id]
-            if task is not None and not task.done():
-                manual_cancels.add(task_id)
-                task.cancel()
-            del running_tasks[task_id]
-            return True
-        return False
-
-    @staticmethod
-    def clean_code_block(code: str) -> str:
-        code = code.strip()
-        if code.startswith("```") and code.endswith("```"):
-            code = code[3:-3].strip()
-            if "\n" in code:
-                first_line, rest = code.split("\n", 1)
-                if first_line.strip().isalpha() and len(first_line.strip()) <= 10:
-                    return rest
-        return code.strip("` ")
-
-    @staticmethod
-    def is_simple_message(code: str) -> bool:
-        return not any(char in code for char in "()=+-*/[]{}")
-
-    def create_execution_env(self, ctx):
-
-        async def fetch(url, method="GET", **kwargs):
-            async with aiohttp.ClientSession() as session:
-                async with session.request(method, url, **kwargs) as response:
-                    content_type = response.headers.get("content-type", "")
-                    if "application/json" in content_type:
-                        return await response.json()
-                    else:
-                        return await response.text()
-
-        return {
-            "client": self.client,
-            "discord": discord,
-            "commands": commands,
-            "ctx": ctx,
-            "channel": ctx.channel,
-            "author": ctx.author,
-            "guild": ctx.guild,
-            "message": ctx.message,
-            "asyncio": asyncio,
-            "os": os,
-            "fetch": fetch,
-        }
-
-    async def execute_code(self, code: str, env: dict, timeout: float | None = 30.0):
-        stdout = sys.stdout
-        sys.stdout = output_buffer = StringIO()
-        try:
-            exec(f"async def __eval_function():\n{textwrap.indent(code, '    ')}", env)
-            result = await asyncio.wait_for(env["__eval_function"](), timeout=timeout)
-            return output_buffer.getvalue(), result
-        except TimeoutError as e:
-            raise Exception("Execution timed out after 30 seconds") from e
-        except Exception as e:
-            raise e
-        finally:
-            sys.stdout = stdout
-
-    async def execute_background_task(self, code: str, env: dict, ctx: commands.Context, task_id: int):
-        try:
-            output, result = await self.execute_code(code, env, timeout=None)
-            await self.send_task_result(ctx, task_id, output, result)
-        except asyncio.CancelledError:
-            if task_id not in manual_cancels:
-                embed_view = error_view(f"Task `{task_id}` was cancelled.")
-                await ctx.send(view=embed_view)
-        except Exception as e:
-            await ctx.send(view=error_view(f"Task `{task_id}` failed.\n```\n{e}\n```"))
-        finally:
-            running_tasks.pop(task_id, None)
-
-    async def send_task_result(self, ctx, task_id, output, result):
-        response = f"Task `{task_id}` completed.\n"
-        if output:
-            response += f"{emoji.console_green} **Output**:\n```sh\n{output}\n```\n"
-        if result is not None:
-            response += f"{emoji.on} **Return Value**:\n```sh\n{result}\n```"
-
-        return await self.send_result(ctx, response, output, result, task_id)
-
-    async def send_result(self, ctx, response: str, output: str = "", result=None, task_id: int | None = None):
-        if len(response) > 2000:
-            full_content = str(output or result) if output or result else ""
-            filename = f"task_{task_id}_output.txt" if task_id else "eval_output.txt"
-            file = discord.File(BytesIO(full_content.encode()), filename=filename)
-            return await ctx.send(file=file, delete_after=0.5)
-        else:
-            return await ctx.send(view=success_view(response), delete_after=0.5)
-
-    async def handle_control_commands(self, ctx: commands.Context, code: str):
-        code_lower = code.lower()
-
-        if code_lower in ["stop", "cancel", "kill"]:
-            if not running_tasks:
-                view = error_view("No running eval tasks to stop.")
-                return await ctx.reply(view=view, mention_author=False)
-
-            stopped_count = self.stop_all_tasks()
-            view = success_view(f"Stopped `{fmt_count(stopped_count)}` running eval {plural(stopped_count, 'task')}.")
-            return await ctx.reply(view=view, mention_author=False)
-
-        elif code_lower in ["list", "tasks", "running"]:
-            view = TaskManagerView(self, ctx)
-            return await ctx.reply(view=view, mention_author=False)
-
-        return None
 
     @commands.command(name="eval", hidden=True)
     @check.is_owner()
     async def _eval(self, ctx: commands.Context, *, code: str = ""):
-        """Evaluates arbitrary Python code."""
+        """Runs Python code, or stops every running eval with `eval stop`."""
         if not code:
             return
-        control_result = await self.handle_control_commands(ctx, code)
-        if control_result:
+        if code != "stop":
+            await Run(self.client, ctx, _unfence(code)).start()
             return
-        code = self.clean_code_block(code)
-        if self.is_simple_message(code):
-            await ctx.message.delete()
-            if (reference := ctx.message.reference) and reference.message_id:
-                return await ctx.send(
-                    code,
-                    reference=reference,
-                    mention_author=True,
-                    allowed_mentions=discord.AllowedMentions().all(),
-                )
-            return await ctx.send(code, allowed_mentions=discord.AllowedMentions().all())
-        env = self.create_execution_env(ctx)
-        task_id = self.add_task(None, ctx)
-        task = asyncio.create_task(self.execute_background_task(code, env, ctx, task_id))
-        running_tasks[task_id] = (task, ctx)
-        self.cleanup_completed_tasks()
-
-        await ctx.reply(
-            view=success_view(f"Started eval task `{task_id}`.\n-# Use `eval list` to manage running tasks."),
-            mention_author=False,
-            delete_after=0.5,
-        )
+        # Looked up by name, so evals started before a cog reload are found too
+        tasks = [task for task in asyncio.all_tasks() if task.get_name() == TASK_NAME]
+        for task in tasks:
+            task.cancel()
+        count = len(tasks)
+        stopped = success_view(f"Stopped `{fmt_count(count)}` running {plural(count, 'eval')}.")
+        await ctx.reply(view=stopped if tasks else error_view("No evals are running."), mention_author=False)
