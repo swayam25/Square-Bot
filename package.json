@@ -19,14 +19,14 @@
         "prettier-plugin-tailwindcss": "^0.8.1",
         "turbo": "^2.11.14"
     },
-    "packageManager": "pnpm@12.16.1",
+    "packageManager": "pnpm@12.29.0",
     "engines": {
         "node": ">=24"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": "24.22.3",
+            "version": "24.24.0",
             "onFail": "download"
         }
     }
