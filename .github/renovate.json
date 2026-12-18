@@ -1,0 +1,38 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["local>swayam25/renovate-config"],
+    "packageRules": [
+        {
+            "description": "Built by docker compose from the local Dockerfiles, not pulled from a registry",
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["square/**"],
+            "enabled": false
+        },
+        {
+            "description": "TypeScript 7 drops the JS API that svelte-check, typescript-eslint and SvelteKit still need",
+            "matchPackageNames": ["typescript"],
+            "matchUpdateTypes": ["major"],
+            "dependencyDashboardApproval": true
+        },
+        {
+            "description": "A new Python means moving `requires-python`, `.python-version` and the Docker image together",
+            "matchDepNames": ["python"],
+            "matchUpdateTypes": ["major", "minor"],
+            "groupName": "Python",
+            "dependencyDashboardApproval": true
+        },
+        {
+            "description": "Node majors need the engines field and both Dockerfiles moved together",
+            "matchPackageNames": ["node"],
+            "matchUpdateTypes": ["major"],
+            "dependencyDashboardApproval": true
+        },
+        {
+            "description": "Postgres and Redis majors need a data migration",
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["postgres", "redis"],
+            "matchUpdateTypes": ["major"],
+            "dependencyDashboardApproval": true
+        }
+    ]
+}
