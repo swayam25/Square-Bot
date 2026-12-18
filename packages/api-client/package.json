@@ -7,7 +7,7 @@
         "generate": "uv --directory ../../apps/bot run python -m square.api ../../packages/api-client/openapi.json && openapi-ts"
     },
     "devDependencies": {
-        "@hey-api/openapi-ts": "^0.99.0"
+        "@hey-api/openapi-ts": "0.99.0"
     },
     "dependencies": {
         "zod": "^4.6.7"
