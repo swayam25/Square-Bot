@@ -21,7 +21,7 @@ dependencies = [
     "py-cord[speed,voice]>=2.8.1",
     "rich>=15.0.0",
     "sonolink[speed]>=1.4.1",
-    "tortoise-orm[asyncpg]>=1.1.9",
+    "tortoise-orm[asyncpg]>=1.2.0",
     "uvicorn>=0.56.0",
     "uvloop>=0.24.0 ; sys_platform != 'win32'",
     "websockets>=17.4",

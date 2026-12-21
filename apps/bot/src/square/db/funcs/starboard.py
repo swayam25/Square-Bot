@@ -173,7 +173,7 @@ async def user_stats(board_ids: list[int], user_id: int) -> dict[str, int]:
     scores = await StarboardPostTable.filter(
         board_id__in=board_ids, author_id=user_id, post_id__isnull=False
     ).values_list("score", flat=True)
-    return {  # type: ignore
+    return {
         "received": received,
         "posts": len(scores),
         "best": max(scores, default=0),

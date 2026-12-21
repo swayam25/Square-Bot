@@ -1574,7 +1574,7 @@ requires-dist = [
     { name = "py-cord", extras = ["speed", "voice"], specifier = ">=2.8.1" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "sonolink", extras = ["speed"], specifier = ">=1.4.1" },
-    { name = "tortoise-orm", extras = ["asyncpg"], specifier = ">=1.1.9" },
+    { name = "tortoise-orm", extras = ["asyncpg"], specifier = ">=1.2.0" },
     { name = "uvicorn", specifier = ">=0.56.0" },
     { name = "uvloop", marker = "sys_platform != 'win32'", specifier = ">=0.24.0" },
     { name = "websockets", specifier = ">=17.4" },
@@ -1598,17 +1598,18 @@ wheels = [
 
 [[package]]
 name = "tortoise-orm"
-version = "1.1.9"
+version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosqlite" },
     { name = "anyio" },
     { name = "iso8601", marker = "python_full_version < '4'" },
     { name = "pypika-tortoise" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b8/19/b26db2d0cc5599715e15409ee63af51b4d637faae21a98fe26d58354ac2b/tortoise_orm-1.1.9.tar.gz", hash = "sha256:0399e1aa9518620f8b9c455598ac06ab890332c03e335cfca4b73b48d4e6abaa", size = 410828, upload-time = "2026-10-14T05:49:04.459Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/16/14/69ad25125db6f497135b9343f6bb66a5ff988ccd3128904ffb810144ccf7/tortoise_orm-1.2.0.tar.gz", hash = "sha256:081b8b836c1b787d53389c95fded3143adea5d5ac4e518750023b57cae1ecc52", size = 440122, upload-time = "2026-12-19T11:03:16.062Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c5/69/45787b25cadada61593ac4ea483f793b66497f7b29b51c3158ac7fe4c5a6/tortoise_orm-1.1.9-py3-none-any.whl", hash = "sha256:9304796aef7406cfd2b9d8e2c42598e56df015fb61a2718bb0df08901d2253ce", size = 282165, upload-time = "2026-10-14T05:49:03.03Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/9c/dfa838c9fc264e53f4add1f191c62bf749fc60927fc9977bf9403131a669/tortoise_orm-1.2.0-py3-none-any.whl", hash = "sha256:a824e3ec0484c136d99a5a225f16f726dc1fc0d99840cda1f01b21a8e3f09522", size = 291307, upload-time = "2026-12-19T11:03:14.969Z" },
 ]
 
 [package.optional-dependencies]
