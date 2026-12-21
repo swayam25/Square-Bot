@@ -1,4 +1,4 @@
-import { setDiscord, type DiscordContext } from "#lib/discord/context.ts";
+import { type DiscordContext, setDiscord } from "#lib/discord/context.ts";
 import { guildChannels, guildRoles, mentionedChannel, mentionedUser } from "#lib/settings/settings.remote.ts";
 
 const ID = /^\d{17,20}$/;

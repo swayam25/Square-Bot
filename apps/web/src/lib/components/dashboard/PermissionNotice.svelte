@@ -1,7 +1,7 @@
 <script lang="ts">
     import SettingGroup from "#lib/components/dashboard/SettingGroup.svelte";
     import SettingRow from "#lib/components/dashboard/SettingRow.svelte";
-    import { permissionName, type Permission } from "#lib/permissions.ts";
+    import { type Permission, permissionName } from "#lib/permissions.ts";
     import MaterialSymbolsLockPersonRounded from "~icons/material-symbols/lock-person-rounded";
 
     let {

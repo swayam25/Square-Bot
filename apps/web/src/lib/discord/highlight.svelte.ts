@@ -33,7 +33,6 @@ function tokens(html: string): CodeToken[] {
 }
 
 // Not reactive on purpose: it fills during render, where state writes aren't allowed
-// eslint-disable-next-line svelte/prefer-svelte-reactivity
 const cache = new Map<string, CodeToken[] | null>();
 
 export function highlight(code: string, language: string | undefined): CodeToken[] | null {

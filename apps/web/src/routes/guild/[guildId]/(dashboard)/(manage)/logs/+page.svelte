@@ -23,7 +23,7 @@
     import MaterialSymbolsShieldPersonRounded from "~icons/material-symbols/shield-person-rounded";
     import MaterialSymbolsTagRounded from "~icons/material-symbols/tag-rounded";
     import type { PageProps } from "./$types";
-    import { LIMITS, LOGS, type EventKey, type LogKey } from "./logs.ts";
+    import { type EventKey, LIMITS, type LogKey, LOGS } from "./logs.ts";
 
     let { data }: PageProps = $props();
 

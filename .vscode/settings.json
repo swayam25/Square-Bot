@@ -1,16 +1,16 @@
 {
-    "editor.formatOnSave": true,
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "prettier.requireConfig": true,
-    "[python]": {
-        "editor.defaultFormatter": "charliermarsh.ruff",
-        "editor.codeActionsOnSave": {
-            "source.fixAll.ruff": "explicit",
-            "source.organizeImports.ruff": "explicit"
-        }
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit",
+        "source.organizeImports": "explicit"
     },
+    "editor.formatOnSave": true,
     "files.associations": {
         "*.css": "tailwindcss"
+    },
+
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff"
     },
 
     "python.defaultInterpreterPath": "${workspaceFolder}/apps/bot/.venv/bin/python",
@@ -20,8 +20,6 @@
     "ty.importStrategy": "fromEnvironment",
     "ty.interpreter": "${workspaceFolder}/apps/bot/.venv/bin/python",
 
-    "eslint.workingDirectories": [{ "mode": "auto" }],
-    "eslint.validate": ["javascript", "typescript", "svelte"],
     "tailwindCSS.experimental.configFile": "apps/web/src/routes/layout.css",
 
     "files.watcherExclude": {

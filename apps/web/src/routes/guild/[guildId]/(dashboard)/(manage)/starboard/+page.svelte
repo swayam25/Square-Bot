@@ -24,7 +24,7 @@
     import MaterialSymbolsStarRounded from "~icons/material-symbols/star-rounded";
     import MaterialSymbolsTagRounded from "~icons/material-symbols/tag-rounded";
     import type { PageProps } from "./$types";
-    import { changes, fromBoard, LIMITS, problems, type Draft } from "./board.ts";
+    import { changes, type Draft, fromBoard, LIMITS, problems } from "./board.ts";
     import BoardEditor from "./BoardEditor.svelte";
     import * as remote from "./starboard.remote.ts";
 

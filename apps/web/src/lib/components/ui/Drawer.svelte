@@ -4,7 +4,7 @@
     import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
     import Portal from "#lib/components/ui/Portal.svelte";
     import { Drawer } from "@ark-ui/svelte/drawer";
-    import { untrack, type Snippet } from "svelte";
+    import { type Snippet, untrack } from "svelte";
     import type { ClassValue } from "svelte/elements";
 
     let {

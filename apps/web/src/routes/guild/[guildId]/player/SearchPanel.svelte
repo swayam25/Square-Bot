@@ -30,7 +30,7 @@
     import MaterialSymbolsPlayArrowRounded from "~icons/material-symbols/play-arrow-rounded";
     import MaterialSymbolsSearchRounded from "~icons/material-symbols/search-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
-    import { albumLine, albumPage, artistPage, playlistPage, type BrowsePage } from "./browse.svelte.ts";
+    import { albumLine, albumPage, artistPage, type BrowsePage, playlistPage } from "./browse.svelte.ts";
     import CatalogCard from "./CatalogCard.svelte";
     import CoverPlay from "./CoverPlay.svelte";
     import { control } from "./player.ts";
@@ -183,7 +183,7 @@
             query: item.playUrl,
             top,
         });
-        const limit = <T,>(list: T[], name: keyof typeof ALL_LIMITS) => (filtered ? list : list.slice(0, ALL_LIMITS[name]));
+        const limit = <T>(list: T[], name: keyof typeof ALL_LIMITS) => (filtered ? list : list.slice(0, ALL_LIMITS[name]));
         const top = found.top;
         const groups: Section[] = [];
         if (top) {

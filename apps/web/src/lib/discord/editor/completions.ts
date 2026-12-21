@@ -1,9 +1,9 @@
 import { emojiData, guildEmojis } from "#lib/emoji/emoji.remote.ts";
-import { customToken, customUrl, emojiScore, loadTone, shortcodeOf, toned, type GuildEmoji, type UnicodeEmoji } from "#lib/emoji/emoji.ts";
+import { customToken, customUrl, emojiScore, type GuildEmoji, loadTone, shortcodeOf, toned, type UnicodeEmoji } from "#lib/emoji/emoji.ts";
 import { guildChannels, guildRoles, searchMembers } from "#lib/settings/settings.remote.ts";
 import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import type { Channel, Role } from "@square/api-client";
-import { mount, unmount, type Component } from "svelte";
+import { type Component, mount, unmount } from "svelte";
 import MaterialSymbolsCampaignRounded from "~icons/material-symbols/campaign-rounded";
 import MaterialSymbolsFolderRounded from "~icons/material-symbols/folder-rounded";
 import MaterialSymbolsForumRounded from "~icons/material-symbols/forum-rounded";
@@ -115,10 +115,8 @@ export function mentionSource(guild: () => string) {
         const query = typed.text.slice(1).toLowerCase();
         const id = guild();
 
-        const [members, roles] = await Promise.all([
-            query && (await pause(context)) ? settle(searchMembers({ guild: id, q: query }), []) : [],
-            settle(guildRoles(id), []),
-        ]);
+        const search = query && (await pause(context));
+        const [members, roles] = await Promise.all([search ? settle(searchMembers({ guild: id, q: query }), []) : [], settle(guildRoles(id), [])]);
         if (context.aborted) return null;
 
         const people = members.slice(0, LIMIT).map((user) => ({

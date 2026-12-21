@@ -11,7 +11,7 @@
     import { mobile } from "#lib/media.ts";
     import * as music from "#lib/music/music.remote.ts";
     import type { Person, QueueState } from "@square/api-client";
-    import { flushSync, untrack, type Component, type Snippet } from "svelte";
+    import { type Component, flushSync, type Snippet, untrack } from "svelte";
     import { cubicOut } from "svelte/easing";
     import { SvelteSet } from "svelte/reactivity";
     import { fade } from "svelte/transition";
@@ -24,7 +24,7 @@
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
     import LoadMore from "./LoadMore.svelte";
     import { Pager } from "./pager.svelte.ts";
-    import { control, locked, relocate, type Access, type QueueEntry } from "./player.ts";
+    import { type Access, control, locked, type QueueEntry, relocate } from "./player.ts";
     import TrackRow from "./TrackRow.svelte";
 
     let {

@@ -5,7 +5,7 @@
     import Mention from "#lib/components/discord/Mention.svelte";
     import { getDiscord } from "#lib/discord/context.ts";
     import { highlight, highlighter, loadHighlighter } from "#lib/discord/highlight.svelte.ts";
-    import { fullTime, inline as inlineNodes, jumbo as isJumbo, parse, timestamp, type Inline } from "#lib/discord/markdown.ts";
+    import { fullTime, type Inline, inline as inlineNodes, jumbo as isJumbo, parse, timestamp } from "#lib/discord/markdown.ts";
     import type { ClassValue } from "svelte/elements";
 
     let {

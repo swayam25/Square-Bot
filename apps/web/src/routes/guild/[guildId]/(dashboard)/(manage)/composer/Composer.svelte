@@ -39,13 +39,17 @@
     import AddMenu from "./AddMenu.svelte";
     import BlockEditor from "./BlockEditor.svelte";
     import {
+        type Block,
+        type Container,
         copy,
         countOf,
         create,
+        type Draft,
         LIMITS,
         mediaOf,
         mediaUrls,
         NO_ROOM,
+        type Piece,
         problemOf,
         readFile,
         setComposer,
@@ -53,10 +57,6 @@
         toComponents,
         Uploads,
         validUrl,
-        type Block,
-        type Container,
-        type Draft,
-        type Piece,
     } from "./composer.svelte.ts";
     import ComposerPreview from "./ComposerPreview.svelte";
     import { TOP_KINDS } from "./kinds.ts";

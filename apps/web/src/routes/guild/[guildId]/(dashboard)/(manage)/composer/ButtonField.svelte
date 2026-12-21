@@ -6,7 +6,7 @@
     import { customUrl } from "#lib/emoji/emoji.ts";
     import MaterialSymbolsBlockRounded from "~icons/material-symbols/block-rounded";
     import MaterialSymbolsLinkRounded from "~icons/material-symbols/link-rounded";
-    import { getComposer, LIMITS, parseEmoji, validButtonUrl, type LinkButton } from "./composer.svelte.ts";
+    import { getComposer, LIMITS, type LinkButton, parseEmoji, validButtonUrl } from "./composer.svelte.ts";
     import OptionChip from "./OptionChip.svelte";
 
     let { button }: { button: LinkButton } = $props();

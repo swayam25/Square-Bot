@@ -7,7 +7,7 @@
     import type { Track } from "@square/api-client";
     import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
     import MaterialSymbolsLocalFireDepartmentRounded from "~icons/material-symbols/local-fire-department-rounded";
-    import { savedPage, type BrowsePage, type Sender } from "./browse.svelte.ts";
+    import { type BrowsePage, savedPage, type Sender } from "./browse.svelte.ts";
     import ChartsShelf from "./ChartsShelf.svelte";
     import LikeThis from "./LikeThis.svelte";
     import PickUp from "./PickUp.svelte";

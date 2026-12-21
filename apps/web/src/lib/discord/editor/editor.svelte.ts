@@ -3,24 +3,24 @@ import Mention from "#lib/components/discord/Mention.svelte";
 import FormatBar from "#lib/components/fields/FormatBar.svelte";
 import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
 import { channelSource, emojiByName, emojiSource, mentionSource, renderVisual, warmEmojis } from "#lib/discord/editor/completions.ts";
-import { active, toggle, type Format } from "#lib/discord/editor/format.ts";
+import { active, type Format, toggle } from "#lib/discord/editor/format.ts";
 import type { GuildLookups } from "#lib/discord/guild.svelte.ts";
 import { highlight, highlighter, loadHighlighter } from "#lib/discord/highlight.svelte.ts";
-import { CODE_BLOCK, EMOJI, LINES, spans, timestamp, type Span } from "#lib/discord/markdown.ts";
+import { CODE_BLOCK, EMOJI, LINES, type Span, spans, timestamp } from "#lib/discord/markdown.ts";
 import { acceptCompletion, autocompletion, selectedCompletionIndex, setSelectedCompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { EditorState, Prec, StateEffect, StateField, type Extension, type Range } from "@codemirror/state";
+import { EditorState, type Extension, Prec, type Range, StateEffect, StateField } from "@codemirror/state";
 import {
     Decoration,
+    type DecorationSet,
     EditorView,
     keymap,
     showTooltip,
+    type Tooltip,
     tooltips,
+    type TooltipView,
     ViewPlugin,
     WidgetType,
-    type DecorationSet,
-    type Tooltip,
-    type TooltipView,
 } from "@codemirror/view";
 import { mount, unmount } from "svelte";
 

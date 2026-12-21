@@ -19,7 +19,7 @@
     import { afterNavigate, invalidateAll, pushState, replaceState } from "$app/navigation";
     import { page } from "$app/state";
     import type { BotCommand, CommandOption } from "@square/api-client";
-    import { onMount, type Component } from "svelte";
+    import { type Component, onMount } from "svelte";
     import { cubicIn, cubicOut } from "svelte/easing";
     import { prefersReducedMotion } from "svelte/motion";
     import { SvelteSet } from "svelte/reactivity";

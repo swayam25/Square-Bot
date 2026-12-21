@@ -16,7 +16,7 @@
     import { plural } from "#lib/format.ts";
     import { mobile } from "#lib/media.ts";
     import { refetch } from "#lib/refetch.ts";
-    import { MODULES, type ModuleKey } from "#lib/settings/modules.ts";
+    import { type ModuleKey, MODULES } from "#lib/settings/modules.ts";
     import { botPermissions, guildChannels, guildRoles, moduleSettings } from "#lib/settings/settings.remote.ts";
     import { load, save } from "#lib/storage.ts";
     import { toast } from "#lib/toast.svelte.ts";

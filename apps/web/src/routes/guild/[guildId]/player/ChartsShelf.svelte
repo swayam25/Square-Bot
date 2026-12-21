@@ -15,7 +15,7 @@
     import MaterialSymbolsPlayArrowRounded from "~icons/material-symbols/play-arrow-rounded";
     import MaterialSymbolsQueueMusicRounded from "~icons/material-symbols/queue-music-rounded";
     import MaterialSymbolsTrendingUpRounded from "~icons/material-symbols/trending-up-rounded";
-    import { artistPage, playlistLine, playlistPage, type BrowsePage, type Sender } from "./browse.svelte.ts";
+    import { artistPage, type BrowsePage, playlistLine, playlistPage, type Sender } from "./browse.svelte.ts";
     import CatalogCard from "./CatalogCard.svelte";
     import Shelf from "./Shelf.svelte";
     import ShelfSkeleton from "./ShelfSkeleton.svelte";

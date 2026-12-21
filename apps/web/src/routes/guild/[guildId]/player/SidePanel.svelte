@@ -17,7 +17,7 @@
     import HeadingSkeleton from "./HeadingSkeleton.svelte";
     import History from "./History.svelte";
     import Lyrics from "./Lyrics.svelte";
-    import { cutInLock, locked, type Access, type Tab } from "./player.ts";
+    import { type Access, cutInLock, locked, type Tab } from "./player.ts";
     import Queue from "./Queue.svelte";
     import TrackSkeleton from "./TrackSkeleton.svelte";
     import UpNext from "./UpNext.svelte";

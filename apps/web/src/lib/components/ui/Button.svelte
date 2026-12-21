@@ -7,7 +7,8 @@
     type Variant = "primary" | "secondary" | "danger" | "ghost" | "ghost-danger";
     type Size = "xs" | "sm" | "md" | "lg";
     type Props = { variant?: Variant; size?: Size; icon?: boolean; loading?: boolean; class?: ClassValue } & (
-        (HTMLButtonAttributes & { href?: undefined }) | (HTMLAnchorAttributes & { href: string })
+        | (HTMLButtonAttributes & { href?: undefined })
+        | (HTMLAnchorAttributes & { href: string })
     );
 
     let { variant = "secondary", size = "md", icon = false, loading = false, class: className, children, ...rest }: Props = $props();

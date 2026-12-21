@@ -11,7 +11,7 @@
     import MaterialSymbolsAutoplayRounded from "~icons/material-symbols/autoplay-rounded";
     import MaterialSymbolsRefreshRounded from "~icons/material-symbols/refresh-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
-    import { control, type Access } from "./player.ts";
+    import { type Access, control } from "./player.ts";
     import TrackRow from "./TrackRow.svelte";
 
     let {

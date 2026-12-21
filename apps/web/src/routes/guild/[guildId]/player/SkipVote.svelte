@@ -5,7 +5,7 @@
     import * as music from "#lib/music/music.remote.ts";
     import type { PlayerState, SkipVote } from "@square/api-client";
     import MaterialSymbolsSkipNextRounded from "~icons/material-symbols/skip-next-rounded";
-    import { control, skipping, type Access } from "./player.ts";
+    import { type Access, control, skipping } from "./player.ts";
 
     let { guild, player, vote, access }: { guild: string; player: PlayerState; vote: SkipVote; access: Access } = $props();
 

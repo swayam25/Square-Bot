@@ -63,10 +63,8 @@
     <meta property="og:image:alt" content="{SITE} banner" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- eslint-disable svelte/no-at-html-tags -->
     {#if !hidden && page.url.pathname === "/"}
         {@html `<script type="application/ld+json">${website}<` + "/script>"}
     {/if}
     {@html `<script id="discord:component-embed" type="application/json">${json(card)}<` + "/script>"}
-    <!-- eslint-enable svelte/no-at-html-tags -->
 </svelte:head>

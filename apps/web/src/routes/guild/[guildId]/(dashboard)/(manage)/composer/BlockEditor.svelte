@@ -27,6 +27,8 @@
     import ButtonField from "./ButtonField.svelte";
     import {
         accepts,
+        type Block,
+        type Container,
         copy,
         create,
         getComposer,
@@ -37,10 +39,8 @@
         MEDIA_TYPES,
         NO_ROOM,
         pickFiles,
-        uid,
-        type Block,
-        type Container,
         type Piece,
+        uid,
     } from "./composer.svelte.ts";
     import { INNER_KINDS, KINDS } from "./kinds.ts";
     import MediaField from "./MediaField.svelte";

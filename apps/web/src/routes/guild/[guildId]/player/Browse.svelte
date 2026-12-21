@@ -5,7 +5,7 @@
     import { tick, untrack } from "svelte";
     import MaterialSymbolsArrowBackRounded from "~icons/material-symbols/arrow-back-rounded";
     import ArtistPage from "./ArtistPage.svelte";
-    import { Sender, type BrowseNav, type BrowsePage } from "./browse.svelte.ts";
+    import { type BrowseNav, type BrowsePage, Sender } from "./browse.svelte.ts";
     import Home from "./Home.svelte";
     import ListPage from "./ListPage.svelte";
     import { type Access } from "./player.ts";

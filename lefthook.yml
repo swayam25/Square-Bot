@@ -18,13 +18,17 @@ pre-commit:
       run: uv lock
       stage_fixed: true
 
-    - name: prettier
-      glob: "*.{js,ts,svelte,css,json,html,yml,yaml}"
-      run: pnpm exec prettier --write --ignore-unknown {staged_files}
-      stage_fixed: true
+    - name: web
+      group:
+        piped: true
+        jobs:
+          - name: oxlint
+            root: apps/web/
+            glob: "*.{js,ts,svelte}"
+            run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files}
+            stage_fixed: true
 
-    - name: eslint
-      root: apps/web/
-      glob: "*.{js,ts,svelte}"
-      run: pnpm exec eslint --fix {staged_files}
-      stage_fixed: true
+          - name: oxfmt
+            glob: "*.{js,ts,svelte,css,json,html,yml,yaml}"
+            run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+            stage_fixed: true

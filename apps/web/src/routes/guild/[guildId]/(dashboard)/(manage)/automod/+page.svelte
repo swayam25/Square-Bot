@@ -34,15 +34,15 @@
     import {
         copy,
         KINDS,
+        type Mode,
         nativeChanges,
         nativeProblems,
         punishmentProblems,
         sameJson,
         squareProblems,
+        type Trigger,
         TRIGGER_ORDER,
         TRIGGERS,
-        type Mode,
-        type Trigger,
     } from "./automod.ts";
     import DiscordRuleEditor from "./DiscordRuleEditor.svelte";
     import Punishments from "./Punishments.svelte";

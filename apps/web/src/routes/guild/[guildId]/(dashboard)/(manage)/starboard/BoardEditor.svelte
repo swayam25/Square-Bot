@@ -22,7 +22,7 @@
     import MaterialSymbolsTagRounded from "~icons/material-symbols/tag-rounded";
     import MaterialSymbolsThumbDownRounded from "~icons/material-symbols/thumb-down-rounded";
     import MaterialSymbolsTrendingDownRounded from "~icons/material-symbols/trending-down-rounded";
-    import { AGES, LIMITS, type Draft, type Problems } from "./board.ts";
+    import { AGES, type Draft, LIMITS, type Problems } from "./board.ts";
     import BoardPreview from "./BoardPreview.svelte";
     import EmojiList from "./EmojiList.svelte";
 

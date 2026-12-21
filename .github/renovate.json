@@ -9,7 +9,7 @@
             "enabled": false
         },
         {
-            "description": "TypeScript 7 drops the JS API that svelte-check, typescript-eslint and SvelteKit still need",
+            "description": "TypeScript 7 drops the JS API that svelte-check and SvelteKit still need",
             "matchPackageNames": ["typescript"],
             "matchUpdateTypes": ["major"],
             "dependencyDashboardApproval": true

@@ -7,16 +7,13 @@
         "dev": "turbo run dev",
         "lint": "turbo run lint",
         "check": "turbo run check",
-        "format": "prettier --write .",
-        "format:check": "prettier --check .",
+        "format": "oxfmt",
+        "format:check": "oxfmt --check",
         "generate": "turbo run generate"
     },
     "devDependencies": {
-        "@ianvs/prettier-plugin-sort-imports": "4.7.1",
         "lefthook": "2.3.2",
-        "prettier": "3.10.2",
-        "prettier-plugin-svelte": "4.2.0",
-        "prettier-plugin-tailwindcss": "0.8.1",
+        "oxfmt": "0.83.0",
         "turbo": "2.11.14"
     },
     "packageManager": "pnpm@12.29.0",

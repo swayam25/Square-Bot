@@ -18,7 +18,7 @@
     import { Debounced } from "#lib/reactive/debounced.svelte.ts";
     import { toast } from "#lib/toast.svelte.ts";
     import type { Person, QueueState, Track } from "@square/api-client";
-    import { untrack, type Component, type Snippet } from "svelte";
+    import { type Component, type Snippet, untrack } from "svelte";
     import MaterialSymbolsArrowForwardRounded from "~icons/material-symbols/arrow-forward-rounded";
     import MaterialSymbolsCloseRounded from "~icons/material-symbols/close-rounded";
     import MaterialSymbolsPersonRemoveRounded from "~icons/material-symbols/person-remove-rounded";
@@ -28,7 +28,7 @@
     import MaterialSymbolsVerticalAlignBottomRounded from "~icons/material-symbols/vertical-align-bottom-rounded";
     import MaterialSymbolsVerticalAlignTopRounded from "~icons/material-symbols/vertical-align-top-rounded";
     import AutoplayPicks from "./AutoplayPicks.svelte";
-    import { control, locked, relocate, type Access, type QueueEntry } from "./player.ts";
+    import { type Access, control, locked, type QueueEntry, relocate } from "./player.ts";
     import QueueList from "./QueueList.svelte";
 
     let {

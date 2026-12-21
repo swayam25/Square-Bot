@@ -26,7 +26,7 @@
     import Toggle from "#lib/components/ui/Toggle.svelte";
     import Tooltip from "#lib/components/ui/Tooltip.svelte";
     import { formatCount, monthYear, plural } from "#lib/format.ts";
-    import { MODULES, type ModuleKey } from "#lib/settings/modules.ts";
+    import { type ModuleKey, MODULES } from "#lib/settings/modules.ts";
     import * as settings from "#lib/settings/settings.remote.ts";
     import { toast } from "#lib/toast.svelte.ts";
     import { refreshAll } from "$app/navigation";

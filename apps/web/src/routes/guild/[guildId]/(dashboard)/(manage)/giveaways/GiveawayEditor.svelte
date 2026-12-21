@@ -41,7 +41,7 @@
     import MaterialSymbolsSmartButtonRounded from "~icons/material-symbols/smart-button-rounded";
     import MaterialSymbolsTagRounded from "~icons/material-symbols/tag-rounded";
     import MaterialSymbolsTimerRounded from "~icons/material-symbols/timer-rounded";
-    import { bonusRow, LIMITS, lockedOnceEnded, roundedHour, STYLES, type Draft, type GiveawayStatus, type Problems } from "./giveaway.ts";
+    import { bonusRow, type Draft, type GiveawayStatus, LIMITS, lockedOnceEnded, type Problems, roundedHour, STYLES } from "./giveaway.ts";
     import GiveawayPreview from "./GiveawayPreview.svelte";
     import ImageInput from "./ImageInput.svelte";
 

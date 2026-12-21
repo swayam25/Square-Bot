@@ -23,7 +23,7 @@
     import Equalizer from "./Equalizer.svelte";
     import { trackLyrics } from "./lyrics.remote.ts";
     import More from "./More.svelte";
-    import { control, cutInLock, locked, type Access, type Tab } from "./player.ts";
+    import { type Access, control, cutInLock, locked, type Tab } from "./player.ts";
     import SearchPanel from "./SearchPanel.svelte";
     import ServerPill from "./ServerPill.svelte";
     import SidePanel from "./SidePanel.svelte";

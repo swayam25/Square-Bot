@@ -10,7 +10,7 @@
     import MaterialSymbolsCloseRounded from "~icons/material-symbols/close-rounded";
     import MaterialSymbolsImageRounded from "~icons/material-symbols/image-rounded";
     import MaterialSymbolsUploadRounded from "~icons/material-symbols/upload-rounded";
-    import { IMAGE_MAX_BYTES, IMAGE_TYPES, type Draft } from "./giveaway.ts";
+    import { type Draft, IMAGE_MAX_BYTES, IMAGE_TYPES } from "./giveaway.ts";
 
     let { draft = $bindable(), stored, error }: { draft: Draft; stored: string | null; error: string | null } = $props();
 

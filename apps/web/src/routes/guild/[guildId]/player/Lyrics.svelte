@@ -15,7 +15,7 @@
     import MaterialSymbolsRemoveRounded from "~icons/material-symbols/remove-rounded";
     import { lyricsSync, nudgeSync, SYNC_LIMIT_MS, SYNC_STEP_MS, syncLabel } from "./lyrics-sync.svelte.ts";
     import { trackLyrics } from "./lyrics.remote.ts";
-    import { glyphsOf, linesAt, sungLines, type SungLine } from "./lyrics.ts";
+    import { glyphsOf, linesAt, type SungLine, sungLines } from "./lyrics.ts";
     import { control } from "./player.ts";
 
     let {

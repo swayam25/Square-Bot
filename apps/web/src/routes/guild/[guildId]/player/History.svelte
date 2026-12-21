@@ -8,7 +8,7 @@
     import MaterialSymbolsAddRounded from "~icons/material-symbols/add-rounded";
     import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
-    import { control, locked, type Access } from "./player.ts";
+    import { type Access, control, locked } from "./player.ts";
     import TrackRow from "./TrackRow.svelte";
     import TrackSkeleton from "./TrackSkeleton.svelte";
 

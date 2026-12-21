@@ -30,8 +30,7 @@
         onrowclick?: (row: T) => void;
     } = $props();
 
-    const resolve = <S,>(updater: Updater<S>, previous: S): S =>
-        typeof updater === "function" ? (updater as (previous: S) => S)(previous) : updater;
+    const resolve = <S>(updater: Updater<S>, previous: S): S => (typeof updater === "function" ? (updater as (previous: S) => S)(previous) : updater);
 
     const table = createTable({
         features,

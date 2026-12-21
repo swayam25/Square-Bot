@@ -14,7 +14,9 @@
         customToken,
         customUrl,
         emojiScore,
+        type GroupKey,
         GROUPS,
+        type GuildEmoji,
         loadRecent,
         loadTone,
         saveTone,
@@ -22,12 +24,10 @@
         TONE_NAMES,
         toned,
         TONES,
-        type GroupKey,
-        type GuildEmoji,
         type UnicodeEmoji,
     } from "#lib/emoji/emoji.ts";
     import { mobile } from "#lib/media.ts";
-    import { tick, untrack, type Component } from "svelte";
+    import { type Component, tick, untrack } from "svelte";
     import type { ClassValue } from "svelte/elements";
     import MaterialSymbolsAddReactionRounded from "~icons/material-symbols/add-reaction-rounded";
     import MaterialSymbolsEmojiFoodBeverageRounded from "~icons/material-symbols/emoji-food-beverage-rounded";

@@ -1,5 +1,5 @@
 import { bot } from "#lib/server/bot.ts";
-import { botEmojis, type BotEmoji } from "@square/api-client";
+import { type BotEmoji, botEmojis } from "@square/api-client";
 
 const TTL = 60_000;
 let cached: { at: number; emojis: Promise<Record<string, BotEmoji>> } | undefined;

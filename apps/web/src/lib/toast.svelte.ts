@@ -1,4 +1,4 @@
-import { untrack, type Snippet } from "svelte";
+import { type Snippet, untrack } from "svelte";
 
 export type Tone = "success" | "info" | "warning" | "error" | "loading";
 export type ToastPerson = { name: string; avatarUrl: string | null };

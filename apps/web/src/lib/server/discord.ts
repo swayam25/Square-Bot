@@ -5,10 +5,10 @@ import {
     OAuth2Routes,
     OAuth2Scopes,
     PermissionFlagsBits,
-    RouteBases,
-    Routes,
     type RESTGetAPICurrentUserGuildsResult,
     type RESTGetAPICurrentUserResult,
+    RouteBases,
+    Routes,
 } from "discord-api-types/v10";
 import * as oauth from "oauth4webapi";
 

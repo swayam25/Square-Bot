@@ -20,7 +20,7 @@
     import MaterialSymbolsShieldPersonRounded from "~icons/material-symbols/shield-person-rounded";
     import MaterialSymbolsShieldRounded from "~icons/material-symbols/shield-rounded";
     import MaterialSymbolsTagRounded from "~icons/material-symbols/tag-rounded";
-    import { DURATIONS, LIMITS, PRESETS, TRIGGERS, type Mode, type NativeProblems } from "./automod.ts";
+    import { DURATIONS, LIMITS, type Mode, type NativeProblems, PRESETS, TRIGGERS } from "./automod.ts";
     import WordList from "./WordList.svelte";
 
     let {

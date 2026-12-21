@@ -11,7 +11,7 @@
     import DiscordSpoilerCover from "#lib/components/discord/DiscordSpoilerCover.svelte";
     import DiscordWindow from "#lib/components/discord/DiscordWindow.svelte";
     import { setGuildDiscord } from "#lib/discord/guild.svelte.ts";
-    import { getComposer, isVideo, parseEmoji, validUrl, type Block, type LinkButton, type Media } from "./composer.svelte.ts";
+    import { type Block, getComposer, isVideo, type LinkButton, type Media, parseEmoji, validUrl } from "./composer.svelte.ts";
 
     let { blocks, name, avatar, channel }: { blocks: Block[]; name: string; avatar: string; channel: string } = $props();
 

@@ -1,11 +1,11 @@
 import {
+    type ColumnDef,
     createSortedRowModel,
+    type RowData,
     rowSelectionFeature,
     rowSortingFeature,
     sortFn_basic,
     tableFeatures,
-    type ColumnDef,
-    type RowData,
 } from "@tanstack/svelte-table";
 
 export type TableColumnMeta = {
@@ -22,5 +22,5 @@ export const features = tableFeatures({
 });
 
 export type Features = typeof features;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// oxlint-disable-next-line typescript/no-explicit-any
 export type TableColumn<T extends RowData> = ColumnDef<Features, T, any>;

@@ -16,7 +16,7 @@
     import MaterialSymbolsSkipPreviousRounded from "~icons/material-symbols/skip-previous-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
     import Equalizer from "./Equalizer.svelte";
-    import { control, locked, skipping, type Access } from "./player.ts";
+    import { type Access, control, locked, skipping } from "./player.ts";
     import Volume from "./Volume.svelte";
 
     let {

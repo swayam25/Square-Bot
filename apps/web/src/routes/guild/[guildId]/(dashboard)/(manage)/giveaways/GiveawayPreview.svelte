@@ -22,7 +22,7 @@
     import MaterialSymbolsHistoryRounded from "~icons/material-symbols/history-rounded";
     import MaterialSymbolsLinkRounded from "~icons/material-symbols/link-rounded";
     import MaterialSymbolsPersonRounded from "~icons/material-symbols/person-rounded";
-    import { validUrl, type Draft, type GiveawayStatus } from "./giveaway.ts";
+    import { type Draft, type GiveawayStatus, validUrl } from "./giveaway.ts";
 
     let {
         draft,

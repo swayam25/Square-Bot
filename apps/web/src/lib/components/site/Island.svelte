@@ -2,7 +2,7 @@
     import Avatar from "#lib/components/ui/Avatar.svelte";
     import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import { mobile } from "#lib/media.ts";
-    import { toasts, type Toast, type Tone } from "#lib/toast.svelte.ts";
+    import { type Toast, toasts, type Tone } from "#lib/toast.svelte.ts";
     import type { Component } from "svelte";
     import { blur } from "svelte/transition";
     import MaterialSymbolsCheckCircleRounded from "~icons/material-symbols/check-circle-rounded";
