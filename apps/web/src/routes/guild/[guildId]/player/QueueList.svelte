@@ -154,8 +154,8 @@
     });
 
     // No move animation on top: it pins leaving rows in place while the others slide over them
-    function row(node: HTMLElement, _: unknown, { direction }: { direction: "in" | "out" | "both" }) {
-        if (quiet && direction === "in") return { duration: 0 };
+    function row(node: HTMLElement, _?: unknown, options?: { direction: "in" | "out" | "both" }) {
+        if (quiet && options?.direction === "in") return { duration: 0 };
         const height = node.offsetHeight;
         return {
             duration: 200,
