@@ -19,24 +19,23 @@ const INLINE = new Set([
 const PASSED = ["content-length", "content-range", "accept-ranges"];
 const ANSWER_WITHIN = 30_000;
 
-type Fetched = { data?: unknown; error?: unknown; request?: Request; response?: Response };
+type Fetched = { status: number; data?: unknown; error?: unknown; response: Response };
 type Fetch = (options: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Fetched>;
 
-/** Streams a stored file from the bot with range support. Pass a generated SDK call made with `parseAs: "stream"`. */
+// The SDK call must set `parseAs: "stream"` and `throwOnError: false`
 export async function streamFile(request: Request, fetch: Fetch): Promise<Response> {
     const range = request.headers.get("range");
     const answered = new AbortController();
     const timer = setTimeout(() => answered.abort(new DOMException("Square took too long to answer", "TimeoutError")), ANSWER_WITHIN);
-    const result = await fetch({
+    const { status, data, error, response } = await fetch({
         headers: range ? { range } : {},
         signal: AbortSignal.any([request.signal, answered.signal]),
     }).finally(() => clearTimeout(timer));
 
-    if (result.response?.status === 416) {
-        return new Response(null, { status: 416, headers: { "content-range": result.response.headers.get("content-range") ?? "" } });
+    if (status === 416) {
+        return new Response(null, { status, headers: { "content-range": response.headers.get("content-range") ?? "" } });
     }
-    const { data, response } = result;
-    if (!(data instanceof ReadableStream) || !response) refused(result);
+    if (!response.ok) refused(status, error);
 
     const upstream = response.headers;
     const type = upstream.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
@@ -55,5 +54,5 @@ export async function streamFile(request: Request, fetch: Fetch): Promise<Respon
         const value = upstream.get(name);
         if (value) headers.set(name, value);
     }
-    return new Response(data, { status: response.status, headers });
+    return new Response(data as ReadableStream | undefined, { status, headers });
 }

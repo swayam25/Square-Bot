@@ -10,10 +10,7 @@ export function squareEmojis() {
         const stale = cached?.emojis ?? Promise.resolve({});
         cached = {
             at: Date.now(),
-            emojis: botEmojis({ client: bot, signal: AbortSignal.timeout(1_500) }).then(
-                ({ data }) => data ?? stale,
-                () => stale,
-            ),
+            emojis: botEmojis({ client: bot, signal: AbortSignal.timeout(1_500) }).catch(() => stale),
         };
     }
     return cached.emojis;

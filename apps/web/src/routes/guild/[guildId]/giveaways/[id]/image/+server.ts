@@ -18,6 +18,7 @@ export const GET: RequestHandler = async ({ params, request }) => {
             headers: { ...guild.headers, ...headers },
             path: { guild_id: params.guildId, giveaway_id: id },
             parseAs: "stream",
+            throwOnError: false,
             signal,
         }),
     );

@@ -11,8 +11,8 @@ let pending: Promise<CommandCategory[] | null> | undefined;
 function fetchCommands() {
     pending ??= botCommands({ client: bot, signal: AbortSignal.timeout(3_000) })
         .then(
-            ({ data }) => {
-                if (data) fresh = { at: Date.now(), categories: data };
+            (categories) => {
+                fresh = { at: Date.now(), categories };
             },
             () => {},
         )

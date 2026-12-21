@@ -1,5 +1,5 @@
 import { inviteLeaderboard } from "#lib/invites/invites.remote.ts";
-import { forGuild, read } from "#lib/server/bot.ts";
+import { forGuild } from "#lib/server/bot.ts";
 import { command, query, requested } from "$app/server";
 import * as sdk from "@square/api-client";
 import * as schema from "@square/api-client/zod";
@@ -7,12 +7,12 @@ import { z } from "zod";
 
 const guildId = z.string().regex(/^\d{17,20}$/);
 
-export const guildChannels = query(guildId, (guild) => read(sdk.guildChannels(forGuild(guild))));
-export const guildRoles = query(guildId, (guild) => read(sdk.guildRoles(forGuild(guild))));
-export const botPermissions = query(guildId, (guild) => read(sdk.botPermissions(forGuild(guild))));
+export const guildChannels = query(guildId, (guild) => sdk.guildChannels(forGuild(guild)));
+export const guildRoles = query(guildId, (guild) => sdk.guildRoles(forGuild(guild)));
+export const botPermissions = query(guildId, (guild) => sdk.botPermissions(forGuild(guild)));
 
 export const searchMembers = query(z.object({ guild: guildId, q: z.string().trim().min(1).max(100) }), ({ guild, q }) =>
-    read(sdk.searchMembers({ ...forGuild(guild), query: { q } })),
+    sdk.searchMembers({ ...forGuild(guild), query: { q } }),
 );
 
 const BATCH = 100;
@@ -36,91 +36,91 @@ function byGuild<T extends { id: string }>(load: (guild: string, ids: string[]) 
 
 export const mentionedUser = query.batch(
     mention,
-    byGuild((guild, ids) => read(sdk.mentionedUsers({ ...forGuild(guild), query: { ids } }))),
+    byGuild((guild, ids) => sdk.mentionedUsers({ ...forGuild(guild), query: { ids } })),
 );
 export const mentionedChannel = query.batch(
     mention,
-    byGuild((guild, ids) => read(sdk.mentionedChannels({ ...forGuild(guild), query: { ids } }))),
+    byGuild((guild, ids) => sdk.mentionedChannels({ ...forGuild(guild), query: { ids } })),
 );
 
-export const logSettings = query(guildId, (guild) => read(sdk.getLogSettings(forGuild(guild))));
+export const logSettings = query(guildId, (guild) => sdk.getLogSettings(forGuild(guild)));
 
-export const updateLogs = command(schema.zLogPatch.extend({ guild: guildId }), async ({ guild, ...body }) => {
-    logSettings(guild).set(await read(sdk.updateLogSettings({ ...forGuild(guild), body })));
+export const updateLogs = command(schema.logPatchSchema.extend({ guild: guildId }), async ({ guild, ...body }) => {
+    logSettings(guild).set(await sdk.updateLogSettings({ ...forGuild(guild), body }));
 });
 
-export const resetLogs = command(guildId, (guild) => read(sdk.resetLogSettings(forGuild(guild))));
+export const resetLogs = command(guildId, (guild) => sdk.resetLogSettings(forGuild(guild)));
 
 export const setUpLogs = command(guildId, async (guild) => {
-    const next = await read(sdk.setUpLogs(forGuild(guild)));
+    const next = await sdk.setUpLogs(forGuild(guild));
     await Promise.all([guildChannels(guild).refresh(), botPermissions(guild).refresh()]);
     return next;
 });
 
-export const inviteSettings = query(guildId, (guild) => read(sdk.getInviteSettings(forGuild(guild))));
+export const inviteSettings = query(guildId, (guild) => sdk.getInviteSettings(forGuild(guild)));
 
-export const updateInvites = command(schema.zInvitePatch.extend({ guild: guildId }), async ({ guild, ...body }) => {
-    inviteSettings(guild).set(await read(sdk.updateInviteSettings({ ...forGuild(guild), body })));
+export const updateInvites = command(schema.invitePatchSchema.extend({ guild: guildId }), async ({ guild, ...body }) => {
+    inviteSettings(guild).set(await sdk.updateInviteSettings({ ...forGuild(guild), body }));
 });
 
-export const resetInvites = command(guildId, (guild) => read(sdk.resetInviteSettings(forGuild(guild))));
+export const resetInvites = command(guildId, (guild) => sdk.resetInviteSettings(forGuild(guild)));
 export const resetInviteCounts = command(guildId, async (guild) => {
-    const reset = await read(sdk.resetInviteCounts(forGuild(guild)));
+    const reset = await sdk.resetInviteCounts(forGuild(guild));
     await requested(inviteLeaderboard, 1).refreshAll();
     return reset;
 });
 
-export const musicSettings = query(guildId, (guild) => read(sdk.getMusicSettings(forGuild(guild))));
+export const musicSettings = query(guildId, (guild) => sdk.getMusicSettings(forGuild(guild)));
 
-export const updateMusic = command(schema.zMusicPatch.extend({ guild: guildId }), async ({ guild, ...body }) => {
-    musicSettings(guild).set(await read(sdk.updateMusicSettings({ ...forGuild(guild), body })));
+export const updateMusic = command(schema.musicPatchSchema.extend({ guild: guildId }), async ({ guild, ...body }) => {
+    musicSettings(guild).set(await sdk.updateMusicSettings({ ...forGuild(guild), body }));
 });
 
 export const createRequestChannel = command(guildId, async (guild) => {
-    musicSettings(guild).set(await read(sdk.createRequestChannel(forGuild(guild))));
+    musicSettings(guild).set(await sdk.createRequestChannel(forGuild(guild)));
     await guildChannels(guild).refresh();
 });
 
 // These run from a confirm dialog, so they return the fresh settings instead of setting the query (see ResetButton)
 export const removeRequestChannel = command(guildId, async (guild) => {
-    const { notes } = await read(sdk.removeRequestChannel(forGuild(guild)));
+    const { notes } = await sdk.removeRequestChannel(forGuild(guild));
     await guildChannels(guild).refresh();
-    return { notes, settings: await read(sdk.getMusicSettings(forGuild(guild))) };
+    return { notes, settings: await sdk.getMusicSettings(forGuild(guild)) };
 });
 
 export const resetMusic = command(guildId, async (guild) => {
-    const { notes } = await read(sdk.resetMusicSettings(forGuild(guild)));
+    const { notes } = await sdk.resetMusicSettings(forGuild(guild));
     await guildChannels(guild).refresh();
-    return { notes, settings: await read(sdk.getMusicSettings(forGuild(guild))) };
+    return { notes, settings: await sdk.getMusicSettings(forGuild(guild)) };
 });
 
-export const ticketSettings = query(guildId, (guild) => read(sdk.getTicketSettings(forGuild(guild))));
+export const ticketSettings = query(guildId, (guild) => sdk.getTicketSettings(forGuild(guild)));
 
-export const updateTickets = command(schema.zTicketPatch.extend({ guild: guildId }), async ({ guild, ...body }) => {
-    ticketSettings(guild).set(await read(sdk.updateTicketSettings({ ...forGuild(guild), body })));
+export const updateTickets = command(schema.ticketPatchSchema.extend({ guild: guildId }), async ({ guild, ...body }) => {
+    ticketSettings(guild).set(await sdk.updateTicketSettings({ ...forGuild(guild), body }));
 });
 
 export const createTicketPanel = command(guildId, async (guild) => {
-    ticketSettings(guild).set(await read(sdk.createTicketPanel(forGuild(guild))));
+    ticketSettings(guild).set(await sdk.createTicketPanel(forGuild(guild)));
     await guildChannels(guild).refresh();
 });
 
 export const removeTicketPanel = command(guildId, async (guild) => {
-    const { notes } = await read(sdk.removeTicketPanel(forGuild(guild)));
+    const { notes } = await sdk.removeTicketPanel(forGuild(guild));
     await guildChannels(guild).refresh();
-    return { notes, settings: await read(sdk.getTicketSettings(forGuild(guild))) };
+    return { notes, settings: await sdk.getTicketSettings(forGuild(guild)) };
 });
 
 export const resetTickets = command(guildId, async (guild) => {
-    const { notes } = await read(sdk.resetTicketSettings(forGuild(guild)));
+    const { notes } = await sdk.resetTicketSettings(forGuild(guild));
     await guildChannels(guild).refresh();
-    return { notes, settings: await read(sdk.getTicketSettings(forGuild(guild))) };
+    return { notes, settings: await sdk.getTicketSettings(forGuild(guild)) };
 });
 
-export const resetEverything = command(guildId, async (guild) => (await read(sdk.resetAllSettings(forGuild(guild)))).notes);
+export const resetEverything = command(guildId, async (guild) => (await sdk.resetAllSettings(forGuild(guild))).notes);
 
-export const moduleSettings = query(guildId, (guild) => read(sdk.getModuleSettings(forGuild(guild))));
+export const moduleSettings = query(guildId, (guild) => sdk.getModuleSettings(forGuild(guild)));
 
-export const updateModules = command(schema.zModulePatch.extend({ guild: guildId }), async ({ guild, ...body }) => {
-    moduleSettings(guild).set(await read(sdk.updateModuleSettings({ ...forGuild(guild), body })));
+export const updateModules = command(schema.modulePatchSchema.extend({ guild: guildId }), async ({ guild, ...body }) => {
+    moduleSettings(guild).set(await sdk.updateModuleSettings({ ...forGuild(guild), body }));
 });

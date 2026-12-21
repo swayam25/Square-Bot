@@ -1,5 +1,5 @@
 import type { EmojiData, GroupKey, UnicodeEmoji } from "#lib/emoji/emoji.ts";
-import { forGuild, read } from "#lib/server/bot.ts";
+import { forGuild } from "#lib/server/bot.ts";
 import { prerender, query } from "$app/server";
 import * as sdk from "@square/api-client";
 import data from "emojibase-data/en/data.json";
@@ -22,7 +22,7 @@ const SOURCE_GROUPS: Record<GroupKey, number> = {
     flags: 9,
 };
 
-export const guildEmojis = query(z.string().regex(/^\d{17,20}$/), (guild) => read(sdk.guildEmojis(forGuild(guild))));
+export const guildEmojis = query(z.string().regex(/^\d{17,20}$/), (guild) => sdk.guildEmojis(forGuild(guild)));
 
 export const emojiData = prerender((): EmojiData => {
     const groups = Object.fromEntries(Object.keys(SOURCE_GROUPS).map((key) => [key, [] as UnicodeEmoji[]])) as EmojiData;

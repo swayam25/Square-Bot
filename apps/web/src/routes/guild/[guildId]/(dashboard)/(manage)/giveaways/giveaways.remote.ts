@@ -1,4 +1,4 @@
-import { forGuild, read } from "#lib/server/bot.ts";
+import { forGuild } from "#lib/server/bot.ts";
 import { command, query, requested } from "$app/server";
 import * as sdk from "@square/api-client";
 import * as schema from "@square/api-client/zod";
@@ -16,10 +16,10 @@ export const giveawayList = query(
         q: z.string().max(100),
         page: z.int().min(1).max(100_000),
     }),
-    ({ guild, q, ...params }) => read(sdk.listGiveaways({ ...forGuild(guild), query: { ...params, ...(q.trim() && { q: q.trim() }) } })),
+    ({ guild, q, ...params }) => sdk.listGiveaways({ ...forGuild(guild), query: { ...params, ...(q.trim() && { q: q.trim() }) } }),
 );
 
-export const giveaway = query(one, (args) => read(sdk.getGiveaway(path(args))));
+export const giveaway = query(one, (args) => sdk.getGiveaway(path(args)));
 
 export const entrantList = query(
     one.extend({
@@ -28,7 +28,7 @@ export const entrantList = query(
         order: z.enum(["asc", "desc"]),
         page: z.int().min(1).max(100_000),
     }),
-    ({ guild, id, q, ...params }) => read(sdk.listEntrants({ ...path({ guild, id }), query: { ...params, ...(q.trim() && { q: q.trim() }) } })),
+    ({ guild, id, q, ...params }) => sdk.listEntrants({ ...path({ guild, id }), query: { ...params, ...(q.trim() && { q: q.trim() }) } }),
 );
 
 async function refreshed<T>(result: Promise<T>) {
@@ -37,24 +37,24 @@ async function refreshed<T>(result: Promise<T>) {
     return done;
 }
 
-export const createGiveaway = command(schema.zGiveawayCreate.extend({ guild: snowflake }), ({ guild, ...body }) =>
-    read(sdk.createGiveaway({ ...forGuild(guild), body })),
+export const createGiveaway = command(schema.giveawayCreateSchema.extend({ guild: snowflake }), ({ guild, ...body }) =>
+    sdk.createGiveaway({ ...forGuild(guild), body }),
 );
 
-export const updateGiveaway = command(one.extend({ changes: schema.zGiveawayPatch }), ({ changes, ...args }) =>
-    read(sdk.updateGiveaway({ ...path(args), body: changes })),
+export const updateGiveaway = command(one.extend({ changes: schema.giveawayPatchSchema }), ({ changes, ...args }) =>
+    sdk.updateGiveaway({ ...path(args), body: changes }),
 );
 
-export const startGiveaway = command(one, (args) => refreshed(read(sdk.startGiveaway(path(args)))));
-export const endGiveaway = command(one, (args) => refreshed(read(sdk.endGiveaway(path(args)))));
+export const startGiveaway = command(one, (args) => refreshed(sdk.startGiveaway(path(args))));
+export const endGiveaway = command(one, (args) => refreshed(sdk.endGiveaway(path(args))));
 export const rerollGiveaway = command(one.extend({ userIds: z.array(snowflake).max(50).nullable() }), ({ userIds, ...args }) =>
-    refreshed(read(sdk.rerollGiveaway({ ...path(args), body: { userIds } }))),
+    refreshed(sdk.rerollGiveaway({ ...path(args), body: { userIds } })),
 );
-export const deleteGiveaway = command(one, (args) => refreshed(read(sdk.deleteGiveaway(path(args)))));
+export const deleteGiveaway = command(one, (args) => refreshed(sdk.deleteGiveaway(path(args))));
 
-export const setEntrantBonus = command(one.extend(schema.zEntrantBonus.shape), ({ userIds, bonus, ...args }) =>
-    refreshed(read(sdk.setEntrantBonus({ ...path(args), body: { userIds, bonus } }))),
+export const setEntrantBonus = command(one.extend(schema.entrantBonusSchema.shape), ({ userIds, bonus, ...args }) =>
+    refreshed(sdk.setEntrantBonus({ ...path(args), body: { userIds, bonus } })),
 );
-export const removeEntrants = command(one.extend(schema.zEntrantRemove.shape), ({ userIds, ...args }) =>
-    refreshed(read(sdk.removeEntrants({ ...path(args), body: { userIds } }))),
+export const removeEntrants = command(one.extend(schema.entrantRemoveSchema.shape), ({ userIds, ...args }) =>
+    refreshed(sdk.removeEntrants({ ...path(args), body: { userIds } })),
 );

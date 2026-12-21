@@ -4092,13 +4092,9 @@
             "name": "q",
             "in": "query",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ],
               "maxLength": 100
             },
@@ -5022,13 +5018,9 @@
             "name": "range",
             "in": "header",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ]
             },
             "required": false,
@@ -5162,13 +5154,9 @@
             "name": "q",
             "in": "query",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ],
               "maxLength": 100
             },
@@ -5742,13 +5730,9 @@
             "name": "range",
             "in": "header",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ]
             },
             "required": false,
@@ -6224,13 +6208,9 @@
             "name": "q",
             "in": "query",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ],
               "maxLength": 100
             },
@@ -8851,13 +8831,9 @@
             "name": "q",
             "in": "query",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ],
               "maxLength": 200,
               "minLength": 1,
@@ -8873,13 +8849,9 @@
             "name": "requester",
             "in": "query",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ],
               "pattern": "^\\d{17,20}$",
               "description": "Only tracks this member added"
@@ -8986,13 +8958,9 @@
             "name": "q",
             "in": "query",
             "schema": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "type": [
+                "string",
+                "null"
               ],
               "maxLength": 100,
               "minLength": 1,
@@ -10298,7 +10266,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
+                  "anyOf": [
                     {
                       "$ref": "#/components/schemas/SavedQueue"
                     },
@@ -10537,7 +10505,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
+                  "anyOf": [
                     {
                       "$ref": "#/components/schemas/SavedTracks"
                     },
@@ -13690,25 +13658,17 @@
       "AutomodPatch": {
         "properties": {
           "rules": {
-            "oneOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/SquareRule"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "$ref": "#/components/schemas/SquareRule"
+            },
+            "type": "array",
             "maxItems": 16
           },
           "punishments": {
-            "oneOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/Punishment"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "$ref": "#/components/schemas/Punishment"
+            },
+            "type": "array",
             "maxItems": 10
           }
         },
@@ -13741,76 +13701,44 @@
       "AutorolePatch": {
         "properties": {
           "roleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "botRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "splitBots": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "users": {
-            "oneOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/AutoroleUserPatch"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "$ref": "#/components/schemas/AutoroleUserPatch"
+            },
+            "type": "array",
             "maxItems": 50
           },
           "delay": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 3600
           },
           "waitForScreening": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "sticky": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "stickyIgnoreIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 25
           }
         },
@@ -14012,13 +13940,9 @@
             "type": "array"
           },
           "permissions": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d+$",
             "description": "Discord permission bits as a decimal string"
@@ -14049,11 +13973,7 @@
             "type": "string"
           },
           "id": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
@@ -14106,76 +14026,48 @@
             "type": "string"
           },
           "nick": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "bio": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "avatarUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "bannerUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "globalBio": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "globalAvatarUrl": {
             "type": "string"
           },
           "globalBannerUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "bannerColor": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -14196,50 +14088,34 @@
       "BotProfilePatch": {
         "properties": {
           "nick": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 32,
             "minLength": 1
           },
           "bio": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 190,
             "minLength": 1
           },
           "avatar": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 11184835,
             "pattern": "^data:image/(png|jpeg|gif);base64,",
             "description": "A PNG, JPEG or GIF as a base64 data URI"
           },
           "banner": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 11184835,
             "pattern": "^data:image/(png|jpeg|gif);base64,",
@@ -14268,33 +14144,21 @@
             "type": "array"
           },
           "year": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "playUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "explicit": {
@@ -14320,23 +14184,15 @@
             "$ref": "#/components/schemas/CatalogAlbum"
           },
           "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "duration": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "trackCount": {
@@ -14368,23 +14224,15 @@
             "type": "string"
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "subscribers": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -14406,53 +14254,33 @@
             "type": "string"
           },
           "bannerUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "subscribers": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "audience": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "playUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "songs": {
@@ -14512,33 +14340,21 @@
             "type": "string"
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "subscribers": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "rank": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "trend": {
@@ -14577,7 +14393,7 @@
             "type": "array"
           },
           "top": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogPlaylist"
               },
@@ -14593,7 +14409,7 @@
             "type": "array"
           },
           "trending": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogPlaylist"
               },
@@ -14643,33 +14459,21 @@
             "type": "string"
           },
           "author": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "trackCount": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "playUrl": {
@@ -14693,23 +14497,15 @@
             "$ref": "#/components/schemas/CatalogPlaylist"
           },
           "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "duration": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "tracks": {
@@ -14731,13 +14527,9 @@
       "CatalogRef": {
         "properties": {
           "id": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "name": {
@@ -14754,7 +14546,7 @@
       "CatalogSearch": {
         "properties": {
           "top": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogTop"
               },
@@ -14817,23 +14609,15 @@
             "type": "string"
           },
           "uri": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "lengthMs": {
@@ -14846,17 +14630,13 @@
             "type": "string"
           },
           "isrc": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "requester": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -14872,7 +14652,7 @@
             "type": "array"
           },
           "album": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRef"
               },
@@ -14929,7 +14709,7 @@
       "CatalogTop": {
         "properties": {
           "song": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogSong"
               },
@@ -14939,7 +14719,7 @@
             ]
           },
           "album": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogAlbum"
               },
@@ -14949,7 +14729,7 @@
             ]
           },
           "artist": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogArtist"
               },
@@ -14959,7 +14739,7 @@
             ]
           },
           "playlist": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogPlaylist"
               },
@@ -15001,13 +14781,9 @@
             ]
           },
           "parentId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -15035,7 +14811,7 @@
             "type": "string"
           },
           "module": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Module"
               },
@@ -15107,7 +14883,7 @@
             "type": "array"
           },
           "min": {
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "integer"
               },
@@ -15120,7 +14896,7 @@
             ]
           },
           "max": {
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "integer"
               },
@@ -15156,13 +14932,9 @@
             "type": "string"
           },
           "note": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -15395,13 +15167,9 @@
             "type": "integer"
           },
           "endedAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "posted": {
@@ -15411,13 +15179,9 @@
             "type": "string"
           },
           "messageUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "host": {
@@ -15460,80 +15224,52 @@
             "type": "array"
           },
           "pingRoleId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "winnerRoleId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "imageUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "imageFile": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "imageSrc": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "buttonLabel": {
             "type": "string"
           },
           "buttonEmoji": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "buttonStyle": {
@@ -15609,13 +15345,9 @@
             "default": 1
           },
           "startsAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ],
             "description": "Unix ms"
           },
@@ -15625,13 +15357,9 @@
             "description": "Unix ms"
           },
           "hostId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -15680,60 +15408,40 @@
             "maxItems": 10
           },
           "pingRoleId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "winnerRoleId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
           "imageUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 2048,
             "pattern": "^https://\\S+$"
           },
           "imageData": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 11184835,
             "pattern": "^data:image/(png|jpeg|gif|webp);base64,",
@@ -15745,13 +15453,9 @@
             "default": "Enter"
           },
           "buttonEmoji": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 100,
             "minLength": 1
@@ -15817,217 +15521,129 @@
       "GiveawayPatch": {
         "properties": {
           "channelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "prize": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "maxLength": 256,
             "minLength": 1
           },
           "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "maxLength": 2000
           },
           "winnerCount": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 50,
             "minimum": 1
           },
           "startsAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "description": "Unix ms"
           },
           "endsAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "description": "Unix ms"
           },
           "hostId": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "requiredRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "requireAllRoles": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "blockedRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "minAccountDays": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 3650
           },
           "minMemberDays": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 3650
           },
           "minInvites": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 10000
           },
           "bonusRoles": {
-            "oneOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/BonusRole"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "$ref": "#/components/schemas/BonusRole"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "pingRoleId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "winnerRoleId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
           "imageUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 2048,
             "pattern": "^https://\\S+$"
           },
           "imageData": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "maxLength": 11184835,
             "pattern": "^data:image/(png|jpeg|gif|webp);base64,",
             "description": "A PNG, JPEG, GIF or WebP as a base64 data URI"
           },
           "buttonLabel": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "maxLength": 40
           },
           "buttonEmoji": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 100,
             "minLength": 1
           },
           "buttonStyle": {
-            "oneOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "blurple",
-                  "green",
-                  "grey",
-                  "red"
-                ]
-              }
+            "type": "string",
+            "enum": [
+              "blurple",
+              "green",
+              "grey",
+              "red"
             ]
           }
         },
@@ -16069,13 +15685,9 @@
             "type": "integer"
           },
           "endedAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "posted": {
@@ -16108,13 +15720,9 @@
             "type": "string"
           },
           "iconUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "memberCount": {
@@ -16204,11 +15812,7 @@
       "InvitePatch": {
         "properties": {
           "fakeDays": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 365
           }
         },
@@ -16219,13 +15823,9 @@
       "InviteProfile": {
         "properties": {
           "rank": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "user": {
@@ -16250,7 +15850,7 @@
             "type": "integer"
           },
           "invitedBy": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -16336,85 +15936,57 @@
       "LogChannels": {
         "properties": {
           "moderation": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "automod": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "members": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "messages": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "voice": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "server": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "tickets": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -16427,85 +15999,57 @@
       "LogChannelsPatch": {
         "properties": {
           "moderation": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "automod": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "members": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "messages": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "voice": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "server": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "tickets": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -16518,78 +16062,58 @@
       "LogPatch": {
         "properties": {
           "channels": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/LogChannelsPatch"
-              }
-            ]
+            "$ref": "#/components/schemas/LogChannelsPatch"
           },
           "disabledEvents": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "bans",
-                    "kicks",
-                    "timeouts",
-                    "warnings",
-                    "discord_rules",
-                    "square_rules",
-                    "joins",
-                    "leaves",
-                    "nicknames",
-                    "member_roles",
-                    "profiles",
-                    "edits",
-                    "deletes",
-                    "purges",
-                    "pins",
-                    "voice_activity",
-                    "voice_moderation",
-                    "channels",
-                    "roles",
-                    "server_profile",
-                    "emojis",
-                    "invites",
-                    "webhooks",
-                    "bots",
-                    "automod_rules"
-                  ]
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "bans",
+                "kicks",
+                "timeouts",
+                "warnings",
+                "discord_rules",
+                "square_rules",
+                "joins",
+                "leaves",
+                "nicknames",
+                "member_roles",
+                "profiles",
+                "edits",
+                "deletes",
+                "purges",
+                "pins",
+                "voice_activity",
+                "voice_moderation",
+                "channels",
+                "roles",
+                "server_profile",
+                "emojis",
+                "invites",
+                "webhooks",
+                "bots",
+                "automod_rules"
+              ]
+            },
+            "type": "array",
             "maxItems": 25
           },
           "ignoredChannelIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 50
           },
           "ignoredRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 25
           },
           "skipBots": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           }
         },
         "type": "object",
@@ -16727,13 +16251,9 @@
             "type": "string"
           },
           "guildIconUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -16756,25 +16276,17 @@
             "pattern": "^(https?|discord)://\\S+$"
           },
           "label": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 80,
             "minLength": 1
           },
           "emoji": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 100,
             "minLength": 1
@@ -16799,7 +16311,7 @@
         "properties": {
           "children": {
             "items": {
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/components/schemas/MessageTextDisplay"
                 },
@@ -16825,13 +16337,9 @@
             "minItems": 1
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
@@ -16904,13 +16412,9 @@
             "description": "An https URL, or attachment://<name> for an uploaded file"
           },
           "description": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 1024
           },
@@ -16958,7 +16462,7 @@
             "minItems": 1
           },
           "accessory": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/MessageThumbnail"
               },
@@ -16989,7 +16493,7 @@
           },
           "components": {
             "items": {
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/components/schemas/MessageContainer"
                 },
@@ -17018,25 +16522,17 @@
             "minItems": 1
           },
           "username": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 80,
             "minLength": 1
           },
           "avatarUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 2048,
             "pattern": "^https://\\S+$"
@@ -17193,46 +16689,22 @@
       "ModulePatch": {
         "properties": {
           "logs": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "tickets": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "invites": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "giveaways": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "starboard": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "autorole": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           }
         },
         "type": "object",
@@ -17274,33 +16746,21 @@
       "MusicPatch": {
         "properties": {
           "stayChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "djMode": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "djRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 5
           }
         },
@@ -17311,25 +16771,17 @@
       "MusicSettings": {
         "properties": {
           "requestChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "stayChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -17409,13 +16861,9 @@
             "type": "array"
           },
           "mentionLimit": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "raidProtection": {
@@ -17425,35 +16873,23 @@
             "type": "boolean"
           },
           "blockMessage": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "alertChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "timeoutSeconds": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "blockInteraction": {
@@ -17523,155 +16959,95 @@
       "NativeRulePatch": {
         "properties": {
           "name": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "maxLength": 100,
             "minLength": 1
           },
           "enabled": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "keywords": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 1000
           },
           "patterns": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "allowList": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 1000
           },
           "presets": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "profanity",
-                    "sexual_content",
-                    "slurs"
-                  ]
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "profanity",
+                "sexual_content",
+                "slurs"
+              ]
+            },
+            "type": "array",
             "maxItems": 3
           },
           "mentionLimit": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 50,
             "minimum": 1
           },
           "raidProtection": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "block": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "blockMessage": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "maxLength": 150
           },
           "alertChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "timeoutSeconds": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ],
             "maximum": 2419200,
             "minimum": 60
           },
           "blockInteraction": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "exemptRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 20
           },
           "exemptChannelIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 50
           }
         },
@@ -17766,39 +17142,27 @@
       "PlayerState": {
         "properties": {
           "voiceChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "voiceChannelName": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "pingMs": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "track": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Track"
               },
@@ -17849,7 +17213,7 @@
             "type": "integer"
           },
           "failure": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TrackFailure"
               },
@@ -17859,7 +17223,7 @@
             ]
           },
           "vote": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/SkipVote"
               },
@@ -17903,13 +17267,9 @@
             "type": "integer"
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -17949,13 +17309,9 @@
             ]
           },
           "seconds": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ],
             "maximum": 2419200,
             "minimum": 60
@@ -18090,13 +17446,9 @@
             "type": "array"
           },
           "autoplayRefreshAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           }
         },
@@ -18165,16 +17517,12 @@
       "Reroll": {
         "properties": {
           "userIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
             ],
             "maxItems": 50
           }
@@ -18194,33 +17542,21 @@
             "type": "string"
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "iconUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "emoji": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "position": {
@@ -18296,7 +17632,7 @@
       "SearchResults": {
         "properties": {
           "playlist": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/PlaylistInfo"
               },
@@ -18344,23 +17680,15 @@
             "type": "string"
           },
           "uri": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "lengthMs": {
@@ -18373,17 +17701,13 @@
             "type": "string"
           },
           "isrc": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "requester": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -18485,7 +17809,7 @@
       "SkipVote": {
         "properties": {
           "startedBy": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -18543,23 +17867,15 @@
             "type": "boolean"
           },
           "amount": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "seconds": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "channelIds": {
@@ -18637,13 +17953,9 @@
             "type": "integer"
           },
           "dropBelow": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "selfVote": {
@@ -18673,26 +17985,18 @@
             "type": "array"
           },
           "maxAgeDays": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "followDeletes": {
             "type": "boolean"
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "posts": {
@@ -18750,139 +18054,83 @@
       "StarboardPatch": {
         "properties": {
           "channelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              }
-            ],
+            "type": "string",
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "enabled": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "emojis": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 5
           },
           "downvoteEmojis": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 5
           },
           "threshold": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 1000,
             "minimum": 1
           },
           "dropBelow": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ],
             "maximum": 1000,
             "minimum": 1
           },
           "selfVote": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "allowBots": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "channelMode": {
-            "oneOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "all",
-                  "only",
-                  "except"
-                ]
-              }
+            "type": "string",
+            "enum": [
+              "all",
+              "only",
+              "except"
             ]
           },
           "channelIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 50
           },
           "blockedRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 25
           },
           "maxAgeDays": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ],
             "maximum": 365,
             "minimum": 1
           },
           "followDeletes": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           },
           "color": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^#[0-9a-fA-F]{6}$"
           }
@@ -18894,7 +18142,7 @@
       "SuggestedTracks": {
         "properties": {
           "artist": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CatalogRef"
               },
@@ -18948,32 +18196,24 @@
             ]
           },
           "channelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "channelName": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "opener": {
             "$ref": "#/components/schemas/Person"
           },
           "claimedBy": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -18989,47 +18229,31 @@
             "type": "integer"
           },
           "closedAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "deletedAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "removesAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "messages": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "closedBy": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -19082,32 +18306,24 @@
             ]
           },
           "channelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "channelName": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "opener": {
             "$ref": "#/components/schemas/Person"
           },
           "claimedBy": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -19123,43 +18339,27 @@
             "type": "integer"
           },
           "closedAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "deletedAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "removesAt": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "messages": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           }
         },
@@ -19223,43 +18423,27 @@
       "TicketPatch": {
         "properties": {
           "categoryId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
           },
           "supportRoleIds": {
-            "oneOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "maxItems": 10
           },
           "maxOpen": {
-            "oneOf": [
-              {
-                "type": "integer"
-              }
-            ],
+            "type": "integer",
             "maximum": 25,
             "minimum": 1
           },
           "confirmClose": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              }
-            ]
+            "type": "boolean"
           }
         },
         "type": "object",
@@ -19269,13 +18453,9 @@
       "TicketSettings": {
         "properties": {
           "categoryId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -19295,13 +18475,9 @@
             "type": "boolean"
           },
           "panelChannelId": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ],
             "pattern": "^\\d{17,20}$",
             "description": "A Discord ID"
@@ -19326,7 +18502,7 @@
             "type": "boolean"
           },
           "transcript": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Transcript"
               },
@@ -19368,23 +18544,15 @@
             "type": "string"
           },
           "uri": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "artworkUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "lengthMs": {
@@ -19397,17 +18565,13 @@
             "type": "string"
           },
           "isrc": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "requester": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
@@ -19438,13 +18602,9 @@
             "type": "string"
           },
           "reason": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "at": {
@@ -19540,7 +18700,7 @@
             "type": "array"
           },
           "accessory": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TranscriptComponent"
               },
@@ -19562,7 +18722,7 @@
             "default": ""
           },
           "emoji": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TranscriptEmoji"
               },
@@ -19668,13 +18828,9 @@
             "default": ""
           },
           "time": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "components": {
@@ -19772,23 +18928,15 @@
             "default": "file"
           },
           "width": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "height": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "stored": {
@@ -19823,7 +18971,7 @@
             "default": false
           },
           "command": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TranscriptCommand"
               },
@@ -19844,7 +18992,7 @@
             "default": ""
           },
           "reply": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/TranscriptReply"
               },
@@ -20042,13 +19190,9 @@
             "type": "boolean"
           },
           "queueLock": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -20069,33 +19213,21 @@
             "type": "array"
           },
           "bitrate": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "region": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "endpoint": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           }
         },
@@ -20205,13 +19337,9 @@
             "type": "boolean"
           },
           "rank": {
-            "oneOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "integer",
+              "null"
             ]
           },
           "total": {
@@ -20248,13 +19376,9 @@
             "type": "integer"
           },
           "punishment": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "string",
+              "null"
             ]
           },
           "punished": {
@@ -20285,7 +19409,7 @@
             "type": "string"
           },
           "moderator": {
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Person"
               },
