@@ -54,7 +54,7 @@ jobs:
           LAVALINK_HOST: localhost
           LAVALINK_PASSWORD: ci
         run: |
-          pnpm run generate
+          pnpm --filter @square/api-client run generate
           git diff --exit-code -- packages/api-client
 
       - name: Build
