@@ -220,7 +220,7 @@ importers:
         version: 6.7.6
       '@codemirror/view':
         specifier: ^6.44.3
-        version: 6.44.3
+        version: 6.44.5
       '@emoji-components/twemoji-font':
         specifier: 1.0.0-alpha.4
         version: 1.0.0-alpha.4
@@ -256,10 +256,10 @@ importers:
         version: 9.3.2(svelte@5.61.1)
       '@videojs/html':
         specifier: ^10.9.0
-        version: 10.9.0
+        version: 10.10.0
       discord-api-types:
         specifier: ^0.38.62
-        version: 0.38.64
+        version: 0.38.65
       emojibase-data:
         specifier: 18.0.0
         version: 18.0.0(emojibase@18.0.0)
@@ -268,13 +268,13 @@ importers:
         version: 11.13.0
       layerchart:
         specifier: ^2.16.0
-        version: 2.17.0(svelte@5.61.1)
+        version: 2.17.1(svelte@5.61.1)
       oauth4webapi:
         specifier: ^3.8.9
         version: 3.8.9
       ws:
         specifier: ^8.23.2
-        version: 8.23.2
+        version: 8.23.4
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -345,13 +345,13 @@ importers:
         version: 5.42.0(@scalar/openapi-types@0.9.10)
       '@kubb/parser-ts':
         specifier: 5.42.0
-        version: 5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0)
+        version: 5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0)
       '@kubb/plugin-fetch':
         specifier: 6.10.0
-        version: 6.10.0(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)
+        version: 6.10.0(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)
       '@kubb/plugin-ts':
         specifier: 6.0.14
-        version: 6.0.14(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(typescript@7.1.2)
+        version: 6.0.14(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(typescript@7.1.2)
       '@kubb/plugin-zod':
         specifier: 5.14.2
         version: 5.14.2(zod@4.6.7)
@@ -413,8 +413,8 @@ packages:
   '@codemirror/streamparser@6.0.0':
     resolution: {integrity: sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==}
 
-  '@codemirror/view@6.44.3':
-    resolution: {integrity: sha512-mPhbIjcKO7ZM87ewSWnpQzatJgteDP9MQ8SFUtn0rluXiCPPot18Cu1PNlcrg+Ckt0+1uO2L0/2HqTC0eboi+g==}
+  '@codemirror/view@6.44.5':
+    resolution: {integrity: sha512-mFVeR1A4126S6l/N6kaCLENrbXu3JhLRC1ClR62l1vG8YtS8ACL5YM3WGvIM7SBezmFcrNvBVB+rnThHNM5iJQ==}
 
   '@dagrejs/dagre@2.0.4':
     resolution: {integrity: sha512-J6vCWTNpicHF4zFlZG1cS5DkGzMr9941gddYkakjrg3ZNev4bbqEgLHFTWiFrcJm7UCRu7olO3K6IRDd9gSGhA==}
@@ -425,14 +425,14 @@ packages:
   '@emoji-components/twemoji-font@1.0.0-alpha.4':
     resolution: {integrity: sha512-+rVK8BAiTuQRcIbQcnaFvHKarmD9cmHR67aaWRioInYFXVo9xeGgQrOaK/KC5GGFIi9Wj6EPoDvaqvbT70+o4g==}
 
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
+  '@floating-ui/core@1.8.1':
+    resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
 
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ==}
 
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+  '@floating-ui/utils@0.2.13':
+    resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
   '@fontsource-variable/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
@@ -479,8 +479,8 @@ packages:
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
-  '@iconify/utils@3.1.7':
-    resolution: {integrity: sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w==}
+  '@iconify/utils@3.1.8':
+    resolution: {integrity: sha512-+O6OVI44LJv3GEgH9SLfRiT0lII6WQtIaoUDj3/likUG8+Dc9DR6Q9UXs3d63wi7bYi+ogAlqZ/L2EhDeebHTA==}
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -494,8 +494,8 @@ packages:
   '@jridgewell/remapping@2.3.5':
     resolution: {integrity: sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==}
 
-  '@jridgewell/resolve-uri@3.1.2':
-    resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
+  '@jridgewell/resolve-uri@3.1.3':
+    resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
     engines: {node: '>=6.0.0'}
 
   '@jridgewell/sourcemap-codec@1.6.0':
@@ -510,6 +510,10 @@ packages:
 
   '@kubb/ast@5.42.0':
     resolution: {integrity: sha512-Y+6diapeo8+yOojc1ugdTTG6DkWMe71uZO5eg2FUuXl6IJi2NHOLHlNux/m/4ud/aPfQjiREYOlgP2V6qWTWPA==}
+    engines: {node: '>=22.22'}
+
+  '@kubb/ast@5.43.0':
+    resolution: {integrity: sha512-f4zncTbMPHHSgJv7Sos85qinkMteBVfBh2RhTTrtdSIizKUi2bYJzb91/2AUgz0DAqhpzSGDuwyiA+5o21F28g==}
     engines: {node: '>=22.22'}
 
   '@kubb/cli@5.42.0':
@@ -532,8 +536,16 @@ packages:
     resolution: {integrity: sha512-9nPJIx6gfBczd56UQJpZGSBHOhRldhxsd5HP4egpEqYBbhjKGzVfKSASOfFhvOteP7F99guhlDezCS+L++Uh6w==}
     engines: {node: '>=22.22'}
 
+  '@kubb/core@5.43.0':
+    resolution: {integrity: sha512-xqimykbXmjzdm/kp4N9IRuN05krZMxguumVP/nFV0xyTlcoXaZ+6EWSLACuetaRcj18+S7hBTOMkYFSlS9ZL0w==}
+    engines: {node: '>=22.22'}
+
   '@kubb/kit@5.42.0':
     resolution: {integrity: sha512-PsfT1vr8HfEuzAxKjlNdwjTCVbTA32pJnjo1jAdDoT7YT3HM98B6xIT6NaODLy2QgZ5giEDO3uMUZaPY9eZplw==}
+    engines: {node: '>=22.22'}
+
+  '@kubb/kit@5.43.0':
+    resolution: {integrity: sha512-j2BTWHpdFMQ7nsiuziYIcgSjheH8jqFy++yuAIwkAadyb/OM5kWnmwN7Hm+bXFB57spl0L4yhJGobOWxg9659Q==}
     engines: {node: '>=22.22'}
 
   '@kubb/parser-md@5.42.0':
@@ -554,12 +566,12 @@ packages:
     resolution: {integrity: sha512-plDijUF0oBhIYKLLnl1oFFPAjoH1JycNQ8oz4WLwdDk6ZscIZOD2lBm5xJdnmW8FWlXKSd17xAEfXTKbIXi3aA==}
     engines: {node: '>=22.22'}
 
-  '@kubb/plugin-client@6.9.0':
-    resolution: {integrity: sha512-jJRx5ToM/WChAZFyTZks97in7svLJgTR0J0dNKeA77aeHt3uvezXetrsG7Ery4CDd2k2udbUynqHl02QhO/nOQ==}
+  '@kubb/plugin-client@6.9.2':
+    resolution: {integrity: sha512-07/pQePAPs+3pVv4GirirzlnRj9eS75Shw+vFJytYj1MCbY7GOvxU85KQrvRr+9obFrY+R71vpkxVSSuiLxeJA==}
     engines: {node: '>=22.22'}
     peerDependencies:
-      '@kubb/plugin-valibot': ^0.4.15
-      '@kubb/plugin-zod': ^5.14.2
+      '@kubb/plugin-valibot': ^0.4.17
+      '@kubb/plugin-zod': ^5.14.4
     peerDependenciesMeta:
       '@kubb/plugin-valibot':
         optional: true
@@ -585,6 +597,21 @@ packages:
       typescript:
         optional: true
 
+  '@kubb/plugin-ts@6.0.15':
+    resolution: {integrity: sha512-U8D5WdfNhRCiekJ8qUKToLRq1fxY/P+77iXAnEL0gIi/NI2rohFHe6aLATjRPTS5gT6OrmfUVnbrcYK5kPJJ+A==}
+    engines: {node: '>=22.22'}
+    peerDependencies:
+      '@kubb/parser-ts': ^5.42.0
+      '@typescript/typescript6': ^6.0.2
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      '@kubb/parser-ts':
+        optional: true
+      '@typescript/typescript6':
+        optional: true
+      typescript:
+        optional: true
+
   '@kubb/plugin-zod@5.14.2':
     resolution: {integrity: sha512-FRRK3jcT2rSddWOWlbeJqg9KEwo+P2e0G2uJ9rAtH4ZOIeK9EPFth7Us8lmfm1NIlnFwBs63lq7MtX0YXoj7HA==}
     engines: {node: '>=22.22'}
@@ -600,6 +627,12 @@ packages:
     peerDependencies:
       '@kubb/ast': ^5.42.0
 
+  '@kubb/renderer-jsx@5.43.0':
+    resolution: {integrity: sha512-h1+Ydg74Hgn93QMPWGTQBZgZshGeU70pM/wCryHRl3Hw0u8ZnwiFkwOuqlACO916CW2scFEHVPda8g7CMSTcug==}
+    engines: {node: '>=22.22'}
+    peerDependencies:
+      '@kubb/ast': ^5.43.0
+
   '@kubb/studio@5.42.0':
     resolution: {integrity: sha512-U+rs8YXT7kxlCy2Rfe5pnv9svl/I2Ypfyx2PVkt6BhFgoxYwZgk0xKyGbQ+2EpyZFhiBsFJjMO0NZT2/SfPHvA==}
     engines: {node: '>=22.22'}
@@ -613,14 +646,14 @@ packages:
   '@layerstack/utils@2.0.0-next.20':
     resolution: {integrity: sha512-/r2ufC9yNrUsT9/txwo8pUKnboQT8PiDaERMOhAcFU6GmmpGfd2kYT/s4JLCfbI4DMnoRzEalN6mfSdfvFAu0A==}
 
-  '@lezer/common@1.5.5':
-    resolution: {integrity: sha512-Pw7PVCndruF1pb3ebCxpSVpkMHSDjwRCLcTRw+RizUKco5QbWylwq2g4lnG/RYN7yTTQDXE9F77MwtkAyphrjg==}
+  '@lezer/common@1.5.7':
+    resolution: {integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==}
 
   '@lezer/highlight@1.2.5':
     resolution: {integrity: sha512-O1GMVKgtf5YspFaRzpmqkVgMtIk2HG9uMAbH6wdAIdNh3TVzCsch/+cRi+6l2//UGDKe6NB9BW3cvuR5ezMQ0w==}
 
-  '@lezer/lr@1.4.12':
-    resolution: {integrity: sha512-On9HU4oMMiHPMkQDgoTnGahjgG5n/MkN38CgG77sMraKLL+3JBbeQNi1FcCXV9QRqwF9/BUXP3caHyJC1fBOTQ==}
+  '@lezer/lr@1.4.14':
+    resolution: {integrity: sha512-f1RBJ41YrcpBXZZyQ29T47mF0QiMlkyPzmAfjejqBIl4pbtsF2lXMVcxI6KR4JjDvT4Jn3Jl2KlQECP74L8r3Q==}
 
   '@lit-labs/ssr-dom-shim@1.6.0':
     resolution: {integrity: sha512-VHb0ALPMTlgKjM6yIxxoQNnpKyUKLD04VzeQdsiXkMqkvYlAHxq9glGLmgbb889/1GsohSOAjvQYoiBppXFqrQ==}
@@ -971,8 +1004,8 @@ packages:
     peerDependencies:
       ajv: 4.11.8 - 8
 
-  '@readme/openapi-parser@12.0.2':
-    resolution: {integrity: sha512-BrLkUp4I0S2PWicWiaoTvj+l3657eBHBUVXDZkHjIc1i4cunFGYLQftNp6lll2AjbFG/UUP2ggdea1okNnSftA==}
+  '@readme/openapi-parser@12.0.3':
+    resolution: {integrity: sha512-z12MNRQMZQZnYSTyxeSiu+uvEFvEPMu/KepN3MShN5+3UcU7Ul1e9h8avqkUnWoDkH+d9DlhfUwS/yoGypvFAQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       '@scalar/openapi-types': '>=0.9.0'
@@ -1094,9 +1127,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rolldown/pluginutils@1.1.0':
-    resolution: {integrity: sha512-K+NU2HDCEem4sClgHH4ZZXwdJeNFkJo+hRk479DIwdIviAPN2hFJH1KHHwg8CxHQXvi0M5XY4deTXINfIiSG6w==}
-
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
@@ -1125,8 +1155,8 @@ packages:
     peerDependencies:
       '@sveltejs/kit': ^3.0.0-next.0
 
-  '@sveltejs/adapter-server@0.2.0':
-    resolution: {integrity: sha512-ybwc7XrrTL5adVYQPoK5y/xiR3MNeRq5koAWfW+yPyi5fPzCFJ/kNDWWgp6JBACB8MV2ET6DhB97q7MMlEL+2A==}
+  '@sveltejs/adapter-server@0.2.1':
+    resolution: {integrity: sha512-tbn46NUQ7Dpnr8HrXHwu1+vg/1U7dNqbfqVVwrM1yNaX+wJ/VaIlXUpHSfnwIAuPN3snAOmx3vd3A+5QkM6EPQ==}
     peerDependencies:
       vite: ^8.0.12
 
@@ -1166,8 +1196,8 @@ packages:
     peerDependencies:
       '@svta/cml-utils': ^1.6.2
 
-  '@svta/cml-utils@1.8.0':
-    resolution: {integrity: sha512-BCY/hP8oGrMB5nCDVGA0Pzs5Dek2uwEdhW+9YW8F1YWvIEg1B8xstAMhd64R+BEW71yD81mImF5DA1NcleClJA==}
+  '@svta/cml-utils@1.9.0':
+    resolution: {integrity: sha512-8X7rEyDr1OMm7m69M8LAkoqzvztu3Ys2P/WMIwx9DtRASoYA2qjrr8Oix1ZlL3l8Mqim2pmZGem9+ugydfVjHg==}
     engines: {node: '>=20'}
 
   '@swc/helpers@0.5.24':
@@ -1266,11 +1296,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/store@0.11.2':
-    resolution: {integrity: sha512-sJ4mjol8uQsHV0gOJzzjwXfh2Fwm+Sz0+8deqiTm4jGbMdjzNSW+xZCFm0kUa870uhd8yi+DpKnZb5Kc4apa0Q==}
+  '@tanstack/store@0.11.3':
+    resolution: {integrity: sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w==}
 
-  '@tanstack/svelte-store@0.12.3':
-    resolution: {integrity: sha512-mF0Pe+OUmhMYjbX6jm0Ox6Zdhloi28piFekz6BWJn6oDhEY8SzJsjJKTfcT5/4JS0TSi74tDVWlF/NTM+jtfDw==}
+  '@tanstack/svelte-store@0.12.4':
+    resolution: {integrity: sha512-WVEI3u8452msPICA6FNzs2hhcTG0XTZDdh9HvxCoIecR1aNMiYNIVKnb4SiGJWhRSK6Fv2kSn08/x1tBCuHa2w==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -1314,8 +1344,8 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@types/estree@1.0.10':
-    resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
+  '@types/estree@1.0.11':
+    resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -1452,35 +1482,36 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@videojs/core@10.9.0':
-    resolution: {integrity: sha512-d09TsOjX4t1PUJkxszhiH3U92CyfhQCu9bcwYy58COnU9/W4oTdvo1r9BaQkmhd1O36KZgoxZ4ZfMjQNoHeGGA==}
+  '@videojs/core@10.10.0':
+    resolution: {integrity: sha512-0ckQTOrWyWwKnR5wH6Etdi1XOiJBWyVKhVVVU6AdKRvJkk6FPXi4cw5hFbba9jrL2S8tzsPTZIw72rbOfzX4QA==}
 
-  '@videojs/element@10.9.0':
-    resolution: {integrity: sha512-67YmwxpI1BSjvLJ2ZHyhob0f5hhMmg+fexqeEZWupFgSE8UdOvFKK4XdTzmWJ3/Wm0FW3MxQ+pVwxIK8LmNo9g==}
+  '@videojs/element@10.10.0':
+    resolution: {integrity: sha512-ZRNrNz+0NR48LolbsWMrd2hQqzJRMP6YElxtg/y1UHN4mqDdymMChS3GDpZsoXasdcIFpQLw5hRER/tmMo4o3g==}
 
-  '@videojs/html@10.9.0':
-    resolution: {integrity: sha512-/qa5/PXbCyTJEEXke1y7aI/aZ8mc2DIE8LUjPXCnVO3oe3SPfDgqBIks+GmI8KUscVrZXrkYjTilhfqpK4KPvA==}
+  '@videojs/html@10.10.0':
+    resolution: {integrity: sha512-jMR26zn9sXF3koZKtL8gCKfhPltyyxctlcqLZnv0PlNL9tvZ0Zal8JAXcOQdX0lCHfG2fJzKpDCWIq8535jC6w==}
     peerDependencies:
-      '@videojs/cloudflare-video': 10.9.0
-      '@videojs/dailymotion-video': 10.9.0
-      '@videojs/dash-video': 10.9.0
-      '@videojs/google-analytics': 10.9.0
-      '@videojs/google-cast': 10.9.0
-      '@videojs/hlsjs-video': 10.9.0
-      '@videojs/hyperframes-video': 10.9.0
-      '@videojs/mixcloud-audio': 10.9.0
-      '@videojs/mux-audio': 10.9.0
-      '@videojs/mux-data': 10.9.0
-      '@videojs/mux-video': 10.9.0
-      '@videojs/playerjs-video': 10.9.0
-      '@videojs/shaka-video': 10.9.0
-      '@videojs/soundcloud-audio': 10.9.0
-      '@videojs/spotify-audio': 10.9.0
-      '@videojs/tiktok-video': 10.9.0
-      '@videojs/twitch-video': 10.9.0
-      '@videojs/vimeo-video': 10.9.0
-      '@videojs/wistia-video': 10.9.0
-      '@videojs/youtube-video': 10.9.0
+      '@videojs/cloudflare-video': 10.10.0
+      '@videojs/dailymotion-video': 10.10.0
+      '@videojs/dash-video': 10.10.0
+      '@videojs/google-analytics': 10.10.0
+      '@videojs/google-cast': 10.10.0
+      '@videojs/hlsjs-video': 10.10.0
+      '@videojs/hyperframes-video': 10.10.0
+      '@videojs/mixcloud-audio': 10.10.0
+      '@videojs/mux-audio': 10.10.0
+      '@videojs/mux-data': 10.10.0
+      '@videojs/mux-video': 10.10.0
+      '@videojs/playerjs-video': 10.10.0
+      '@videojs/shaka-video': 10.10.0
+      '@videojs/soundcloud-audio': 10.10.0
+      '@videojs/spotify-audio': 10.10.0
+      '@videojs/tiktok-video': 10.10.0
+      '@videojs/twitch-video': 10.10.0
+      '@videojs/vidyard-video': 10.10.0
+      '@videojs/vimeo-video': 10.10.0
+      '@videojs/wistia-video': 10.10.0
+      '@videojs/youtube-video': 10.10.0
     peerDependenciesMeta:
       '@videojs/cloudflare-video':
         optional: true
@@ -1516,6 +1547,8 @@ packages:
         optional: true
       '@videojs/twitch-video':
         optional: true
+      '@videojs/vidyard-video':
+        optional: true
       '@videojs/vimeo-video':
         optional: true
       '@videojs/wistia-video':
@@ -1523,19 +1556,19 @@ packages:
       '@videojs/youtube-video':
         optional: true
 
-  '@videojs/media@10.9.0':
-    resolution: {integrity: sha512-b6lnBiSa1mIeFzJzPtz+kT/Wb1r28jhXXgtAVAuMcxv+xatCnjO1WvtRf8H+p0HNPITvFtdsgv9EnD6er+RyLQ==}
+  '@videojs/media@10.10.0':
+    resolution: {integrity: sha512-mA1rAAVM5XWAtkAWHD0C2YGrsNjeFqG+c2EguogozAljDL6ftKGs1DyphCbpZ9TLqhXlR5wPq/vpYcEXw7Gtkw==}
 
-  '@videojs/native-hls-video@10.9.0':
-    resolution: {integrity: sha512-KqN/wZ0KWRQC6jDccMIgN378WHlVWPowzoFga9vTldh2UP+EfnVnvBujmmuGRxQfAYZmX8EmLyHzxr7fvMqi4A==}
+  '@videojs/native-hls-video@10.10.0':
+    resolution: {integrity: sha512-nKmk4hpjPWnfG5Jot1pPbGXpJ7zGXhyCJTPxvv1vA0JWrGWZVoQJ/tiCQLW9B5NuUe4i2lHwQgz2rmX7PS7czA==}
 
-  '@videojs/spf@10.9.0':
-    resolution: {integrity: sha512-yYflNKGwmHxjgOYG1SIjHwn0KKHDrmGtUjAjizA4k2HlMpFcxdqkOgRc75bhRsRm4Szlq5v7+DdYpP6d6cdhrA==}
+  '@videojs/spf@10.10.0':
+    resolution: {integrity: sha512-modkIhEdw0MI5QIx2iirpFlf5bd74CMSdTTF4qSFl3Vf7TGEjXJjsAkY/pxrNkfG9Iyf2g6rNNj+SK+lzLYIfw==}
 
-  '@videojs/store@10.9.0':
-    resolution: {integrity: sha512-/JrTXj8H8iDb/iZRK1Gb+EuxfegHlExEx6jED1UNN0ymiQQzYj2ilmXsJtb2z3Nj2xyAUCBUvCaBme2Xu77gdg==}
+  '@videojs/store@10.10.0':
+    resolution: {integrity: sha512-iYhCazSBxJ03108WuX7Wz1taClI780HhCggVxXmkf7oz1CgHaP/pMfNpq7SGnOJpSmyFDlBGsPgw4ZqEa5PwPQ==}
     peerDependencies:
-      '@videojs/element': 10.9.0
+      '@videojs/element': 10.10.0
       react: ^18.0.0 || ^19.0.0
     peerDependenciesMeta:
       '@videojs/element':
@@ -1543,8 +1576,8 @@ packages:
       react:
         optional: true
 
-  '@videojs/utils@10.9.0':
-    resolution: {integrity: sha512-CCUrNEh6/6vcJetKwn2cUVxzmJwZXaBxCSJHqvPpwtqoJFopky8II9jgbv7l1UuyLH+JE8jcXmv+FrgFuf2WNg==}
+  '@videojs/utils@10.10.0':
+    resolution: {integrity: sha512-et1KMR3BJirWFpDkyUFbVmTGbFQ2x3N3RRl5o45MyGNr3ifAHt+WuvdHaAC6dyF9ElFgFjF868nu66UPCaURBA==}
 
   '@yuku-toolchain/darwin-arm64@0.30.2':
     resolution: {integrity: sha512-OiAT1wBr+OE73Z4Q95CysZUwMhKPxhdJ5HpdmsUSjtbttTxgjebQb7KJFp6o4Zw0tkSDXkKLjnu8PajmG5aUdg==}
@@ -1812,8 +1845,8 @@ packages:
   '@zag-js/utils@1.49.2':
     resolution: {integrity: sha512-+1jluFi5Ubl6/293Ec0WPgiT/TP1WA2rnKl/iBHrYWsOAnGTRNjPVH+B9QEf90+oc7dmBQANCvpFWISXz03JfQ==}
 
-  acorn@8.19.0:
-    resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
+  acorn@8.19.2:
+    resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
     engines: {node: '>=0.4.0'}
     hasBin: true
 
@@ -1989,8 +2022,8 @@ packages:
     resolution: {integrity: sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==}
     engines: {node: '>=18'}
 
-  discord-api-types@0.38.64:
-    resolution: {integrity: sha512-86cY141WU4rnn8sa0wBrfth/p3k5fIxUSu4qAMD1R0gzDWlBfDGEhxT/mk7x4HXQ0SLSp8qpuYebbP6rUgydGg==}
+  discord-api-types@0.38.65:
+    resolution: {integrity: sha512-v6R2dR7/PW0+lItDQJcgQA/40pxPXJ/ofLiqjEEYBK8SsrMxQA5Fis26G8H/2iDgpCzYYwJk1QOp45U2VM2ZYQ==}
 
   emojibase-data@18.0.0:
     resolution: {integrity: sha512-TPPRRYv2zPd0jKI+pTpMquwWNZXYAsC3IVsCMeg2X8y8fEzKwOks4/5bz0YavF5r6d71aGPpb6oDnUEwSLLMoA==}
@@ -2001,8 +2034,8 @@ packages:
     resolution: {integrity: sha512-5PG+EEt5zQ9qvqdHZw61+T9iz96g+r621QS/w8jEzPg+3mjzAdjl8LPLc+e9ABv/yboNfMwEair7aK9qKnwAbQ==}
     engines: {node: '>=20.0.0'}
 
-  enhanced-resolve@5.26.1:
-    resolution: {integrity: sha512-PPnnSJq3azKOIewXR/uppBV/6h98dprBJ/WaQ9Qgj10xX1lJLNfg+XShpbsrSqcDSy2yYYyhfXM1wWhftqgyzw==}
+  enhanced-resolve@5.27.3:
+    resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
     engines: {node: '>=10.13.0'}
 
   esm-env@1.2.2:
@@ -2016,11 +2049,11 @@ packages:
       '@typescript-eslint/types':
         optional: true
 
-  exsolve@1.2.0:
-    resolution: {integrity: sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg==}
+  exsolve@1.3.1:
+    resolution: {integrity: sha512-txD0+e6e5uj8ZIKtTgH4wl1ZuNgENMTx/LYtdUDZHUj0juUDGBJHG4NGL3hwoNNj362VGP6gI5KjkVniSqkm5g==}
 
-  fast-deep-equal@3.1.3:
-    resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+  fast-deep-equal@3.1.5:
+    resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==}
 
   fast-string-truncated-width@3.0.3:
     resolution: {integrity: sha512-0jjjIEL6+0jag3l2XWWizO64/aZVtpiGE3t0Zgqxv0DPuxiMjvB3M24fCyhZUO4KomJQPj3LTSUnDP3GpdwC0g==}
@@ -2048,8 +2081,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  graceful-fs@4.2.11:
-    resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
+  graceful-fs@4.2.12:
+    resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
   gunshi@0.37.3:
     resolution: {integrity: sha512-uwm23bguqDcleEetknuQnF5okLcgmQPM3iv4aWVHTPDbiSs9shh02F079NCY0mWkrIRjHqNhgmzW6k0FCXhy1g==}
@@ -2096,8 +2129,8 @@ packages:
     engines: {node: '>=22.22'}
     hasBin: true
 
-  layerchart@2.17.0:
-    resolution: {integrity: sha512-Ee/6HougrG4FV5oaDkpHnH3zmv927XDF9jJmssVmfT32avoF6O+wYtV5GKDP9aaBnL29ZEnkhFsJrJyG16EKvQ==}
+  layerchart@2.17.1:
+    resolution: {integrity: sha512-bBWjEJcTGdlUp5wje1kX/N/+bjRVdHWlSe2boVseqIKKOltAQ//x0SCgGB8K/qa2zLi9ZOkI8CbEHWi2gWXQAw==}
     peerDependencies:
       svelte: ^5.57.0
 
@@ -2248,8 +2281,8 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
-  magic-string@1.4.5:
-    resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
+  magic-string@1.5.3:
+    resolution: {integrity: sha512-0sEF9Kk18C0lziFk/Dkn8b3q4pCSNp19gNJeWY1FfjMFAjIgq/PgGCq9qzwoTRSVNRkR+lNG0lM7wnsncgmB1w==}
 
   memoize@10.2.0:
     resolution: {integrity: sha512-DeC6b7QBrZsRs3Y02A6A7lQyzFbsQbqgjI6UW0GigGWV+u1s25TycMr0XHZE4cJce7rY/vyw2ctMQqfDkIhUEA==}
@@ -2462,9 +2495,6 @@ packages:
   package-manager-detector@1.10.0:
     resolution: {integrity: sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ==}
 
-  package-manager-detector@1.9.0:
-    resolution: {integrity: sha512-zAMfbta9nPA8AKkA4WdmNAT8R8s6Dk0/xwPsqNnRidMFcLo1YkLuPDTgs2f64XdzS8vbLNnoJ+uUIkgbz7oRHA==}
-
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
 
@@ -2484,8 +2514,8 @@ packages:
   pkg-types@2.4.0:
     resolution: {integrity: sha512-07Fys7iVx0X6TcviMOgogM1Lk33ZyqOezMnU79S+kffWqwolG/5W9V8EgQSeYCIfFTYVgssRbnH630Oa2+soBA==}
 
-  postcss@8.5.34:
-    resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
+  postcss@8.5.35:
+    resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
   pretty-ms@10.0.0:
@@ -2539,16 +2569,12 @@ packages:
     resolution: {integrity: sha512-Xeg0ma58PRiVJnAZKotI4Re8LKcjRIvle3ynYviPguyb7NVYgMqnhCf0zQxxkKj26vxL0ZPsC9cicDyRDeZbwA==}
     engines: {node: '>=20'}
 
-  source-map-js@1.2.2:
-    resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
-    engines: {node: '>=0.10.0'}
-
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
 
-  style-mod@4.1.4:
-    resolution: {integrity: sha512-XXWIQt633/EpAFx8aZDOTjBzrCaGmhvEQlQo6MVPfa2OzO2cWo+4hV9h+6UkHYlXGfy+ODXKUdP7Pthmcu5ATw==}
+  style-mod@4.1.5:
+    resolution: {integrity: sha512-WQ2llCZa9sZSkJA+aOwpg5DkfbAXFKGh//t3MRTBeruFiSBC+GXUmbBzrw3bXyboCWAbtCW9InDfBsXrRD/rAg==}
 
   svelte-check@4.8.1:
     resolution: {integrity: sha512-+EYF9/vsTxIbJypB+1mFz1BU7hCPWphsk+Nl9Ox/x98I6lHvwIdeK6D0mNCUXl2U42BKIpycqvgLWVaMS7zOOg==}
@@ -2558,8 +2584,8 @@ packages:
       svelte: ^4.0.0 || ^5.0.0
       typescript: ^5.0.0 || ^6.0.0 || ^7.1.0
 
-  svelte2tsx@0.7.67:
-    resolution: {integrity: sha512-s7NxuIvi3KcqVDYH6gEFL4VGt/mGjBxabxIujG465Zo75+PWHKRCmYuZMaxHwydEqG5UpuzAyNSfp0Y5Qnq/YA==}
+  svelte2tsx@0.7.68:
+    resolution: {integrity: sha512-KY3LJvlReKo/IBvmT87C8NU67plFD/OX6BvQPCA5qbNjsEA7kvp0fe/fOSE4P9BKJSWK5zdGj2SNkyXigbmcpg==}
     peerDependencies:
       svelte: ^3.55 || ^4.0.0 || ^5.0.0
       typescript: ^4.9.4 || ^5.0.0 || ^6.0.0 || ^7.1.0-0 || ^7.1.1-0
@@ -2571,13 +2597,9 @@ packages:
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
 
-  tapable@2.3.3:
-    resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
+  tapable@2.3.6:
+    resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
-
-  tinyexec@1.3.1:
-    resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
-    engines: {node: '>=18'}
 
   tinyexec@1.6.0:
     resolution: {integrity: sha512-0NVlXz0MHQ2c6UkCEgasj3w0M8hMj3KBF1Gy35yH0yJtOowfcoRj3pei9jZYJz5a4Z4MMLL/S7/5d2Tg0fX4Cw==}
@@ -2660,42 +2682,6 @@ packages:
       webpack:
         optional: true
 
-  unplugin@3.7.0:
-    resolution: {integrity: sha512-GrM2uq3DQo3hvLU2FjeYhooJ8BY9N6j1Fbzgx7Pta3VVJevsD3VP4dPjZkZOS0mLvN8w9zzr9OlP+31bSMyuLw==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    peerDependencies:
-      '@farmfe/core': '*'
-      '@rsbuild/core': '*'
-      '@rspack/core': '*'
-      bun-types-no-globals: '*'
-      esbuild: '*'
-      rolldown: '*'
-      rollup: '*'
-      unloader: '*'
-      vite: '*'
-      webpack: '*'
-    peerDependenciesMeta:
-      '@farmfe/core':
-        optional: true
-      '@rsbuild/core':
-        optional: true
-      '@rspack/core':
-        optional: true
-      bun-types-no-globals:
-        optional: true
-      esbuild:
-        optional: true
-      rolldown:
-        optional: true
-      rollup:
-        optional: true
-      unloader:
-        optional: true
-      vite:
-        optional: true
-      webpack:
-        optional: true
-
   unplugin@3.8.0:
     resolution: {integrity: sha512-41GuRch/ihay31XndI1aSC1hvZm8a2JcqlWrC+YJjwIDSbnjALsSlii0uKJ9p0SIUjrlz1yZkZMaZ3dyiId3tg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2739,8 +2725,8 @@ packages:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
 
-  video.js@10.9.0:
-    resolution: {integrity: sha512-VVkF77yJ0L2EPxdzYE4Z+wiP8/eQuXisw4cK5opdTn0XpDjqBQKOmzPBky7Zu7A3nunwf8OIvY1JWShRnPrdkA==}
+  video.js@10.10.0:
+    resolution: {integrity: sha512-cjOEzhiyYkK5lngmEbjm1LZYFm0F4nC3DN0tmIh9RCyQgF/1yGnZ0XrQjZswfmacr66TpSGTuS/Df4JPzhoeng==}
 
   vite@8.4.2:
     resolution: {integrity: sha512-d4dCHvfwICKgIMhjM/z7jeDck0b8i/Wx+gXXKNPeJ/kWiwssd8b0euHVSV1AXPJfnT/WcTIaxsueWBemexUpzw==}
@@ -2785,8 +2771,8 @@ packages:
       yaml:
         optional: true
 
-  vitefu@1.1.3:
-    resolution: {integrity: sha512-ub4okH7Z5KLjb6hDyjqrGXqWtWvoYdU3IGm/NorpgHncKoLTCfRIbvlhBm7r0YstIaQRYlp4yEbFqDcKSzXSSg==}
+  vitefu@1.1.4:
+    resolution: {integrity: sha512-qbEIDswfXH3x3IYRMScl/bf1AVW0dn7Z8qkr7g7nohkusfuC7tcFa7t5EoTOz60AunosLM9sDrDjHxsX+Up+CQ==}
     peerDependencies:
       vite: ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
@@ -2803,8 +2789,8 @@ packages:
   webpack-virtual-modules@0.6.2:
     resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -2839,13 +2825,13 @@ snapshots:
 
   '@antfu/install-pkg@1.1.0':
     dependencies:
-      package-manager-detector: 1.9.0
-      tinyexec: 1.3.1
+      package-manager-detector: 1.10.0
+      tinyexec: 1.6.0
 
   '@antfu/install-pkg@2.1.0':
     dependencies:
-      package-manager-detector: 1.9.0
-      tinyexec: 1.3.1
+      package-manager-detector: 1.10.0
+      tinyexec: 1.6.0
 
   '@apidevtools/json-schema-ref-parser@16.1.8(@types/json-schema@7.0.15)':
     dependencies:
@@ -2952,25 +2938,25 @@ snapshots:
     dependencies:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
-      '@codemirror/view': 6.44.3
-      '@lezer/common': 1.5.5
+      '@codemirror/view': 6.44.5
+      '@lezer/common': 1.5.7
 
   '@codemirror/commands@6.11.2':
     dependencies:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
-      '@codemirror/view': 6.44.3
-      '@lezer/common': 1.5.5
+      '@codemirror/view': 6.44.5
+      '@lezer/common': 1.5.7
 
   '@codemirror/language@6.13.1':
     dependencies:
       '@codemirror/state': 6.7.6
       '@codemirror/streamparser': 6.0.0
-      '@codemirror/view': 6.44.3
-      '@lezer/common': 1.5.5
+      '@codemirror/view': 6.44.5
+      '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
-      '@lezer/lr': 1.4.12
-      style-mod: 4.1.4
+      '@lezer/lr': 1.4.14
+      style-mod: 4.1.5
 
   '@codemirror/state@6.7.6':
     dependencies:
@@ -2978,11 +2964,11 @@ snapshots:
 
   '@codemirror/streamparser@6.0.0': {}
 
-  '@codemirror/view@6.44.3':
+  '@codemirror/view@6.44.5':
     dependencies:
       '@codemirror/state': 6.7.6
       crelt: 1.0.7
-      style-mod: 4.1.4
+      style-mod: 4.1.5
       w3c-keyname: 2.2.8
 
   '@dagrejs/dagre@2.0.4':
@@ -2993,16 +2979,16 @@ snapshots:
 
   '@emoji-components/twemoji-font@1.0.0-alpha.4': {}
 
-  '@floating-ui/core@1.8.0':
+  '@floating-ui/core@1.8.1':
     dependencies:
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/dom@1.8.0':
+  '@floating-ui/dom@1.8.1':
     dependencies:
-      '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
+      '@floating-ui/core': 1.8.1
+      '@floating-ui/utils': 0.2.13
 
-  '@floating-ui/utils@0.2.12': {}
+  '@floating-ui/utils@0.2.13': {}
 
   '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
@@ -3042,7 +3028,7 @@ snapshots:
 
   '@iconify/types@2.0.0': {}
 
-  '@iconify/utils@3.1.7':
+  '@iconify/utils@3.1.8':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@iconify/types': 2.0.0
@@ -3066,20 +3052,20 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@jridgewell/resolve-uri@3.1.2': {}
+  '@jridgewell/resolve-uri@3.1.3': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
   '@jridgewell/trace-mapping@0.3.31':
     dependencies:
-      '@jridgewell/resolve-uri': 3.1.2
+      '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@kubb/adapter-oas@5.42.0(@scalar/openapi-types@0.9.10)':
     dependencies:
       '@kubb/core': 5.42.0
       '@kubb/kit': 5.42.0
-      '@readme/openapi-parser': 12.0.2(@scalar/openapi-types@0.9.10)
+      '@readme/openapi-parser': 12.0.3(@scalar/openapi-types@0.9.10)
       '@scalar/openapi-upgrader': 0.5.10
       api-ref-bundler: 1.2.0
       js-yaml: 5.6.1
@@ -3087,6 +3073,8 @@ snapshots:
       - '@scalar/openapi-types'
 
   '@kubb/ast@5.42.0': {}
+
+  '@kubb/ast@5.43.0': {}
 
   '@kubb/cli@5.42.0(@kubb/adapter-oas@5.42.0(@scalar/openapi-types@0.9.10))(@kubb/studio@5.42.0)':
     dependencies:
@@ -3116,11 +3104,24 @@ snapshots:
       tinyexec: 1.6.0
       verkit: 0.5.0
 
+  '@kubb/core@5.43.0':
+    dependencies:
+      '@kubb/ast': 5.43.0
+      pretty-ms: 10.0.0
+      tinyexec: 1.6.0
+      verkit: 0.5.0
+
   '@kubb/kit@5.42.0':
     dependencies:
-      '@kubb/ast': 5.42.0
+      '@kubb/ast': 5.43.0
       '@kubb/core': 5.42.0
-      '@kubb/renderer-jsx': 5.42.0(@kubb/ast@5.42.0)
+      '@kubb/renderer-jsx': 5.42.0(@kubb/ast@5.43.0)
+
+  '@kubb/kit@5.43.0':
+    dependencies:
+      '@kubb/ast': 5.43.0
+      '@kubb/core': 5.43.0
+      '@kubb/renderer-jsx': 5.43.0(@kubb/ast@5.43.0)
 
   '@kubb/parser-md@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0)':
     dependencies:
@@ -3136,17 +3137,25 @@ snapshots:
     transitivePeerDependencies:
       - '@yuku-toolchain/wasm'
 
+  '@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0)':
+    dependencies:
+      '@kubb/ast': 5.43.0
+      '@kubb/core': 5.43.0
+      yuku: 0.30.2
+    transitivePeerDependencies:
+      - '@yuku-toolchain/wasm'
+
   '@kubb/plugin-barrel@5.42.0':
     dependencies:
       '@kubb/core': 5.42.0
       '@kubb/kit': 5.42.0
 
-  '@kubb/plugin-client@6.9.0(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)':
+  '@kubb/plugin-client@6.9.2(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)':
     dependencies:
-      '@kubb/ast': 5.42.0
-      '@kubb/kit': 5.42.0
-      '@kubb/plugin-ts': 6.0.14(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(typescript@7.1.2)
-      '@kubb/renderer-jsx': 5.42.0(@kubb/ast@5.42.0)
+      '@kubb/ast': 5.43.0
+      '@kubb/kit': 5.43.0
+      '@kubb/plugin-ts': 6.0.15(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(typescript@7.1.2)
+      '@kubb/renderer-jsx': 5.43.0(@kubb/ast@5.43.0)
     optionalDependencies:
       '@kubb/plugin-zod': 5.14.2(zod@4.6.7)
     transitivePeerDependencies:
@@ -3155,10 +3164,10 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - typescript
 
-  '@kubb/plugin-fetch@6.10.0(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)':
+  '@kubb/plugin-fetch@6.10.0(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)':
     dependencies:
-      '@kubb/kit': 5.42.0
-      '@kubb/plugin-client': 6.9.0(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)
+      '@kubb/kit': 5.43.0
+      '@kubb/plugin-client': 6.9.2(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(@kubb/plugin-zod@5.14.2(zod@4.6.7))(typescript@7.1.2)
     transitivePeerDependencies:
       - '@kubb/parser-ts'
       - '@kubb/plugin-valibot'
@@ -3167,29 +3176,51 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - typescript
 
-  '@kubb/plugin-ts@6.0.14(@kubb/parser-ts@5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0))(typescript@7.1.2)':
+  '@kubb/plugin-ts@6.0.14(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(typescript@7.1.2)':
     dependencies:
-      '@kubb/ast': 5.42.0
-      '@kubb/kit': 5.42.0
-      '@kubb/renderer-jsx': 5.42.0(@kubb/ast@5.42.0)
+      '@kubb/ast': 5.43.0
+      '@kubb/kit': 5.43.0
+      '@kubb/renderer-jsx': 5.43.0(@kubb/ast@5.43.0)
       yuku: 0.30.2
     optionalDependencies:
-      '@kubb/parser-ts': 5.42.0(@kubb/ast@5.42.0)(@kubb/core@5.42.0)
+      '@kubb/parser-ts': 5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0)
+      typescript: 7.1.2
+    transitivePeerDependencies:
+      - '@yuku-toolchain/wasm'
+
+  '@kubb/plugin-ts@6.0.15(@kubb/parser-ts@5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0))(typescript@7.1.2)':
+    dependencies:
+      '@kubb/ast': 5.43.0
+      '@kubb/kit': 5.43.0
+      '@kubb/renderer-jsx': 5.43.0(@kubb/ast@5.43.0)
+      yuku: 0.30.2
+    optionalDependencies:
+      '@kubb/parser-ts': 5.42.0(@kubb/ast@5.43.0)(@kubb/core@5.43.0)
       typescript: 7.1.2
     transitivePeerDependencies:
       - '@yuku-toolchain/wasm'
 
   '@kubb/plugin-zod@5.14.2(zod@4.6.7)':
     dependencies:
-      '@kubb/ast': 5.42.0
-      '@kubb/kit': 5.42.0
-      '@kubb/renderer-jsx': 5.42.0(@kubb/ast@5.42.0)
+      '@kubb/ast': 5.43.0
+      '@kubb/kit': 5.43.0
+      '@kubb/renderer-jsx': 5.43.0(@kubb/ast@5.43.0)
     optionalDependencies:
       zod: 4.6.7
 
   '@kubb/renderer-jsx@5.42.0(@kubb/ast@5.42.0)':
     dependencies:
       '@kubb/ast': 5.42.0
+      yaml: 2.9.1
+
+  '@kubb/renderer-jsx@5.42.0(@kubb/ast@5.43.0)':
+    dependencies:
+      '@kubb/ast': 5.43.0
+      yaml: 2.9.1
+
+  '@kubb/renderer-jsx@5.43.0(@kubb/ast@5.43.0)':
+    dependencies:
+      '@kubb/ast': 5.43.0
       yaml: 2.9.1
 
   '@kubb/studio@5.42.0':
@@ -3205,7 +3236,7 @@ snapshots:
 
   '@layerstack/svelte-actions@1.0.1-next.21':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@layerstack/utils': 2.0.0-next.20
       d3-scale: 4.0.3
 
@@ -3219,15 +3250,15 @@ snapshots:
       d3-time: 3.1.1
       d3-time-format: 4.1.1
 
-  '@lezer/common@1.5.5': {}
+  '@lezer/common@1.5.7': {}
 
   '@lezer/highlight@1.2.5':
     dependencies:
-      '@lezer/common': 1.5.5
+      '@lezer/common': 1.5.7
 
-  '@lezer/lr@1.4.12':
+  '@lezer/lr@1.4.14':
     dependencies:
-      '@lezer/common': 1.5.5
+      '@lezer/common': 1.5.7
 
   '@lit-labs/ssr-dom-shim@1.6.0': {}
 
@@ -3420,7 +3451,7 @@ snapshots:
       leven: 3.1.0
       picocolors: 1.1.1
 
-  '@readme/openapi-parser@12.0.2(@scalar/openapi-types@0.9.10)':
+  '@readme/openapi-parser@12.0.3(@scalar/openapi-types@0.9.10)':
     dependencies:
       '@apidevtools/json-schema-ref-parser': 16.1.8(@types/json-schema@7.0.15)
       '@readme/better-ajv-errors': 2.4.0(ajv@8.20.0)
@@ -3486,8 +3517,6 @@ snapshots:
   '@rolldown/binding-win32-x64-msvc@1.4.0':
     optional: true
 
-  '@rolldown/pluginutils@1.1.0': {}
-
   '@rolldown/pluginutils@1.1.2': {}
 
   '@scalar/helpers@0.21.5': {}
@@ -3501,31 +3530,31 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.0)':
+  '@sveltejs/acorn-typescript@1.0.13(acorn@8.19.2)':
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
 
   '@sveltejs/adapter-node@6.0.7(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@7.1.2)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      '@sveltejs/adapter-server': 0.2.0(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+      '@sveltejs/adapter-server': 0.2.1(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       '@sveltejs/kit': 3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@7.1.2)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - vite
 
-  '@sveltejs/adapter-server@0.2.0(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
+  '@sveltejs/adapter-server@0.2.1(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       vite: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
   '@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@7.1.2)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
-      '@rolldown/pluginutils': 1.1.0
+      '@rolldown/pluginutils': 1.1.2
       '@standard-schema/spec': 1.1.0
       '@sveltejs/vite-plugin-svelte': 7.3.3(svelte@5.61.1)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       cookie: 2.0.2
       devalue: 6.0.4
       esm-env: 1.2.2
-      magic-string: 1.4.5
+      magic-string: 1.5.3
       mrmime: 2.0.1
       sirv: 3.0.2
       svelte: 5.61.1
@@ -3538,7 +3567,7 @@ snapshots:
   '@sveltejs/ts-content-mapper@0.2.1(svelte@5.61.1)(typescript@7.1.2)':
     dependencies:
       '@sveltejs/load-config': 0.2.4
-      svelte2tsx: 0.7.67(svelte@5.61.1)(typescript@7.1.2)
+      svelte2tsx: 0.7.68(svelte@5.61.1)(typescript@7.1.2)
       vscode-jsonrpc: 8.2.1
     transitivePeerDependencies:
       - svelte
@@ -3549,24 +3578,24 @@ snapshots:
       obug: 3.0.0
       svelte: 5.61.1
       vite: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
-      vitefu: 1.1.3(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+      vitefu: 1.1.4(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@svta/cml-error-codes@0.1.2(@svta/cml-utils@1.8.0)':
+  '@svta/cml-error-codes@0.1.2(@svta/cml-utils@1.9.0)':
     dependencies:
-      '@svta/cml-utils': 1.8.0
+      '@svta/cml-utils': 1.9.0
 
-  '@svta/cml-utils@1.8.0': {}
+  '@svta/cml-utils@1.9.0': {}
 
   '@swc/helpers@0.5.24': {}
 
   '@tailwindcss/node@4.3.5':
     dependencies:
       '@jridgewell/remapping': 2.3.5
-      enhanced-resolve: 5.26.1
+      enhanced-resolve: 5.27.3
       jiti: 2.7.0
       lightningcss: 1.33.0
-      magic-string: 1.4.5
-      source-map-js: 1.2.2
+      magic-string: 1.5.3
+      source-map-js: 1.3.0
       tailwindcss: 4.3.5
 
   '@tailwindcss/oxide-android-arm64@4.3.5':
@@ -3627,22 +3656,22 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
-  '@tanstack/store@0.11.2': {}
+  '@tanstack/store@0.11.3': {}
 
-  '@tanstack/svelte-store@0.12.3(svelte@5.61.1)':
+  '@tanstack/svelte-store@0.12.4(svelte@5.61.1)':
     dependencies:
-      '@tanstack/store': 0.11.2
+      '@tanstack/store': 0.11.3
       svelte: 5.61.1
 
   '@tanstack/svelte-table@9.3.2(svelte@5.61.1)':
     dependencies:
-      '@tanstack/svelte-store': 0.12.3(svelte@5.61.1)
+      '@tanstack/svelte-store': 0.12.4(svelte@5.61.1)
       '@tanstack/table-core': 9.3.1
       svelte: 5.61.1
 
   '@tanstack/table-core@9.3.1':
     dependencies:
-      '@tanstack/store': 0.11.2
+      '@tanstack/store': 0.11.3
 
   '@turbo/darwin-64@2.11.14':
     optional: true
@@ -3662,7 +3691,7 @@ snapshots:
   '@turbo/windows-arm64@2.11.14':
     optional: true
 
-  '@types/estree@1.0.10': {}
+  '@types/estree@1.0.11': {}
 
   '@types/json-schema@7.0.15': {}
 
@@ -3737,58 +3766,58 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@videojs/core@10.9.0(@videojs/element@10.9.0)':
+  '@videojs/core@10.10.0(@videojs/element@10.10.0)':
     dependencies:
-      '@videojs/media': 10.9.0
-      '@videojs/store': 10.9.0(@videojs/element@10.9.0)
-      '@videojs/utils': 10.9.0
-      video.js: 10.9.0
+      '@videojs/media': 10.10.0
+      '@videojs/store': 10.10.0(@videojs/element@10.10.0)
+      '@videojs/utils': 10.10.0
+      video.js: 10.10.0
     transitivePeerDependencies:
       - '@videojs/element'
       - react
 
-  '@videojs/element@10.9.0':
+  '@videojs/element@10.10.0':
     dependencies:
       '@lit/context': 1.1.6
-      '@videojs/utils': 10.9.0
+      '@videojs/utils': 10.10.0
 
-  '@videojs/html@10.9.0':
+  '@videojs/html@10.10.0':
     dependencies:
-      '@videojs/core': 10.9.0(@videojs/element@10.9.0)
-      '@videojs/element': 10.9.0
-      '@videojs/media': 10.9.0
-      '@videojs/native-hls-video': 10.9.0
-      '@videojs/spf': 10.9.0
-      '@videojs/store': 10.9.0(@videojs/element@10.9.0)
-      '@videojs/utils': 10.9.0
+      '@videojs/core': 10.10.0(@videojs/element@10.10.0)
+      '@videojs/element': 10.10.0
+      '@videojs/media': 10.10.0
+      '@videojs/native-hls-video': 10.10.0
+      '@videojs/spf': 10.10.0
+      '@videojs/store': 10.10.0(@videojs/element@10.10.0)
+      '@videojs/utils': 10.10.0
     transitivePeerDependencies:
       - react
 
-  '@videojs/media@10.9.0':
+  '@videojs/media@10.10.0':
     dependencies:
-      '@videojs/utils': 10.9.0
+      '@videojs/utils': 10.10.0
 
-  '@videojs/native-hls-video@10.9.0':
+  '@videojs/native-hls-video@10.10.0':
     dependencies:
-      '@videojs/media': 10.9.0
-      '@videojs/spf': 10.9.0
-      '@videojs/utils': 10.9.0
+      '@videojs/media': 10.10.0
+      '@videojs/spf': 10.10.0
+      '@videojs/utils': 10.10.0
 
-  '@videojs/spf@10.9.0':
+  '@videojs/spf@10.10.0':
     dependencies:
-      '@svta/cml-error-codes': 0.1.2(@svta/cml-utils@1.8.0)
-      '@svta/cml-utils': 1.8.0
-      '@videojs/media': 10.9.0
-      '@videojs/utils': 10.9.0
+      '@svta/cml-error-codes': 0.1.2(@svta/cml-utils@1.9.0)
+      '@svta/cml-utils': 1.9.0
+      '@videojs/media': 10.10.0
+      '@videojs/utils': 10.10.0
       signal-polyfill: 0.2.3
 
-  '@videojs/store@10.9.0(@videojs/element@10.9.0)':
+  '@videojs/store@10.10.0(@videojs/element@10.10.0)':
     dependencies:
-      '@videojs/utils': 10.9.0
+      '@videojs/utils': 10.10.0
     optionalDependencies:
-      '@videojs/element': 10.9.0
+      '@videojs/element': 10.10.0
 
-  '@videojs/utils@10.9.0': {}
+  '@videojs/utils@10.10.0': {}
 
   '@yuku-toolchain/darwin-arm64@0.30.2':
     optional: true
@@ -4158,7 +4187,7 @@ snapshots:
 
   '@zag-js/popper@1.49.2':
     dependencies:
-      '@floating-ui/dom': 1.8.0
+      '@floating-ui/dom': 1.8.1
       '@zag-js/dom-query': 1.49.2
       '@zag-js/utils': 1.49.2
 
@@ -4379,7 +4408,7 @@ snapshots:
 
   '@zag-js/utils@1.49.2': {}
 
-  acorn@8.19.0: {}
+  acorn@8.19.2: {}
 
   ajv-draft-04@1.0.0(ajv@8.20.0):
     optionalDependencies:
@@ -4387,7 +4416,7 @@ snapshots:
 
   ajv@8.20.0:
     dependencies:
-      fast-deep-equal: 3.1.3
+      fast-deep-equal: 3.1.5
       fast-uri: 3.1.9
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
@@ -4526,7 +4555,7 @@ snapshots:
 
   devalue@6.0.4: {}
 
-  discord-api-types@0.38.64: {}
+  discord-api-types@0.38.65: {}
 
   emojibase-data@18.0.0(emojibase@18.0.0):
     dependencies:
@@ -4534,10 +4563,10 @@ snapshots:
 
   emojibase@18.0.0: {}
 
-  enhanced-resolve@5.26.1:
+  enhanced-resolve@5.27.3:
     dependencies:
-      graceful-fs: 4.2.11
-      tapable: 2.3.3
+      graceful-fs: 4.2.12
+      tapable: 2.3.6
 
   esm-env@1.2.2: {}
 
@@ -4545,9 +4574,9 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  exsolve@1.2.0: {}
+  exsolve@1.3.1: {}
 
-  fast-deep-equal@3.1.3: {}
+  fast-deep-equal@3.1.5: {}
 
   fast-string-truncated-width@3.0.3: {}
 
@@ -4568,7 +4597,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  graceful-fs@4.2.11: {}
+  graceful-fs@4.2.12: {}
 
   gunshi@0.37.3: {}
 
@@ -4580,7 +4609,7 @@ snapshots:
 
   is-reference@3.0.3:
     dependencies:
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
 
   jiti@2.7.0: {}
 
@@ -4626,7 +4655,7 @@ snapshots:
       - vite
       - webpack
 
-  layerchart@2.17.0(svelte@5.61.1):
+  layerchart@2.17.1(svelte@5.61.1):
     dependencies:
       '@dagrejs/dagre': 2.0.4
       '@layerstack/svelte-actions': 1.0.1-next.21
@@ -4766,7 +4795,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  magic-string@1.4.5:
+  magic-string@1.5.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -4778,7 +4807,7 @@ snapshots:
 
   mlly@1.8.2:
     dependencies:
-      acorn: 8.19.0
+      acorn: 8.19.2
       pathe: 2.0.3
       pkg-types: 1.3.1
       ufo: 1.6.4
@@ -4857,8 +4886,6 @@ snapshots:
 
   package-manager-detector@1.10.0: {}
 
-  package-manager-detector@1.9.0: {}
-
   pathe@2.0.3: {}
 
   perfect-freehand@1.2.3: {}
@@ -4876,10 +4903,10 @@ snapshots:
   pkg-types@2.4.0:
     dependencies:
       confbox: 0.3.2
-      exsolve: 1.2.0
+      exsolve: 1.3.1
       pathe: 2.0.3
 
-  postcss@8.5.34:
+  postcss@8.5.35:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
@@ -4906,7 +4933,7 @@ snapshots:
   rolldown@1.4.0:
     dependencies:
       '@oxc-project/types': 0.161.0
-      '@rolldown/pluginutils': 1.1.0
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.4.0
       '@rolldown/binding-android-arm64': 1.4.0
@@ -4941,11 +4968,9 @@ snapshots:
 
   sisteransi@2.0.1: {}
 
-  source-map-js@1.2.2: {}
-
   source-map-js@1.3.0: {}
 
-  style-mod@4.1.4: {}
+  style-mod@4.1.5: {}
 
   svelte-check@4.8.1(picomatch@4.0.7)(svelte@5.61.1)(typescript@7.1.2):
     dependencies:
@@ -4960,7 +4985,7 @@ snapshots:
     transitivePeerDependencies:
       - picomatch
 
-  svelte2tsx@0.7.67(svelte@5.61.1)(typescript@7.1.2):
+  svelte2tsx@0.7.68(svelte@5.61.1)(typescript@7.1.2):
     dependencies:
       dedent-js: 1.0.1
       scule: 1.3.0
@@ -4971,9 +4996,9 @@ snapshots:
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
-      '@sveltejs/acorn-typescript': 1.0.13(acorn@8.19.0)
-      '@types/estree': 1.0.10
-      acorn: 8.19.0
+      '@sveltejs/acorn-typescript': 1.0.13(acorn@8.19.2)
+      '@types/estree': 1.0.11
+      acorn: 8.19.2
       aria-query: 5.3.1
       axobject-query: 4.1.0
       clsx: 2.1.1
@@ -4989,9 +5014,7 @@ snapshots:
 
   tailwindcss@4.3.5: {}
 
-  tapable@2.3.3: {}
-
-  tinyexec@1.3.1: {}
+  tapable@2.3.6: {}
 
   tinyexec@1.6.0: {}
 
@@ -5044,10 +5067,10 @@ snapshots:
   unplugin-icons@24.0.0(rolldown@1.4.0)(svelte@5.61.1)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@antfu/install-pkg': 1.1.0
-      '@iconify/utils': 3.1.7
+      '@iconify/utils': 3.1.8
       local-pkg: 1.2.1
       obug: 2.2.1
-      unplugin: 3.7.0(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+      unplugin: 3.8.0(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
     optionalDependencies:
       svelte: 5.61.1
     transitivePeerDependencies:
@@ -5084,16 +5107,6 @@ snapshots:
       - bun-types-no-globals
       - unloader
 
-  unplugin@3.7.0(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
-    dependencies:
-      '@jridgewell/remapping': 2.3.5
-      '@rolldown/pluginutils': 1.1.0
-      picomatch: 4.0.7
-      webpack-virtual-modules: 0.6.2
-    optionalDependencies:
-      rolldown: 1.4.0
-      vite: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
-
   unplugin@3.8.0(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
@@ -5108,13 +5121,13 @@ snapshots:
 
   verkit@0.5.0: {}
 
-  video.js@10.9.0: {}
+  video.js@10.10.0: {}
 
   vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
-      postcss: 8.5.34
+      postcss: 8.5.35
       rolldown: 1.4.0
       tinyglobby: 0.2.17
     optionalDependencies:
@@ -5124,7 +5137,7 @@ snapshots:
       napi-windows-process-start-time: 0.1.0
       yaml: 2.9.1
 
-  vitefu@1.1.3(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
+  vitefu@1.1.4(vite@8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
     optionalDependencies:
       vite: 8.4.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
@@ -5134,7 +5147,7 @@ snapshots:
 
   webpack-virtual-modules@0.6.2: {}
 
-  ws@8.23.2: {}
+  ws@8.23.4: {}
 
   yaml@2.9.1: {}
 
