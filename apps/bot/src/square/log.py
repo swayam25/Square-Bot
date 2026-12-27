@@ -1,6 +1,5 @@
 import atexit
 import logging
-import os
 import queue
 import sys
 import warnings
@@ -74,7 +73,7 @@ def setup_logging(level: str = "INFO", file: bool = False) -> None:
     listener = QueueListener(log_queue, *handlers, respect_handler_level=True)
     root = logging.getLogger()
     root.handlers[:] = [_LocalQueueHandler(log_queue)]
-    root.setLevel(os.getenv("SQUARE_LOG_LEVEL", level).upper())
+    root.setLevel(level)
     logging.captureWarnings(True)
     # py-cord & sonolink trip Python 3.14's `return` in `finally` check while compiling; nothing we can act on
     warnings.filterwarnings("ignore", category=SyntaxWarning)

@@ -24,7 +24,7 @@ _task: asyncio.Task[None] | None = None
 def start(client: Client) -> None:
     global _server, _task
     if config.api is None:
-        log.info("API disabled, add [api] to config.toml to enable it")
+        log.info("API disabled, set BOT_API_SECRET in .env to enable it")
         return
     app = create_app(client, secret=config.api.secret, docs=config.api.docs)
     _server = _Server(

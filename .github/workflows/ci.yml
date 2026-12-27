@@ -34,7 +34,6 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           uv --directory apps/bot sync --frozen
-          cp apps/bot/config.example.toml apps/bot/config.toml
 
       - name: Format
         run: pnpm run format:check
@@ -46,6 +45,14 @@ jobs:
         run: pnpm run check
 
       - name: API client is up to date
+        env:
+          OWNER_ID: 0
+          OWNER_GUILD_IDS: 0
+          SYSTEM_CHANNEL_ID: 0
+          DASHBOARD_URL: http://localhost:5173
+          BOT_TOKEN: ci
+          LAVALINK_HOST: localhost
+          LAVALINK_PASSWORD: ci
         run: |
           pnpm run generate
           git diff --exit-code -- packages/api-client

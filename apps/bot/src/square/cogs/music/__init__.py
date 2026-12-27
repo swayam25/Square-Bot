@@ -24,7 +24,7 @@ from square.music.core import (
     SquarePlayer,
     fmt_time,
     get_player,
-    register_nodes,
+    register_node,
     requester_id,
 )
 from square.music.errors import MusicError
@@ -62,18 +62,14 @@ class Music(
         self.client = client
         self._adopting: asyncio.Task | None = None
         self._staying: asyncio.Task | None = None
-        self._down_nodes: set[str] = set()
         self._request_cooldown = commands.CooldownMapping.from_cooldown(2, 5.0, commands.BucketType.member)
         self._cooldown_warn = commands.CooldownMapping.from_cooldown(1, 15.0, commands.BucketType.member)
-        register_nodes(client)
+        register_node(client)
 
     def current_voice_channel(self, ctx: GuildContext):
         if ctx.guild and ctx.guild.me.voice:
             return ctx.guild.me.voice.channel
         return None
-
-    def cog_unload(self):
-        self.failover.stop()
 
     async def ensure_voice(self, ctx: GuildContext) -> SquarePlayer | None:
         try:

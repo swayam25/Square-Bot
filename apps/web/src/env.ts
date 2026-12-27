@@ -9,19 +9,20 @@ function runtime<T>(parse: (value: string | undefined) => T) {
 export const variables = defineEnvVars({
     BOT_API_URL: {
         description: "Base URL of the bot's API",
-        schema: runtime((value) => new URL(value ?? "").origin),
+        schema: runtime((value) => new URL(value || "http://127.0.0.1:8080").origin),
     },
     BOT_API_SECRET: {
-        description: "Same value as `[api] secret` in the bot's config.toml",
+        description: "Shared with the bot, so only the website can call its API",
         schema: runtime((value) => {
             if (!value || value.length < 32) throw new Error("must be at least 32 characters");
             return value;
         }),
     },
     REDIS_URL: {
-        description: "Redis connection URL, e.g. redis://127.0.0.1:6379",
+        description: "Redis connection URL",
         schema: runtime((value) => {
-            if (!value || !/^rediss?:\/\//.test(value)) throw new Error("must start with redis:// or rediss://");
+            value ||= "redis://127.0.0.1:6379";
+            if (!/^rediss?:\/\//.test(value)) throw new Error("must start with redis:// or rediss://");
             return value;
         }),
     },

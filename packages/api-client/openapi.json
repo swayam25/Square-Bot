@@ -19448,7 +19448,7 @@
     "securitySchemes": {
       "secret": {
         "type": "http",
-        "description": "The `[api] secret` from config.toml",
+        "description": "`BOT_API_SECRET` from .env",
         "scheme": "bearer"
       }
     }

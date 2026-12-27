@@ -60,6 +60,7 @@ function twemoji(): Plugin {
 }
 
 export default defineConfig({
+    envDir: "../..",
     plugins: [
         twemoji(),
         tailwindcss(),

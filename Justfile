@@ -15,25 +15,19 @@ _prep: _cache
     @pnpm install
     @printf '\033[42m\033[30m  OK  \033[0m \033[32mDone\033[0m\n'
 
-# Create the bot and dashboard config from the examples (--dev for local development)
+# Create .env from the example (--dev for local development)
 init *args: _cache
     #!/usr/bin/env bash
     set -euo pipefail
-    bot=apps/bot/config.toml
-    env=apps/web/.env.production
-    if [[ "{{ args }}" == *--dev* ]]; then
-        env=apps/web/.env
-        just _prep
-    fi
-    if [[ -e $bot || -e $env ]]; then
-        read -rp "$bot or $env already exists. Overwrite? [y/N] " reply || true
-        [[ ${reply:-} == [yY]* ]] || { printf '\033[42m\033[30m  OK  \033[0m \033[32mKept the existing config\033[0m\n'; exit 0; }
+    if [[ "{{ args }}" == *--dev* ]]; then just _prep; fi
+    if [[ -e .env ]]; then
+        read -rp ".env already exists. Overwrite? [y/N] " reply || true
+        [[ ${reply:-} == [yY]* ]] || { printf '\033[42m\033[30m  OK  \033[0m \033[32mKept the existing .env\033[0m\n'; exit 0; }
     fi
     secret=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')
     umask 077
-    sed -e '/^# Uncomment to serve the API/d' -e '/^# \[api\]/,/^# docs/s/^# //' -e "s/^secret = \"\"/secret = \"$secret\"/" apps/bot/config.example.toml > "$bot"
-    sed -e "s/^BOT_API_SECRET=$/BOT_API_SECRET=$secret/" apps/web/.env.example > "$env"
-    printf '\033[42m\033[30m  OK  \033[0m \033[32mWrote %s and %s, fill in the empty keys\033[0m\n' "$bot" "$env"
+    sed -e "s/^BOT_API_SECRET=$/BOT_API_SECRET=$secret/" .env.example > .env
+    printf '\033[42m\033[30m  OK  \033[0m \033[32mWrote .env, fill in the empty keys\033[0m\n'
 
 # Rebuild and deploy the production stack (--dev for local services)
 up *args: _cache
@@ -46,9 +40,9 @@ up *args: _cache
     else
         docker network inspect edge > /dev/null 2>&1 || docker network create edge > /dev/null
         printf '\033[43m\033[30m BLD  \033[0m \033[33mRebuilding images\033[0m\n'
-        docker compose -f docker-compose.prod.yml build --pull
+        docker compose -f compose.prod.yaml build --pull
         printf '\033[43m\033[30m BOOT \033[0m \033[33mDeploying services\033[0m\n'
-        docker compose -f docker-compose.prod.yml up -d --remove-orphans
+        docker compose -f compose.prod.yaml up -d --remove-orphans
         printf '\033[42m\033[30m  OK  \033[0m \033[32mDeployed\033[0m\n'
     fi
 
@@ -62,7 +56,7 @@ down *args:
         printf '\033[42m\033[30m  OK  \033[0m \033[32mServices stopped\033[0m\n'
     else
         printf '\033[41m\033[30m STOP \033[0m \033[31mStopping production stack\033[0m\n'
-        docker compose -f docker-compose.prod.yml down
+        docker compose -f compose.prod.yaml down
         printf '\033[42m\033[30m  OK  \033[0m \033[32mProduction stack stopped\033[0m\n'
     fi
 
@@ -80,30 +74,30 @@ check:
 
 [private]
 db-ensure-init:
-    -@DB_HOST=127.0.0.1 uv --directory apps/bot run aerich init-db > /dev/null 2>&1
+    -@uv --directory apps/bot run aerich init-db > /dev/null 2>&1
 
 # Generate a new migration from schema changes
 db-migrate name="auto": db-ensure-init
     @printf '\033[43m\033[30m  DB  \033[0m \033[33mGenerating migration: {{ name }}\033[0m\n'
-    @DB_HOST=127.0.0.1 uv --directory apps/bot run aerich migrate --name {{ name }}
+    @uv --directory apps/bot run aerich migrate --name {{ name }}
     @printf '\033[42m\033[30m  OK  \033[0m \033[32mMigration created\033[0m\n'
 
 # Apply all pending migrations
 db-upgrade: db-ensure-init
     @printf '\033[43m\033[30m  DB  \033[0m \033[33mApplying migrations\033[0m\n'
-    @DB_HOST=127.0.0.1 uv --directory apps/bot run aerich upgrade
+    @uv --directory apps/bot run aerich upgrade
     @printf '\033[42m\033[30m  OK  \033[0m \033[32mDatabase up to date\033[0m\n'
 
 # Roll back the last applied migration
 db-downgrade: db-ensure-init
     @printf '\033[41m\033[30m  DB  \033[0m \033[31mRolling back last migration\033[0m\n'
-    @DB_HOST=127.0.0.1 uv --directory apps/bot run aerich downgrade -v -1
+    @uv --directory apps/bot run aerich downgrade -v -1
     @printf '\033[42m\033[30m  OK  \033[0m \033[32mRolled back\033[0m\n'
 
 # Show applied migration history
 db-history: db-ensure-init
-    @DB_HOST=127.0.0.1 uv --directory apps/bot run aerich history
+    @uv --directory apps/bot run aerich history
 
 # Show migrations not yet applied
 db-heads: db-ensure-init
-    @DB_HOST=127.0.0.1 uv --directory apps/bot run aerich heads
+    @uv --directory apps/bot run aerich heads

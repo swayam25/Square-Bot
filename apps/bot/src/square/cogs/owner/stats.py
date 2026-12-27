@@ -15,6 +15,7 @@ from square.core import Client
 from square.core.context import GuildContext
 from square.core.view import DesignerView, show_loading
 from square.music.core import fetch_node_info
+from square.utils import config
 from square.utils.emoji import emoji
 from square.utils.helpers import fmt_count, fmt_memory, plural
 from typing import Literal
@@ -29,7 +30,6 @@ class StatsView(DesignerView):
 
     BAR_WIDTH = 10
     CHART_HEIGHT = 4
-    REPORT_LIMIT = 3900
     HISTORY_LEN = 40
     AUTO_REFRESH_INTERVAL = 2
     VIEW_TIMEOUT = 120
@@ -99,16 +99,12 @@ class StatsView(DesignerView):
         # One rebuild at a time, with no await between clear and add, or a tick and a click interleave into an empty or
         # doubled view.
         async with self.build_lock:
-            sections, omitted = await (self._main_sections() if self.page == "main" else self._lavalink_sections())
+            sections = await self._main_sections() if self.page == "main" else [await self._lavalink_block()]
 
             self.clear_items()
             container = ui.Container()
             for section in sections:
                 container.add_item(ui.TextDisplay(Term.fence(section)))
-            if omitted:
-                container.add_item(
-                    ui.TextDisplay(f"-# {omitted} node {plural(omitted, 'section')} omitted: report too long.")
-                )
             container.add_item(
                 ui.TextDisplay(f"-# Updated {discord.utils.format_dt(datetime.datetime.now(datetime.UTC), 'R')}")
             )
@@ -184,21 +180,11 @@ class StatsView(DesignerView):
         self._cancel_auto()
         await super().on_timeout()
 
-    async def _main_sections(self) -> tuple[list[list[str]], int]:
+    async def _main_sections(self) -> list[list[str]]:
         self.process.cpu_percent()  # prime: cpu_percent measures since the previous call
 
         host_cpu = await asyncio.to_thread(psutil.cpu_percent, 0.1)
-        return [self._bot_block(), self._runtime_block(), self._host_block(host_cpu)], 0
-
-    async def _lavalink_sections(self) -> tuple[list[list[str]], int]:
-        nodes = self.client.sonolink.nodes
-        sections = [self._nodes_block(nodes)]
-        sections += await asyncio.gather(*(self._node_block(i, n) for i, n in enumerate(nodes, start=1)))
-
-        omitted = 0
-        while sum(len(Term.fence(s)) for s in sections) > self.REPORT_LIMIT and len(sections) > 1:
-            sections, omitted = sections[:-1], omitted + 1
-        return sections, omitted
+        return [self._bot_block(), self._runtime_block(), self._host_block(host_cpu)]
 
     def _bot_block(self) -> list[str]:
         uptime = datetime.timedelta(seconds=int(time.time() - self.process.create_time()))
@@ -259,29 +245,11 @@ class StatsView(DesignerView):
             *self._chart("Memory (%)", self._track("host_mem", mem.percent)),
         ]
 
-    def _nodes_block(self, nodes: list[sonolink.Node]) -> list[str]:
-        if not nodes:
-            return ["LAVALINK", "  No nodes are configured."]
-        rows = []
-        for i, node in enumerate(nodes, start=1):
-            stats = _stats(node)
-            rows.append(
-                [
-                    f"{i}",
-                    node.id,
-                    "ONLINE" if node.is_connected else "OFFLINE",
-                    f"{stats.players}" if stats else "-",
-                    f"{stats.playing_players}" if stats else "-",
-                ]
-            )
-        online_count = sum(1 for n in nodes if n.is_connected)
-        return [
-            f"LAVALINK • {online_count}/{len(nodes)} online",
-            *Term.grid(["#", "NODE", "STATE", "PLAYERS", "PLAYING"], rows),
-        ]
-
-    async def _node_block(self, index: int, node: sonolink.Node) -> list[str]:
-        title = f"NODE {index} • {node.id}"
+    async def _lavalink_block(self) -> list[str]:
+        node = self.client.sonolink.get_node(config.lavalink.host)
+        if node is None:
+            return ["LAVALINK", "  The Music cog isn't loaded."]
+        title = f"LAVALINK • {node.id}"
         if not node.is_connected:
             return [title, *Term.kv([("State", "OFFLINE")], cols=1)]
 

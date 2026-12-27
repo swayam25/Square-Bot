@@ -8,7 +8,7 @@ from square.imaging.templates import BARE, PREVIEWS
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m square.imaging", description="Render a template with fake data.")
     parser.add_argument("template", choices=sorted(PREVIEWS))
-    parser.add_argument("--accent", help='An accent color like "#1FCEEC", instead of the one in config.toml.')
+    parser.add_argument("--accent", help='An accent color like "#1FCEEC", instead of `COLOR_THEME`.')
     parser.add_argument("--out", type=Path, default=Path(".preview"), help="Folder to write the PNG to.")
     args = parser.parse_args()
 

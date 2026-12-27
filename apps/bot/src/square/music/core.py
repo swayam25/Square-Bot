@@ -283,25 +283,24 @@ async def fetch_node_info(node: sonolink.Node) -> tuple[sonolink.models.ServerIn
     return info, f"{round((time.monotonic() - start) * 1000)}ms"
 
 
-def register_nodes(client: Client) -> None:
-    for node in config.lavalink:
-        if client.sonolink.get_node(node.host) is not None:
-            continue
-        client.sonolink.create_node(
-            host=node.host,
-            port=node.port,
-            secure=node.secure,
-            password=node.password,
-            id=node.host,
-            regions=node.regions,
-            auto_reconnect=True,
-            retries=None,
-            session=AsyncSession(timeout=NODE_TIMEOUT),
-            inactivity_settings=InactivitySettings(timeout=INACTIVITY_TIMEOUT, mode=sonolink.InactivityMode.ALL_BOTS),
-            # Sonolink caches every search forever, failures too, so one hiccup stuck until restart and playlist links
-            # went stale.
-            cache_settings=CacheSettings(enabled=False),
-        )
+def register_node(client: Client) -> None:
+    node = config.lavalink
+    if client.sonolink.get_node(node.host) is not None:
+        return
+    client.sonolink.create_node(
+        host=node.host,
+        port=node.port,
+        secure=node.secure,
+        password=node.password,
+        id=node.host,
+        auto_reconnect=True,
+        retries=None,
+        session=AsyncSession(timeout=NODE_TIMEOUT),
+        inactivity_settings=InactivitySettings(timeout=INACTIVITY_TIMEOUT, mode=sonolink.InactivityMode.ALL_BOTS),
+        # Sonolink caches every search forever, failures too, so one hiccup stuck until restart and playlist links
+        # went stale.
+        cache_settings=CacheSettings(enabled=False),
+    )
 
 
 LOOP_LABELS = {

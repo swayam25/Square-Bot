@@ -71,9 +71,7 @@ def _openapi() -> OpenAPIConfig:
         operation_id_creator=lambda handler, _method, _path: handler.handler_name,
         components=Components(
             security_schemes={
-                "secret": SecurityScheme(
-                    type="http", scheme="bearer", description="The `[api] secret` from config.toml"
-                ),
+                "secret": SecurityScheme(type="http", scheme="bearer", description="`BOT_API_SECRET` from .env"),
             },
         ),
     )

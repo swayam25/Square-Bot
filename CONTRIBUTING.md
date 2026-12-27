@@ -20,7 +20,7 @@ Thanks for wanting to help out! Whether it's a bug fix, a new feature, or a docs
     cd square
     ```
 
-2. Set up the project, then fill in the empty keys in `apps/bot/config.toml` and `apps/web/.env`
+2. Set up the project, then fill in the empty keys in `.env`
 
     ```sh
     just init --dev

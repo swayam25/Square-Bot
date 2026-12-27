@@ -4,7 +4,7 @@ import logging
 import re
 import sonolink
 import time
-from discord.ext import commands, tasks
+from discord.ext import commands
 from square.core import Client
 from square.db.funcs.plays import record_play
 from square.music import leftover, request, stay, store
@@ -68,7 +68,6 @@ async def _count_play(player: SquarePlayer, track: sonolink.models.Playable) -> 
 
 KICK_GRACE = 2.0
 _reaping: set[asyncio.Task] = set()  # Strong refs: the loop only holds weak ones, so a sleeping task can be collected
-FAILOVER_INTERVAL = 5.0
 
 
 _NO_CAUSE = "All clients failed to load the item."
@@ -92,8 +91,6 @@ class Listeners:
     @commands.Cog.listener()
     async def on_connect(self):
         await self.client.sonolink.start()
-        if not self.failover.is_running():
-            self.failover.start()
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -139,15 +136,11 @@ class Listeners:
         _, latency = await fetch_node_info(node)
         log.info("Node %s connected · %s%s", node.id, latency, " · resumed" if event.resumed else "")
         if event.resumed:
-            await self._drop_failed_over(node)
+            await self._drop_abandoned(node)
         self._join_stay_channels()
 
-    async def _drop_failed_over(self, node: sonolink.Node) -> None:
-        """
-        Destroys players a resumed node still holds for guilds that failed over.
-
-        Otherwise it would play into the same voice connection as the node that took over.
-        """
+    async def _drop_abandoned(self, node: sonolink.Node) -> None:
+        """Destroys players a resumed node still holds for guilds the bot left while it was down."""
         session = node._resume_session
         if session is None:
             return
@@ -156,38 +149,12 @@ class Listeners:
         except Exception:
             return
         for info in held:
-            player = get_player(self.client, info.guild_id)
-            if player is not None and player._node is node:
+            if get_player(self.client, info.guild_id) is not None:
                 continue
             try:
                 await node._manager.destroy_player(session_id=session, guild_id=str(info.guild_id))
             except Exception:
                 pass
-
-    @tasks.loop(seconds=FAILOVER_INTERVAL)
-    async def failover(self):
-        """
-        Moves players off a node down for a full tick.
-
-        Polled since a dropped node reconnects without `node_close`. The tick spares quick recoveries.
-        """
-        down = {node.id for node in self.client.sonolink.nodes if not node.is_connected}
-        stranded, self._down_nodes = self._down_nodes & down, down
-        if not stranded:
-            return
-        for player in [vc for vc in self.client.voice_clients if isinstance(vc, SquarePlayer)]:
-            if player._node is None or player._node.id not in stranded:
-                continue
-            try:
-                node = self.client.sonolink.get_best_node()
-            except RuntimeError:
-                return
-            try:
-                await player.move_to(node)
-            except Exception as exc:
-                log.warning("Failover to node %s failed: %s", node.id, exc)
-                continue
-            await music_log(player.guild.id, f"{emoji.reload} Switched to a backup music server.")
 
     @commands.Cog.listener()
     async def on_sonolink_node_close(self, node: sonolink.Node):

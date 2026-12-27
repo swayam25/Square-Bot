@@ -35,9 +35,11 @@ services:
     image: square/web:latest
     container_name: square-web
     restart: unless-stopped
-    env_file: apps/web/.env.production
     environment:
       BOT_API_URL: http://bot:8080
+      BOT_API_SECRET: ${BOT_API_SECRET:?set it in .env}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set it in .env}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set it in .env}
       REDIS_URL: redis://redis:6379
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
@@ -60,8 +62,12 @@ services:
     container_name: square-bot
     restart: unless-stopped
     networks: [default, edge]
+    env_file: .env
     environment:
       API_HOST: 0.0.0.0
+      API_PORT: 8080
+      DATABASE_URL: ${DATABASE_URL:-asyncpg://postgres:youcannotpass@db:5432/square}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-http://storage:9000}
     depends_on:
       db:
         condition: service_healthy
@@ -69,7 +75,6 @@ services:
         condition: service_healthy
     volumes:
       - ./apps/bot/.cache:/square/.cache
-      - ./apps/bot/config.toml:/square/config.toml:ro
     logging: *logging
 
   db:

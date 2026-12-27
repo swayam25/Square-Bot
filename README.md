@@ -26,7 +26,7 @@
     cd square
     ```
 
-2. Create the config, then fill in the empty keys in `apps/bot/config.toml` and `apps/web/.env.production`
+2. Create `.env`, then fill in the empty keys and set `DASHBOARD_URL`
     ```sh
     just init
     ```
@@ -54,7 +54,7 @@ Square publishes no ports. The services a browser needs join the `edge` Docker n
 Route nothing else. Postgres and Redis stay on the stack's private network, and RustFS's S3 API on `9000` is only for the bot. The bot joins `edge` only to reach a Lavalink node on the same host, so never route its API on `8080`.
 
 > [!WARNING]
-> Drizzle Gateway has no login of its own, so anyone who finds its hostname can read and change every table. The RustFS console signs in with the storage keys from `docker-compose.prod.yml`, which default to `square` / `youcannotpass`. Put both behind SSO.
+> Drizzle Gateway has no login of its own, so anyone who finds its hostname can read and change every table. The RustFS console signs in with the storage keys from `compose.prod.yaml`, which default to `square` / `youcannotpass`. Put both behind SSO.
 
 Any proxy that can put a login in front of a hostname works, for example:
 
@@ -67,13 +67,11 @@ Any proxy that can put a login in front of a hostname works, for example:
 
 ## 🪇 Setup Lavalink
 
-The bot needs at least one [Lavalink](https://github.com/lavalink-devs/Lavalink) node to play music. Nodes are configured as `[[lavalink]]` tables in `config.toml`. You can add more than one, and the bot fails over to a healthy node if one dies.
-
-[![Lavalink failover](./assets/diagrams/lavalink.svg)](./assets/diagrams/lavalink.svg)
+The bot needs a [Lavalink](https://github.com/lavalink-devs/Lavalink) node to play music. Set it with the `LAVALINK_` keys in `.env`.
 
 ### [Option 1] Use a free public node
 
-There's a [community-maintained list](https://lavalink.darrennathanael.com) of free public Lavalink nodes. Pick one and drop its host/port/password into a `[[lavalink]]` table.
+There's a [community-maintained list](https://lavalink.darrennathanael.com) of free public Lavalink nodes. Pick one and put its host, port and password into `.env`.
 
 > [!WARNING]
 > Public nodes are shared with everyone else using that list. Expect rate limits, downtime, and credentials that rotate or die without notice.
@@ -85,48 +83,47 @@ There's a [community-maintained list](https://lavalink.darrennathanael.com) of f
 Running your own node gives you full control over performance, uptime, and audio sources. See the [Lavalink docs](https://lavalink.dev) for setup.
 
 > [!NOTE]
-> Lavalink is a separate service. It isn't bundled in this repo's `docker-compose` files. Run it on its own (same host or elsewhere) and point a `[[lavalink]]` table at it. On the same host, put it on the `edge` network and use its container name as `host`.
+> Lavalink is a separate service. It isn't bundled in this repo's compose files. Run it on its own (same host or elsewhere) and point the `LAVALINK_` keys at it. On the same host, put it on the `edge` network and use its container name as `LAVALINK_HOST`.
 
 > [!WARNING]
 > It's best to host Lavalink on a **different VPS** than the one running the bot itself. Most big-name cloud providers (AWS, GCP, Azure, DigitalOcean, etc.) have their IP ranges rate-limited or blocked by YouTube, so playback breaks even though the node itself is perfectly healthy. A smaller, less popular host tends to dodge this.
 
 ## 🔑 Configuration
 
-The bot reads `apps/bot/config.toml` and the dashboard reads `apps/web/.env` (`.env.production` in production). Keys on the same row hold the same value.
+The bot, the dashboard and the compose files all read one `.env` at the root of the repository. Put values that contain `$` or `#` in single quotes.
 
-| `config.toml` (bot)     | `.env` (dashboard)      | Type          | Description                                                                                                                                     |
-| ----------------------- | ----------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `owner-id`              |                         | `int`         | The Discord ID of the bot owner.                                                                                                                |
-| `owner-guild-ids`       |                         | `list[int]`   | A list of Discord IDs of the owner's guilds. Owner-only commands are created only in these guilds.                                              |
-| `system-channel-id`     |                         | `int`         | The Discord ID of the system channel where the bot will send startup, guild join/leave and other messages.                                      |
-| `dashboard-url`         |                         | `str`         | The dashboard's public address. Links in Discord point here.                                                                                    |
-| `bot-token`             |                         | `str`         | The Discord bot token. Get this from the Developer Portal.                                                                                      |
-| `database-url`          |                         | `str`         | The URL for the PostgreSQL database.                                                                                                            |
-| `log-level`             |                         | `str`         | *Optional.* `DEBUG`, `INFO` (default), `WARNING` or `ERROR`. The `SQUARE_LOG_LEVEL` environment variable overrides it.                          |
-| `log-file`              |                         | `bool`        | *Optional.* Also write logs to `.cache/logs/square.log`, rotated at 5 × 5 MB. Defaults to `false`.                                              |
-| `colors.theme`          |                         | `str`         | The color theme for the bot's view containers.                                                                                                  |
-| `colors.green`          |                         | `str`         | The color code for green color in view containers.                                                                                              |
-| `colors.red`            |                         | `str`         | The color code for red color in view containers.                                                                                                |
-| `colors.orange`         |                         | `str`         | The color code for orange color in view containers.                                                                                             |
-| `[api]`                 |                         | `table`       | *Optional.* Turns on the API the dashboard uses. Leave it out to run the bot alone.                                                             |
-| `api.host` / `api.port` | `BOT_API_URL`           | `str` / `int` | *Optional.* Where the API listens (`127.0.0.1:8080` by default) and the URL the dashboard calls it at.                                          |
-| `api.secret`            | `BOT_API_SECRET`        | `str`         | The same secret on both sides, so only the dashboard can call the bot's API. At least 32 characters.                                            |
-| `api.docs`              |                         | `bool`        | *Optional.* Serves API docs at `/docs`. Keep it off in production.                                                                              |
-|                         | `REDIS_URL`             | `str`         | Redis for logins, sessions and caches.                                                                                                          |
-|                         | `DISCORD_CLIENT_ID`     | `str`         | The application ID from the Developer Portal, the same app as `bot-token`. Under **OAuth2**, add `<dashboard-url>/auth/callback` as a redirect. |
-|                         | `DISCORD_CLIENT_SECRET` | `str`         | The OAuth2 client secret from the Developer Portal, under **OAuth2**.                                                                           |
-| `[storage]`             |                         | `table`       | S3-compatible storage for files the bot keeps, like ticket attachments. The defaults match the bundled RustFS.                                  |
-| `storage.endpoint`      |                         | `str`         | The S3 API URL.                                                                                                                                 |
-| `storage.bucket`        |                         | `str`         | The bucket's name. The bot creates it on startup if it's missing.                                                                               |
-| `storage.access-key`    |                         | `str`         | The access key, the same as `RUSTFS_ACCESS_KEY` in the compose files.                                                                           |
-| `storage.secret-key`    |                         | `str`         | The secret key, the same as `RUSTFS_SECRET_KEY` in the compose files.                                                                           |
-| `storage.region`        |                         | `str`         | *Optional.* The bucket's region. Leave it out for RustFS, which accepts any.                                                                    |
-| `[[lavalink]]`          |                         | `table`       | A Lavalink node. Multiple `[[lavalink]]` tables can be configured, players fail over to another node if one dies.                               |
-| `lavalink.host`         |                         | `str`         | The host of the Lavalink server.                                                                                                                |
-| `lavalink.port`         |                         | `int`         | The port of the Lavalink server.                                                                                                                |
-| `lavalink.password`     |                         | `str`         | The password for the Lavalink server.                                                                                                           |
-| `lavalink.secure`       |                         | `bool`        | Whether to use a secure connection (wss) for Lavalink.                                                                                          |
-| `lavalink.regions`      |                         | `list[str]`   | *Optional.* Discord voice regions this node serves, e.g. `["india"]`.                                                                           |
+| Key                     | Description                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OWNER_ID`              | The Discord ID of the bot owner.                                                                                                                |
+| `OWNER_GUILD_IDS`       | The Discord IDs of the owner's servers, separated by commas. Owner-only commands are created only there.                                        |
+| `SYSTEM_CHANNEL_ID`     | The Discord ID of the channel for startup, server join/leave and other messages.                                                                |
+| `DASHBOARD_URL`         | The dashboard's public address. Links in Discord point here.                                                                                    |
+| `BOT_TOKEN`             | The bot token from the Developer Portal.                                                                                                        |
+| `DISCORD_CLIENT_ID`     | The application ID from the Developer Portal, the same app as `BOT_TOKEN`. Under **OAuth2**, add `<DASHBOARD_URL>/auth/callback` as a redirect. |
+| `DISCORD_CLIENT_SECRET` | The OAuth2 client secret from the Developer Portal, under **OAuth2**.                                                                           |
+| `BOT_API_SECRET`        | Lets only the dashboard call the bot's API. At least 32 characters.                                                                             |
+| `LAVALINK_HOST`         | The host of the Lavalink server.                                                                                                                |
+| `LAVALINK_PORT`         | The port of the Lavalink server. Defaults to `2333`.                                                                                            |
+| `LAVALINK_PASSWORD`     | The password of the Lavalink server.                                                                                                            |
+| `LAVALINK_SECURE`       | `true` to connect to Lavalink over TLS. Defaults to `false`.                                                                                    |
+
+These are optional:
+
+| Key                  | Default              | Description                                                            |
+| -------------------- | -------------------- | ---------------------------------------------------------------------- |
+| `LOG_LEVEL`          | `INFO`               | `DEBUG`, `INFO`, `WARNING` or `ERROR`. `just dev` always uses `DEBUG`. |
+| `LOG_FILE`           | `false`              | Also write logs to `.cache/logs/square.log`, rotated at 5 × 5 MB.      |
+| `COLOR_THEME`        | `'#1FCEEC'`          | The accent color of the bot's messages.                                |
+| `COLOR_GREEN`        | `'#2ECC71'`          | The color for success.                                                 |
+| `COLOR_RED`          | `'#E74C3C'`          | The color for errors.                                                  |
+| `COLOR_ORANGE`       | `'#E67E22'`          | The color for warnings.                                                |
+| `API_DOCS`           | `false`              | Serves the bot's API docs at `/docs`. Keep it off in production.       |
+| `DATABASE_URL`       | The bundled Postgres | Another database, as `asyncpg://user:password@host:5432/name`.         |
+| `STORAGE_ENDPOINT`   | The bundled RustFS   | The URL of another S3-compatible storage.                              |
+| `STORAGE_BUCKET`     | `square`             | The bucket's name. The bot creates it on startup if it's missing.      |
+| `STORAGE_ACCESS_KEY` | `square`             | The access key, the same as `RUSTFS_ACCESS_KEY` in the compose files.  |
+| `STORAGE_SECRET_KEY` | `youcannotpass`      | The secret key, the same as `RUSTFS_SECRET_KEY` in the compose files.  |
+| `STORAGE_REGION`     |                      | The bucket's region. RustFS doesn't need one.                          |
 
 ## ✨ Custom Emojis
 
