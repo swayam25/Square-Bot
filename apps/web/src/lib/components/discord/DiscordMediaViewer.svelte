@@ -4,6 +4,7 @@
     import DiscordTooltip from "#lib/components/discord/DiscordTooltip.svelte";
     import DiscordVideo from "#lib/components/discord/DiscordVideo.svelte";
     import Avatar from "#lib/components/ui/Avatar.svelte";
+    import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import Portal from "#lib/components/ui/Portal.svelte";
     import type { Viewing } from "#lib/discord/context.ts";
     import { Dialog } from "@ark-ui/svelte/dialog";
@@ -24,6 +25,11 @@
     const media = $derived(viewing?.media ?? []);
     const current = $derived(viewing ? media[viewing.index] : undefined);
     const many = $derived(media.length > 1);
+
+    const covers = $derived(viewing !== null);
+    $effect(() => {
+        if (covers) return overlays.hold();
+    });
 
     function show(index: number) {
         if (!viewing) return;

@@ -1,13 +1,26 @@
+import { overlays } from "#lib/components/ui/overlays.svelte.ts";
 import { type Snippet, untrack } from "svelte";
 
 export type Tone = "success" | "info" | "warning" | "error" | "loading";
 export type ToastPerson = { name: string; avatarUrl: string | null };
-export type Toast = { id: string; tone: Tone; message: string; description?: string | Snippet; person?: ToastPerson; createdAt: number };
+export type Toast = {
+    id: string;
+    tone: Tone;
+    message: string;
+    description?: string | Snippet;
+    person?: ToastPerson;
+    createdAt: number;
+    openedBefore: number;
+};
 type Options = { id?: string; description?: string | Snippet; person?: ToastPerson; duration?: number };
 
 const DURATION: Record<Tone, number | undefined> = { success: 3200, info: 3200, warning: 6000, error: 6000, loading: undefined };
 
+const HANDOVER_MS = 300;
+
 let nextId = 0;
+
+const isOver = (item: Toast) => item.openedBefore < overlays.opened || overlays.closedAt - item.createdAt > HANDOVER_MS;
 
 class Toasts {
     #items = $state<Toast[]>([]);
@@ -15,6 +28,7 @@ class Toasts {
 
     current = $derived(
         this.#items.reduce<Toast | null>((best, item) => {
+            if (isOver(item)) return best;
             if (!best) return item;
             if ((item.tone === "loading") !== (best.tone === "loading")) return item.tone === "loading" ? best : item;
             return item.createdAt >= best.createdAt ? item : best;
@@ -28,7 +42,7 @@ class Toasts {
             for (const old of [...replaced, id]) this.#clear(old);
             this.#items = [
                 ...this.#items.filter((item) => item.id !== id && !replaced.includes(item.id)),
-                { id, tone, message, description, person, createdAt: performance.now() },
+                { id, tone, message, description, person, createdAt: performance.now(), openedBefore: overlays.opened },
             ];
             if (duration)
                 this.#timers.set(

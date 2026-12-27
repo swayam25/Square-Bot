@@ -1,5 +1,6 @@
 <script lang="ts">
     import { ripple } from "#lib/attachments/ripple.ts";
+    import Island from "#lib/components/site/Island.svelte";
     import Drawer from "#lib/components/ui/Drawer.svelte";
     import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
@@ -29,10 +30,13 @@
         dismissable?: boolean;
     } = $props();
 
+    const id = $props.id();
     let body = $state<HTMLElement>();
+    let room = $state(0);
 
+    const covers = $derived(open && !mobile.current);
     $effect(() => {
-        if (open && !mobile.current) return overlays.hold();
+        if (covers) return overlays.hold(id);
     });
 </script>
 
@@ -49,8 +53,10 @@
             />
             <Dialog.Positioner class="fixed inset-0 z-50 flex items-center justify-center p-6">
                 <Dialog.Content
-                    class="relative flex max-h-full w-full max-w-lg flex-col gap-6 rounded-card bg-gray-900 py-6 shadow-2xl shadow-black/50 outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in"
+                    style="--room: {room}px"
+                    class="relative flex max-h-[calc(100dvh-2*max(7rem,var(--room)+1rem))] w-full max-w-lg flex-col gap-6 rounded-card bg-gray-900 py-6 shadow-2xl shadow-black/50 transition-[max-height] duration-500 ease-smooth outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in"
                 >
+                    <Island surface={id} bind:room />
                     <div class="flex flex-col gap-1 px-6">
                         <Dialog.Title class="font-display text-xl font-semibold">{title}</Dialog.Title>
                         {#if description}

@@ -1,5 +1,6 @@
 <script lang="ts">
     import { ripple } from "#lib/attachments/ripple.ts";
+    import Island from "#lib/components/site/Island.svelte";
     import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
     import Portal from "#lib/components/ui/Portal.svelte";
@@ -35,13 +36,16 @@
         finalFocus?: () => HTMLElement | null;
     } = $props();
 
+    const id = $props.id();
     let content = $state<HTMLElement | null>(null);
     let body = $state<HTMLElement>();
     let layer = $state(50);
+    let room = $state(0);
 
+    const covers = $derived(open);
     $effect.pre(() => {
-        if (!open) return;
-        const release = overlays.hold();
+        if (!covers) return;
+        const release = overlays.hold(id);
         layer = 50 + untrack(() => overlays.open);
         return release;
     });
@@ -66,11 +70,13 @@
         <Drawer.Positioner style="z-index: {layer}" class="fixed inset-x-0 bottom-0">
             <Drawer.Content
                 bind:ref={content}
+                style="--room: {room}px"
                 class={[
-                    "relative flex max-h-[calc(100dvh-4rem)] flex-col rounded-t-sheet bg-gray-900 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/50 outline-none after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-gray-900 data-[state=closed]:animate-slide-down data-[state=open]:animate-slide-up",
+                    "relative flex max-h-[calc(100dvh-max(7rem,var(--room)+1rem))] flex-col rounded-t-sheet bg-gray-900 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/50 transition-[max-height] duration-500 ease-smooth outline-none after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-gray-900 data-[state=closed]:animate-slide-down data-[state=open]:animate-slide-up",
                     className,
                 ]}
             >
+                <Island surface={id} bind:room />
                 <Drawer.Grabber class="flex justify-center py-4">
                     <Drawer.GrabberIndicator class="h-1 w-12 rounded-full bg-white/20" />
                 </Drawer.Grabber>

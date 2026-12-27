@@ -1,6 +1,8 @@
 <script lang="ts">
     import { ripple } from "#lib/attachments/ripple.ts";
+    import Island from "#lib/components/site/Island.svelte";
     import Drawer from "#lib/components/ui/Drawer.svelte";
+    import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import Portal from "#lib/components/ui/Portal.svelte";
     import { mobile } from "#lib/media.ts";
     import { Popover } from "@ark-ui/svelte/popover";
@@ -32,6 +34,12 @@
         plain?: boolean;
         finalFocus?: () => HTMLElement | null;
     } = $props();
+
+    const id = $props.id();
+    const covers = $derived(open && !mobile.current);
+    $effect(() => {
+        if (covers) return overlays.hold(id);
+    });
 </script>
 
 {#if mobile.current}
@@ -44,10 +52,11 @@
                 <Popover.Content
                     aria-label={title}
                     class={[
-                        "origin-(--transform-origin) rounded-3xl bg-gray-800 p-2 shadow-2xl shadow-black/50 outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in",
+                        "relative isolate origin-(--transform-origin) rounded-3xl bg-gray-800 p-2 shadow-2xl shadow-black/50 outline-none data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in",
                         contentClass,
                     ]}
                 >
+                    <Island surface={id} popup />
                     {@render children()}
                 </Popover.Content>
             </Popover.Positioner>

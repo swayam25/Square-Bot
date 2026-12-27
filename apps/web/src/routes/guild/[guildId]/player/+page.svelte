@@ -239,10 +239,10 @@
                     />
                 </nav>
             </main>
-            <Drawer bind:open={sheet} title={TAB_TITLES[tab]} plain class="h-[calc(100dvh-4rem)]">
+            <Drawer bind:open={sheet} title={TAB_TITLES[tab]} plain class="h-[calc(100dvh-7rem)]">
                 <SidePanel {guild} {player} {queue} {position} {online} {lyricsOff} {access} bind:tab={() => tab, setTab} nav={browse} sheet />
             </Drawer>
-            <Drawer bind:open={searching} title="Search" plain class="h-[calc(100dvh-4rem)]">
+            <Drawer bind:open={searching} title="Search" plain class="h-[calc(100dvh-7rem)]">
                 <SearchPanel {guild} lock={access.queueLock} {playLock} onopen={openPage} sheet />
             </Drawer>
         {:else if player}

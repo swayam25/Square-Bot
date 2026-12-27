@@ -7,6 +7,7 @@
 
 <script lang="ts">
     import Cover from "#lib/components/ui/Cover.svelte";
+    import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import Portal from "#lib/components/ui/Portal.svelte";
     import { Dialog } from "@ark-ui/svelte/dialog";
     import type { Track } from "@square/api-client";
@@ -39,6 +40,11 @@
         clearTimeout(timer);
         timer = setTimeout(() => (idle = true), IDLE_MS);
     }
+
+    const covers = $derived(open);
+    $effect(() => {
+        if (covers) return overlays.hold();
+    });
 
     $effect(() => {
         if (!open) return;

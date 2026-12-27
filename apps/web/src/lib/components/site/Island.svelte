@@ -11,7 +11,12 @@
     import MaterialSymbolsWarningRounded from "~icons/material-symbols/warning-rounded";
     import SvgSpinners90RingWithBg from "~icons/svg-spinners/90-ring-with-bg";
 
-    let { docked = false }: { docked?: boolean } = $props();
+    let {
+        docked = false,
+        surface = null,
+        popup = false,
+        room = $bindable(0),
+    }: { docked?: boolean; surface?: string | null; popup?: boolean; room?: number } = $props();
 
     const tones: Record<Tone, { icon: Component; class: string }> = {
         success: { icon: MaterialSymbolsCheckCircleRounded, class: "bg-emerald-400/10 text-emerald-400" },
@@ -21,21 +26,34 @@
         loading: { icon: SvgSpinners90RingWithBg, class: "bg-gray-800 text-gray-400" },
     };
 
-    let held = $state<Toast | null>(null);
-    $effect(() => {
-        if (toasts.current) held = toasts.current;
-    });
-    const item = $derived(toasts.current ?? held);
-    const open = $derived(toasts.current !== null);
+    const current = $derived(overlays.front === surface ? toasts.current : null);
+    const place = $derived(docked && overlays.open === 0);
 
+    let held = $state<Toast | null>(null);
+    let left = $state(false);
+    $effect(() => {
+        if (!current) return;
+        held = current;
+        left = place;
+    });
+    const item = $derived(current ?? held);
+    const open = $derived(current !== null);
+    const framed = $derived(open ? place : left);
+
+    let root = $state<HTMLElement>();
     let track = $state(0);
     let width = $state(0);
     let height = $state(0);
 
-    // A docked island is a bulge of the content frame, so over a scrim it would show as a stray shape: it floats free instead
-    const attached = $derived(docked && overlays.open === 0);
-    const top = $derived(!attached && mobile.current && overlays.open > 0);
-    const shape = $derived(attached ? (mobile.current ? "rounded-t-3xl" : "rounded-tl-3xl") : "rounded-3xl");
+    const ledge = $derived(surface !== null && !popup);
+    const centered = $derived(ledge || mobile.current);
+    const below = $derived(popup && !!item && !!root && root.parentElement!.getBoundingClientRect().top < height);
+
+    $effect(() => {
+        room = open ? height : 0;
+    });
+
+    const shape = $derived(below ? "rounded-b-3xl" : centered || popup ? "rounded-t-3xl" : "rounded-tl-3xl");
 
     const motion = $derived(
         open
@@ -44,29 +62,37 @@
     );
 </script>
 
-<!-- Above drawers and dialogs (z-50+), which portal to the body: a result that lands while one is open still shows -->
 <div
+    bind:this={root}
     bind:clientWidth={track}
     class={[
-        "pointer-events-none z-60 flex",
-        mobile.current ? "justify-center" : "justify-end",
-        attached
-            ? ["absolute bottom-0", mobile.current ? "inset-x-12" : "right-0"]
-            : ["fixed", mobile.current ? ["inset-x-4", top ? "top-4" : "bottom-4"] : "right-6 bottom-6"],
+        "pointer-events-none flex",
+        centered || popup ? "justify-center" : "justify-end",
+        popup
+            ? ["absolute inset-x-0 -z-1", below ? "top-[calc(100%-1.5rem)]" : "bottom-[calc(100%-1.5rem)]"]
+            : ledge
+              ? "absolute inset-x-15 bottom-[calc(100%-1px)]"
+              : ["bottom-0 z-110", framed ? "absolute" : "fixed", mobile.current ? "inset-x-12" : "right-0"],
     ]}
 >
     <div
         role="status"
         aria-live="polite"
         inert={!open}
-        style:width="{open ? width : 0}px"
-        style:height="{open ? height : 0}px"
+        style:width="{popup ? track : open ? width : 0}px"
+        style:height="{open ? height + (popup ? 24 : 0) : 0}px"
         style:transition={motion}
         style:--fillet={open ? "1.5rem" : "0px"}
-        class={["relative shrink-0 bg-gray-900", shape, !attached && "shadow-2xl shadow-black/50", open && "pointer-events-auto"]}
+        class={[
+            "relative shrink-0",
+            popup ? "bg-gray-800" : "bg-gray-900",
+            shape,
+            !framed && !surface && "drop-shadow-[0_0_1rem] drop-shadow-black/60",
+            open && "pointer-events-auto",
+        ]}
     >
-        {#if attached}
-            {#if mobile.current}
+        {#if !popup}
+            {#if centered}
                 <span aria-hidden="true" class="fillet fillet-flip absolute bottom-0 left-full" style:transition={motion}></span>
             {:else}
                 <span aria-hidden="true" class="fillet absolute right-0 bottom-full" style:transition={motion}></span>
@@ -78,15 +104,14 @@
             <div
                 bind:clientWidth={width}
                 bind:clientHeight={height}
-                style:width={mobile.current ? `${track}px` : undefined}
+                style:width={popup || (mobile.current && !ledge) ? `${track}px` : undefined}
+                style:max-width={ledge ? `min(22rem, ${track}px)` : undefined}
                 class={[
                     "absolute transition-[opacity,scale,filter]",
-                    top ? "top-0" : "bottom-0",
-                    mobile.current
-                        ? top
-                            ? "left-1/2 origin-top -translate-x-1/2"
-                            : "left-1/2 origin-bottom -translate-x-1/2"
-                        : "right-0 w-max max-w-88 origin-bottom-right",
+                    popup ? (below ? "top-6 origin-top" : "bottom-6 origin-bottom") : "bottom-0",
+                    !framed && !surface && "pb-[env(safe-area-inset-bottom)]",
+                    centered || popup ? "left-1/2 w-max -translate-x-1/2" : "right-0 w-max max-w-88 origin-bottom-right",
+                    centered && !popup && "origin-bottom",
                     open ? "scale-100 opacity-100 blur-[0px] delay-150 duration-300" : "scale-95 opacity-0 blur-sm duration-150",
                 ]}
             >

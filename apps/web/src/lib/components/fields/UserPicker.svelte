@@ -5,6 +5,7 @@
     import Drawer from "#lib/components/ui/Drawer.svelte";
     import EmptyState from "#lib/components/ui/EmptyState.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
     import Portal from "#lib/components/ui/Portal.svelte";
     import { passPress } from "#lib/components/ui/press.ts";
@@ -50,6 +51,11 @@
 
     $effect(() => {
         if (!open) typed = "";
+    });
+
+    const covers = $derived(open && !mobile.current);
+    $effect(() => {
+        if (covers) overlays.cover();
     });
 
     const results = $derived(search ? settings.searchMembers({ guild, q: search }) : null);

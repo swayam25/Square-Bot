@@ -21,6 +21,7 @@
     import Drawer from "#lib/components/ui/Drawer.svelte";
     import FieldError from "#lib/components/ui/FieldError.svelte";
     import Input from "#lib/components/ui/Input.svelte";
+    import { overlays } from "#lib/components/ui/overlays.svelte.ts";
     import OverlayScrollbar from "#lib/components/ui/OverlayScrollbar.svelte";
     import Portal from "#lib/components/ui/Portal.svelte";
     import ScrollRow from "#lib/components/ui/ScrollRow.svelte";
@@ -82,6 +83,11 @@
             isItemDisabled: (option) => !!option.disabled || (multiple && full && !values.includes(option.value)),
         }),
     );
+
+    const covers = $derived(open && !mobile.current);
+    $effect(() => {
+        if (covers) overlays.cover();
+    });
 
     function pick(next: string) {
         search = "";
