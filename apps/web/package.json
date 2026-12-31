@@ -23,7 +23,7 @@
         "@iconify-json/thesvg-color": "1.2.36",
         "@sveltejs/adapter-node": "6.0.7",
         "@sveltejs/kit": "3.5.2",
-        "@sveltejs/ts-content-mapper": "0.2.1",
+        "@sveltejs/ts-content-mapper": "0.2.2",
         "@sveltejs/vite-plugin-svelte": "7.3.3",
         "@tailwindcss/vite": "4.3.5",
         "@types/node": "26.6.12",
